@@ -1,0 +1,132 @@
+from dataclasses import dataclass
+from datetime import datetime
+from os import stat_result
+from pathlib import Path
+from typing import Literal, Self
+
+
+@dataclass(frozen=True, slots=True)
+class FileFingerprint:
+    device: int
+    inode: int
+    size: int
+    modified_ns: int
+    changed_ns: int
+    links: int
+
+    @classmethod
+    def from_stat(cls, status: stat_result) -> Self:
+        return cls(
+            device=status.st_dev,
+            inode=status.st_ino,
+            size=status.st_size,
+            modified_ns=status.st_mtime_ns,
+            changed_ns=status.st_ctime_ns,
+            links=status.st_nlink,
+        )
+
+    @property
+    def identity(self) -> tuple[int, int]:
+        return self.device, self.inode
+
+
+@dataclass(frozen=True, order=True, slots=True)
+class ArchiveEntry:
+    filename: str
+    kind: Literal["file", "directory", "symlink"]
+    size: int
+    sha256: str
+
+
+@dataclass(frozen=True, slots=True)
+class ArchiveNameAmbiguity:
+    cp437_filename: str
+    utf8_filename: str
+    raw_filename_hex: str
+
+
+@dataclass(frozen=True, slots=True)
+class ZipManifest:
+    content_sha256: str
+    metadata_sha256: str
+    entries: tuple[ArchiveEntry, ...]
+    name_ambiguities: tuple[ArchiveNameAmbiguity, ...] = ()
+
+    @property
+    def content_comparison_safe(self) -> bool:
+        return not self.name_ambiguities
+
+
+@dataclass(frozen=True, slots=True)
+class FileRecord:
+    path: Path
+    file: str
+    sha256: str
+    fingerprint: FileFingerprint
+    archive: ZipManifest | None = None
+
+    @property
+    def size(self) -> int:
+        return self.fingerprint.size
+
+
+@dataclass(frozen=True, slots=True)
+class ScanIssue:
+    file: str
+    error: str
+
+
+@dataclass(frozen=True, slots=True)
+class ScanProgress:
+    current: int
+    total: int
+    file: str
+
+
+@dataclass(frozen=True, slots=True)
+class ExactDuplicateGroup:
+    sha256: str
+    size: int
+    files: tuple[str, ...]
+    distinct_file_identities: int
+    possible_local_bytes: int
+
+
+@dataclass(frozen=True, slots=True)
+class ZipContentGroup:
+    content_sha256: str
+    files: tuple[FileRecord, ...]
+    entry_count: int
+
+
+@dataclass(frozen=True, slots=True)
+class ScanResult:
+    created_utc: datetime
+    folders: tuple[str, ...]
+    inventory: tuple[FileRecord, ...]
+    exact_duplicates: tuple[ExactDuplicateGroup, ...]
+    zip_content_matches: tuple[ZipContentGroup, ...]
+    issues: tuple[ScanIssue, ...]
+    version: str = "2.0"
+
+    @property
+    def file_count(self) -> int:
+        return len(self.inventory)
+
+    @property
+    def total_bytes(self) -> int:
+        return sum(record.size for record in self.inventory)
+
+    @property
+    def unique_file_bytes(self) -> int:
+        identities: dict[tuple[int, int], int] = {}
+        for record in self.inventory:
+            identities[record.fingerprint.identity] = record.size
+        return sum(identities.values())
+
+    @property
+    def possible_local_bytes(self) -> int:
+        return sum(
+            duplicate_group.possible_local_bytes
+            for duplicate_group in self.exact_duplicates
+        )
