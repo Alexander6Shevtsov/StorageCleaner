@@ -35,6 +35,7 @@
 
 | Модуль | Назначение |
 |---|---|
+| `app_version.py` | Единый источник версии приложения |
 | `core/` | Сканирование, хеширование, анализ ZIP |
 | `models/` | Модели данных |
 | `services/` | Формирование и экспорт отчётов |
@@ -68,8 +69,6 @@ python -B main.py
 
 ## Тестирование
 
-221 автоматический тест, включая 53 сценария Qt.
-
 GitHub Actions автоматически проверяет проект на Python 3.13 и 3.14 при Push и Pull Request.
 
 Локальный запуск при наличии Qt и Tkinter:
@@ -78,6 +77,12 @@ GitHub Actions автоматически проверяет проект на P
 python -B -W error -c 'from PySide6 import QtCore, QtGui, QtTest, QtWidgets' &&
 QT_QPA_PLATFORM=offscreen python -B -W error -m unittest discover -v
 ```
+
+## Версия приложения
+
+StorageCleaner использует Semantic Versioning. Подготовка первого публичного релиза описана в [CHANGELOG.md](CHANGELOG.md).
+
+Команда `python -B -m app_version` выводит версию без загрузки интерфейса. Будущая сборка macOS `.app` может использовать этот вывод для поля `CFBundleShortVersionString` в `Info.plist`.
 
 ## Безопасность и ограничения
 

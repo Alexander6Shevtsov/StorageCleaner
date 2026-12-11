@@ -29,15 +29,17 @@ try:
         Qt,
         QtMsgType,
         qInstallMessageHandler,
+        qVersion,
     )
     from PySide6.QtGui import QDropEvent, QFontDatabase, QFontMetricsF
     from PySide6.QtTest import QAbstractItemModelTester, QSignalSpy, QTest
-    from PySide6.QtWidgets import QLineEdit, QMenu, QStyleOptionViewItem
+    from PySide6.QtWidgets import QLabel, QLineEdit, QMenu, QStyleOptionViewItem
 except ModuleNotFoundError as failure:
     if failure.name == "PySide6":
         raise unittest.SkipTest("Qt-тесты требуют requirements-qt.txt") from failure
     raise
 
+from app_version import __version__
 from core.errors import ScanCancelled
 from core.scanner import ProgressCallback, scan_folders
 from models.scan_result import ScanProgress, ScanResult
@@ -151,6 +153,18 @@ class QtInterfaceTests(FilesystemTestCase):
         if not cancel.wait(2):
             raise RuntimeError("Controlled scan was not cancelled")
         raise ScanCancelled()
+
+    def test_app_version_in_metadata_title_and_settings(self) -> None:
+        self.assertEqual(self.application.applicationVersion(), __version__)
+        self.assertEqual(self.window.windowTitle(), f"StorageCleaner {__version__}")
+        self.window.navigation_actions[-1].trigger()
+        settings_text = "\n".join(
+            label.text()
+            for label in self.window.settings.findChildren(QLabel)
+            if label.isVisible()
+        )
+        self.assertIn(f"Версия приложения: {__version__}\n", settings_text)
+        self.assertIn(f"Интерфейс Qt Widgets · Qt {qVersion()}\n", settings_text)
 
     def test_application_starts_with_honest_empty_states(self) -> None:
         self.assertTrue(self.window.isVisible())

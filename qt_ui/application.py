@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from PySide6.QtCore import QEvent, QLibraryInfo, QSettings, QTranslator
 from PySide6.QtWidgets import QApplication
 
+from app_version import __version__
 from qt_ui.main_window import MainWindow
 
 
@@ -32,17 +33,17 @@ class CleanerApplication(QApplication):
 def create_application(
     arguments: Sequence[str] | None = None,
 ) -> QApplication:
-    existing = QApplication.instance()
-    if existing is not None:
-        if not isinstance(existing, QApplication):
-            raise RuntimeError("Для интерфейса требуется QApplication")
-        return existing
-    application = CleanerApplication(
-        list(sys.argv if arguments is None else arguments)
-    )
-    application.setApplicationName("StorageCleaner")
-    application.setOrganizationName("StorageCleaner")
-    application.setStyle("Fusion")
+    application = QApplication.instance()
+    if application is None:
+        application = CleanerApplication(
+            list(sys.argv if arguments is None else arguments)
+        )
+        application.setApplicationName("StorageCleaner")
+        application.setOrganizationName("StorageCleaner")
+        application.setStyle("Fusion")
+    elif not isinstance(application, QApplication):
+        raise RuntimeError("Для интерфейса требуется QApplication")
+    application.setApplicationVersion(__version__)
     return application
 
 
