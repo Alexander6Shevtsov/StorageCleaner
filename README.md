@@ -1,5 +1,7 @@
 # StorageCleaner
 
+[![CI](https://github.com/Alexander6Shevtsov/StorageCleaner/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Alexander6Shevtsov/StorageCleaner/actions/workflows/ci.yml)
+
 Локальное desktop-приложение для анализа файлового хранилища,
 поиска дубликатов по размеру и SHA-256 и сравнения внутреннего содержимого ZIP.
 Сканирование работает только для чтения. Приложение не удаляет файлы
@@ -27,7 +29,7 @@
 
 ## Стек технологий
 
-- Python 3.13+; локальные проверки выполнены на Python 3.14.10, macOS.
+- Python 3.13 и 3.14 входят в матрицу CI на macOS.
 - PySide6 Essentials 6.12.1 / Qt Widgets — новый необязательный интерфейс.
 - Tkinter / ttk — сохранённый резервный интерфейс без сторонних зависимостей.
 - `hashlib`, `pathlib`, `os`, `zipfile` — чтение файлов и анализ ZIP.
@@ -105,6 +107,7 @@ StorageCleaner/
 │   ├── CODE_REVIEW.md
 │   ├── QT_BENCHMARK.md
 │   ├── UI_MIGRATION.md
+│   ├── CI.md
 │   └── THIRD_PARTY_NOTICES.md
 ├── .gitignore
 ├── LICENSE
@@ -167,17 +170,18 @@ python -B main.py
 
 ## Тестирование
 
-В корне проекта:
+GitHub Actions запускает полный набор на macOS с Python 3.13 и 3.14
+при push и pull request. Доступен и ручной запуск. CI устанавливает
+зависимости Qt, проверяет их импорт, синтаксис Python и пробельные ошибки
+в Git. Конфигурация и диагностика описаны в [docs/CI.md](docs/CI.md).
+
+Из корня проекта запустите полный набор тем же интерпретатором, в котором
+доступны Tkinter и пакеты из `requirements-qt.txt`. Для существующего
+окружения замените `python` на `.venv/bin/python`.
 
 ```bash
-python -B -W error -m unittest discover -v
-```
-
-Для существующего окружения macOS:
-
-```bash
-QT_QPA_PLATFORM=cocoa .venv/bin/python -B -W error -m unittest discover -v
-QT_QPA_PLATFORM=offscreen .venv/bin/python -B -W error -m unittest discover -v
+python -B -W error -c 'from PySide6 import QtCore, QtGui, QtTest, QtWidgets' &&
+  QT_QPA_PLATFORM=offscreen python -B -W error -m unittest discover -v
 ```
 
 В PyCharm можно создать конфигурацию **Python tests → Unittests**,
@@ -190,10 +194,11 @@ QT_QPA_PLATFORM=offscreen .venv/bin/python -B -W error -m unittest discover -v
 модели, поиск, фильтры, фоновые задачи, отмену, экспорт и безопасное закрытие.
 Три исходных сценария сохранены в новом наборе. Тестовые файлы создаются
 во временных каталогах внутри `tests` и очищаются после проверки.
-Старый набор использует подмены виджетов. Qt-тесты по умолчанию используют
-платформу `offscreen`, не открывая нативные окна. Без необязательной
-зависимости Qt-модуль тестов получает статус skipped.
-Результаты обеих конфигураций приведены в [финальном ревью Qt](docs/CODE_REVIEW.md).
+Тесты Tkinter используют подмены виджетов. Режим `offscreen` проверяет логику
+Qt Widgets и обработку событий без нативных окон. Проверка системных диалогов,
+фокуса окон и оформления macOS требует отдельного запуска с Cocoa в
+графической сессии. При локальном запуске без предварительной проверки
+импорта отсутствие PySide6 приводит к пропуску Qt-модуля.
 
 ## Синтетические данные и измерения
 

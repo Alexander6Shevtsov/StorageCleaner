@@ -1,0 +1,92 @@
+name: CI
+
+'on':
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }} on macOS
+    runs-on: macos-15
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.13', '3.14']
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements-qt.txt
+
+      - name: Check Git whitespace
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          case "$GITHUB_EVENT_NAME" in
+            pull_request)
+              base="$PR_BASE"
+              ;;
+            push)
+              if [[ "$PUSH_BEFORE" == 0000000000000000000000000000000000000000 ]]; then
+                base=$(git merge-base "refs/remotes/origin/$DEFAULT_BRANCH" HEAD ||
+                  git hash-object -t tree /dev/null)
+              else
+                base="$PUSH_BEFORE"
+                if ! git cat-file -e "${base}^{commit}"; then
+                  git fetch --no-tags origin "$base"
+                fi
+              fi
+              ;;
+            workflow_dispatch)
+              base=$(git rev-parse --verify --quiet HEAD^1 || git hash-object -t tree /dev/null)
+              ;;
+          esac
+          git diff --check "$base" HEAD --
+
+      - name: Check Python syntax
+        run: |
+          python -B - <<'PY'
+          import os
+          import subprocess
+          from pathlib import Path
+
+          files = subprocess.check_output(["git", "ls-files", "-z", "--", "*.py"])
+          for filename in files.split(b"\0")[:-1]:
+              path = Path(os.fsdecode(filename))
+              compile(path.read_bytes(), str(path), "exec")
+          PY
+
+      - name: Install Qt dependencies
+        run: >-
+          python -m pip install --only-binary=:all: -r requirements-qt.txt
+
+      - name: Verify Qt test dependencies
+        run: |
+          python -B -W error - <<'PY'
+          import shiboken6
+          from PySide6 import QtCore, QtGui, QtTest, QtWidgets
+          PY
+
+      - name: Run all unittests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -B -W error -m unittest discover -v
