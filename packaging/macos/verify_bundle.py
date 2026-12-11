@@ -42,13 +42,26 @@ def verify_bundle(app: Path, version: str) -> None:
         resources / "app_icon.icns",
         resources / "assets/app_icon.png",
         resources / "PySide6/Qt/plugins/platforms/libqcocoa.dylib",
+        resources / "PySide6/Qt/plugins/styles/libqmacstyle.dylib",
         resources / "PySide6/Qt/translations/qtbase_ru.qm",
+        resources / "Licenses/LICENSE",
         resources / "Licenses/THIRD_PARTY_NOTICES.md",
+        resources / "Licenses/LGPL_RELINKING.md",
+        resources / "Licenses/LGPL_SOURCES.md",
         resources / "Licenses/LGPL-3.0.txt",
         resources / "Licenses/GPL-3.0.txt",
+        resources / "Licenses/HACL-star-8ba599b.txt",
+        resources / "Licenses/libmpdec-4.0.1.txt",
+        resources / "LGPLSources/fetch_lgpl_sources.py",
+        resources / "LGPLSources/lgpl-sources.json",
     ):
         if not path.is_file():
             raise SystemExit(f"Bundle file missing: {path}")
+    if {path.name for path in (resources / "PySide6/Qt/translations").glob("*.qm")} != {"qtbase_ru.qm"}:
+        raise SystemExit("Unexpected Qt translation catalog")
+    for package in ("pyside6-essentials", "shiboken6"):
+        if not any((resources / "Licenses").glob(f"{package}-*.spdx")):
+            raise SystemExit(f"Bundle SBOM missing for {package}")
 
     minimum = version_tuple(info["LSMinimumSystemVersion"])
     binaries = []

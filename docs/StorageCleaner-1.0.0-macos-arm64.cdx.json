@@ -1,0 +1,3689 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "bom-ref": "storagecleaner",
+      "name": "StorageCleaner",
+      "version": "1.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "2026 Alexander Shevtsov",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/Alexander6Shevtsov/StorageCleaner"
+        }
+      ],
+      "properties": [
+        {
+          "name": "storagecleaner:bundle:platform",
+          "value": "macOS arm64"
+        },
+        {
+          "name": "storagecleaner:bundle:minimum-macos",
+          "value": "26.0"
+        },
+        {
+          "name": "storagecleaner:bundle:scope",
+          "value": "Physical bundle files and symlinks, PyInstaller archive members and identified libraries. Static attribution is incomplete; see DISTRIBUTION_COMPLIANCE.md."
+        }
+      ],
+      "components": [
+        {
+          "type": "file",
+          "bom-ref": "disk-image",
+          "name": "StorageCleaner-1.0.0-arm64.dmg",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "49fb5d492a8aaaf399b7b3aefda7a015600a6b6ba7c05fec211b15fb564ba065"
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "bom-ref": "qtbase",
+          "name": "Qt Base",
+          "version": "6.12.1",
+          "licenses": [
+            {
+              "license": {
+                "name": "LGPL-3.0-only and embedded third-party terms"
+              }
+            }
+          ],
+          "copyright": "The Qt Company Ltd. and contributors",
+          "externalReferences": [
+            {
+              "type": "source-distribution",
+              "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/"
+            }
+          ],
+          "description": "QtCore, QtDBus, QtGui, QtNetwork, QtWidgets and two plugins.",
+          "components": [
+            {
+              "type": "library",
+              "bom-ref": "pcre2",
+              "name": "PCRE2",
+              "version": "10.49",
+              "licenses": [
+                {
+                  "license": {
+                    "name": "BSD-3-Clause with PCRE2 Binary-Like Packages Exception"
+                  }
+                }
+              ],
+              "copyright": "University of Cambridge and contributors",
+              "externalReferences": [
+                {
+                  "type": "source-distribution",
+                  "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/"
+                }
+              ],
+              "description": "Static code in QtCore."
+            },
+            {
+              "type": "library",
+              "bom-ref": "freetype",
+              "name": "FreeType",
+              "version": "2.15.0",
+              "licenses": [
+                {
+                  "license": {
+                    "name": "FreeType License and bundled file notices"
+                  }
+                }
+              ],
+              "copyright": "The FreeType Project",
+              "externalReferences": [
+                {
+                  "type": "source-distribution",
+                  "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/"
+                }
+              ],
+              "description": "Static code in QtGui, version from QtBase source."
+            },
+            {
+              "type": "library",
+              "bom-ref": "harfbuzz",
+              "name": "HarfBuzz-NG",
+              "version": "15.1.0",
+              "licenses": [
+                {
+                  "license": {
+                    "name": "MIT"
+                  }
+                }
+              ],
+              "copyright": "HarfBuzz authors, see the QtBase notices",
+              "externalReferences": [
+                {
+                  "type": "source-distribution",
+                  "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/"
+                }
+              ],
+              "description": "Static code in QtGui."
+            },
+            {
+              "type": "library",
+              "bom-ref": "libpng",
+              "name": "libpng",
+              "version": "1.6.59",
+              "licenses": [
+                {
+                  "license": {
+                    "name": "Libpng AND libpng-2.0"
+                  }
+                }
+              ],
+              "copyright": "libpng authors, see the QtBase notices",
+              "externalReferences": [
+                {
+                  "type": "source-distribution",
+                  "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/"
+                }
+              ],
+              "description": "Static code in QtGui."
+            },
+            {
+              "type": "library",
+              "bom-ref": "md4c",
+              "name": "MD4C",
+              "version": "0.6.0",
+              "licenses": [
+                {
+                  "license": {
+                    "name": "MIT"
+                  }
+                }
+              ],
+              "copyright": "Martin Mitáš",
+              "externalReferences": [
+                {
+                  "type": "source-distribution",
+                  "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/"
+                }
+              ],
+              "description": "QtGui contains the MD4C diagnostic, version from QtBase source."
+            },
+            {
+              "type": "library",
+              "bom-ref": "psl",
+              "name": "Public Suffix List",
+              "version": "e452c7058d6946bd76952b128c12f5ce87a5acb8",
+              "licenses": [
+                {
+                  "license": {
+                    "name": "MPL-2.0"
+                  }
+                }
+              ],
+              "copyright": "Jo Hermans and the Public Suffix List community",
+              "externalReferences": [
+                {
+                  "type": "source-distribution",
+                  "url": "https://raw.githubusercontent.com/publicsuffix/list/e452c7058d6946bd76952b128c12f5ce87a5acb8/public_suffix_list.dat"
+                }
+              ],
+              "description": "Encoded DAFSA present in QtNetwork."
+            },
+            {
+              "type": "library",
+              "bom-ref": "libpsl",
+              "name": "libpsl (selected lookup code)",
+              "version": "664f3dc85259ec65e30248a61fa1c45b7b0e4c3f",
+              "licenses": [
+                {
+                  "license": {
+                    "name": "BSD-3-Clause"
+                  }
+                }
+              ],
+              "copyright": "See LICENSE.chromium in QtBase and bundled QtBase notices.",
+              "externalReferences": [
+                {
+                  "type": "source-distribution",
+                  "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/"
+                }
+              ],
+              "description": "Qt-patched DAFSA lookup in QtNetwork; the generator is a build tool."
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "bom-ref": "qtsvg",
+          "name": "Qt SVG",
+          "version": "6.12.1",
+          "licenses": [
+            {
+              "license": {
+                "name": "LGPL-3.0-only and embedded third-party terms"
+              }
+            }
+          ],
+          "copyright": "The Qt Company Ltd. and contributors",
+          "externalReferences": [
+            {
+              "type": "source-distribution",
+              "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/"
+            }
+          ],
+          "description": "QtSvg.framework."
+        },
+        {
+          "type": "library",
+          "bom-ref": "qttranslations",
+          "name": "Qt Translations",
+          "version": "6.12.1",
+          "licenses": [
+            {
+              "license": {
+                "name": "LGPL-3.0-only (licenseRule.json)"
+              }
+            }
+          ],
+          "copyright": "Qt community",
+          "externalReferences": [
+            {
+              "type": "source-distribution",
+              "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/"
+            }
+          ],
+          "description": "Only qtbase_ru.qm. See archive licensing evidence in the audit."
+        },
+        {
+          "type": "library",
+          "bom-ref": "pyside",
+          "name": "PySide6 Essentials (selected files)",
+          "version": "6.12.1",
+          "licenses": [
+            {
+              "license": {
+                "name": "LGPL-3.0-only"
+              }
+            }
+          ],
+          "copyright": "The Qt Company Ltd. and contributors",
+          "externalReferences": [
+            {
+              "type": "source-distribution",
+              "url": "https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.12.1-src/"
+            }
+          ],
+          "description": "Six bindings, libpyside6 and package initializer."
+        },
+        {
+          "type": "library",
+          "bom-ref": "shiboken",
+          "name": "Shiboken6 (selected files)",
+          "version": "6.12.1",
+          "licenses": [
+            {
+              "license": {
+                "name": "LGPL-3.0-only and embedded third-party terms"
+              }
+            }
+          ],
+          "copyright": "The Qt Company Ltd. and contributors",
+          "externalReferences": [
+            {
+              "type": "source-distribution",
+              "url": "https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.12.1-src/"
+            }
+          ],
+          "description": "Binding, runtime library and package initializer."
+        },
+        {
+          "type": "library",
+          "bom-ref": "cpython",
+          "name": "CPython",
+          "version": "3.14.10",
+          "licenses": [
+            {
+              "license": {
+                "name": "PSF-2.0 and embedded third-party terms"
+              }
+            }
+          ],
+          "copyright": "Python Software Foundation and contributors",
+          "externalReferences": [
+            {
+              "type": "source-distribution",
+              "url": "https://www.python.org/ftp/python/3.14.10/Python-3.14.10.tar.xz"
+            }
+          ],
+          "description": "Python.framework, base_library.zip, stdlib in PYZ and CPython extension modules.",
+          "components": [
+            {
+              "type": "library",
+              "bom-ref": "xz",
+              "name": "XZ Utils / liblzma",
+              "version": "5.2.3",
+              "licenses": [
+                {
+                  "license": {
+                    "name": "Public domain (liblzma code)"
+                  }
+                }
+              ],
+              "copyright": "XZ Utils authors",
+              "externalReferences": [
+                {
+                  "type": "source-distribution",
+                  "url": "https://github.com/tukaani-project/xz/tree/v5.2.3"
+                }
+              ],
+              "description": "Static code in CPython _lzma."
+            },
+            {
+              "type": "library",
+              "bom-ref": "hacl",
+              "name": "HACL*",
+              "version": "8ba599b2f6c9701b3dc961db895b0856a2210f76",
+              "licenses": [
+                {
+                  "license": {
+                    "name": "MIT"
+                  }
+                }
+              ],
+              "copyright": "INRIA, CMU, Microsoft Corporation and HACL* Contributors",
+              "externalReferences": [
+                {
+                  "type": "source-distribution",
+                  "url": "https://www.python.org/ftp/python/3.14.10/Python-3.14.10.tar.xz"
+                }
+              ],
+              "description": "Static code in CPython _blake2, _md5, _sha1, _sha2 and _sha3."
+            },
+            {
+              "type": "library",
+              "bom-ref": "mpdec",
+              "name": "libmpdec",
+              "version": "4.0.1",
+              "licenses": [
+                {
+                  "license": {
+                    "name": "BSD-2-Clause"
+                  }
+                }
+              ],
+              "copyright": "Stefan Krah",
+              "externalReferences": [
+                {
+                  "type": "source-distribution",
+                  "url": "https://www.python.org/ftp/python/3.14.10/Python-3.14.10.tar.xz"
+                }
+              ],
+              "description": "Static code in CPython _decimal."
+            }
+          ]
+        },
+        {
+          "type": "library",
+          "bom-ref": "pyinstaller",
+          "name": "PyInstaller bootloader and loader",
+          "version": "6.22.3",
+          "licenses": [
+            {
+              "license": {
+                "name": "GPL-2.0-or-later with the PyInstaller Bootloader Exception"
+              }
+            }
+          ],
+          "copyright": "PyInstaller Development Team, Giovanni Bajo, McMillan Enterprises",
+          "externalReferences": [
+            {
+              "type": "source-distribution",
+              "url": "https://github.com/pyinstaller/pyinstaller/tree/v6.22.3"
+            }
+          ],
+          "description": "Bootloader and loader inside Contents/MacOS/StorageCleaner."
+        },
+        {
+          "type": "library",
+          "bom-ref": "pyinstaller-hooks",
+          "name": "PyInstaller runtime hooks and helpers",
+          "version": "6.22.3",
+          "licenses": [
+            {
+              "license": {
+                "name": "Apache-2.0"
+              }
+            }
+          ],
+          "copyright": "PyInstaller Development Team",
+          "externalReferences": [
+            {
+              "type": "source-distribution",
+              "url": "https://github.com/pyinstaller/pyinstaller/tree/v6.22.3"
+            }
+          ],
+          "description": "pyi_rth_inspect, pyi_rth_pyside6 and _pyi_rth_utils."
+        },
+        {
+          "type": "library",
+          "bom-ref": "openssl",
+          "name": "OpenSSL",
+          "version": "3.5.9",
+          "licenses": [
+            {
+              "license": {
+                "name": "Apache-2.0"
+              }
+            }
+          ],
+          "copyright": "OpenSSL Project Authors",
+          "externalReferences": [
+            {
+              "type": "source-distribution",
+              "url": "https://github.com/openssl/openssl/releases/tag/openssl-3.5.9"
+            }
+          ],
+          "description": "libcrypto.3.dylib and libssl.3.dylib from python.org CPython."
+        },
+        {
+          "type": "library",
+          "bom-ref": "zstd",
+          "name": "Zstandard",
+          "version": "1.5.7",
+          "licenses": [
+            {
+              "license": {
+                "name": "BSD-3-Clause"
+              }
+            }
+          ],
+          "copyright": "Meta Platforms, Inc. and affiliates",
+          "externalReferences": [
+            {
+              "type": "source-distribution",
+              "url": "https://github.com/facebook/zstd/tree/v1.5.7"
+            }
+          ],
+          "description": "libzstd.1.dylib from python.org CPython."
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/LGPLSources",
+          "name": "Contents/Frameworks/LGPLSources",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "../Resources/LGPLSources"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/Licenses",
+          "name": "Contents/Frameworks/Licenses",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "../Resources/Licenses"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtCore.framework/QtCore",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtCore.framework/QtCore",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "Versions/Current/QtCore"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtCore.framework/Resources",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtCore.framework/Resources",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "Versions/Current/Resources"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtCore.framework/Versions/A/QtCore",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtCore.framework/Versions/A/QtCore",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "ee6c492b184720caa783a2fae3a7330b6f0aa7080a3d012ee8104ba9be8e7180"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:install-name",
+              "value": "@rpath/QtCore"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "5A81F078-CC3C-3BBB-A8C8-D7EF906A2C36"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "14.4"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/IOKit.framework/Versions/A/IOKit\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/DiskArbitration.framework/Versions/A/DiskArbitration\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/ApplicationServices.framework/Versions/A/ApplicationServices\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/CoreServices.framework/Versions/A/CoreServices\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/Security.framework/Versions/A/Security\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/UniformTypeIdentifiers.framework/Versions/A/UniformTypeIdentifiers\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libz.1.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libc++.1.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libobjc.A.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtCore.framework/Versions/A/Resources/Info.plist",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtCore.framework/Versions/A/Resources/Info.plist",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "850b58bff308e6d89ba89a25da438038b749c9dc6e0ac5c2422422f17c1bcccf"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtCore.framework/Versions/A/_CodeSignature/CodeResources",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtCore.framework/Versions/A/_CodeSignature/CodeResources",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "15d7347179365bd685a11ac4b9f0dc163bb9b347d623bd0567846db8f16ece25"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtCore.framework/Versions/Current",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtCore.framework/Versions/Current",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "A"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtDBus.framework/QtDBus",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtDBus.framework/QtDBus",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "Versions/Current/QtDBus"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtDBus.framework/Resources",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtDBus.framework/Resources",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "Versions/Current/Resources"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtDBus.framework/Versions/A/QtDBus",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtDBus.framework/Versions/A/QtDBus",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "3a2baae0ab52b0e709436246e802aad9f829cd98c830f65307e260f7e2af4264"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:install-name",
+              "value": "@rpath/QtDBus"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "852EFC24-AE5C-3ABD-BC4F-0653E85C5A0F"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "14.4"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/QtCore\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/IOKit.framework/Versions/A/IOKit\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/DiskArbitration.framework/Versions/A/DiskArbitration\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/UniformTypeIdentifiers.framework/Versions/A/UniformTypeIdentifiers\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libc++.1.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[\"@loader_path/../../../../../..\"]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtDBus.framework/Versions/A/Resources/Info.plist",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtDBus.framework/Versions/A/Resources/Info.plist",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "8e610e668408a774e5a01b0f1eb92734b7597922d441abd125e09a04b16e3050"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtDBus.framework/Versions/A/_CodeSignature/CodeResources",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtDBus.framework/Versions/A/_CodeSignature/CodeResources",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "54d78a3d1c1bba0a3af3b92974949ca75c7b56c024e102fb49396f216a7514bf"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtDBus.framework/Versions/Current",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtDBus.framework/Versions/Current",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "A"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtGui.framework/QtGui",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtGui.framework/QtGui",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "Versions/Current/QtGui"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtGui.framework/Resources",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtGui.framework/Resources",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "Versions/Current/Resources"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtGui.framework/Versions/A/QtGui",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtGui.framework/Versions/A/QtGui",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "138dfda348f3d2d27a2741e26ea146148f205e723c9d8a142d9c890733976a98"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:install-name",
+              "value": "@rpath/QtGui"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "4273EB66-4E87-3F30-B39E-8604C19D40BC"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "14.4"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/Carbon.framework/Versions/A/Carbon\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/OpenGL.framework/Versions/A/OpenGL\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/ImageIO.framework/Versions/A/ImageIO\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/CoreGraphics.framework/Versions/A/CoreGraphics\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/CoreText.framework/Versions/A/CoreText\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/QtDBus\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/Metal.framework/Versions/A/Metal\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/QuartzCore.framework/Versions/A/QuartzCore\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libz.1.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/QtCore\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/IOKit.framework/Versions/A/IOKit\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/DiskArbitration.framework/Versions/A/DiskArbitration\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/UniformTypeIdentifiers.framework/Versions/A/UniformTypeIdentifiers\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libc++.1.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/CoreServices.framework/Versions/A/CoreServices\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libobjc.A.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[\"@loader_path/../../../../../..\"]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtGui.framework/Versions/A/Resources/Info.plist",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtGui.framework/Versions/A/Resources/Info.plist",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "243fa9078e292d8e9d2e105be0519e547ec374655119c47d6c57c16642f1188d"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtGui.framework/Versions/A/_CodeSignature/CodeResources",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtGui.framework/Versions/A/_CodeSignature/CodeResources",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "8f1980ca5093bc3817a8a8029888ee366c417228b05a11f7b8c3a2ef7c67ca28"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtGui.framework/Versions/Current",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtGui.framework/Versions/Current",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "A"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtNetwork.framework/QtNetwork",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtNetwork.framework/QtNetwork",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "Versions/Current/QtNetwork"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtNetwork.framework/Resources",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtNetwork.framework/Resources",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "Versions/Current/Resources"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtNetwork.framework/Versions/A/QtNetwork",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtNetwork.framework/Versions/A/QtNetwork",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "2e65fa9c2adaf550ccf8140ea9b98161c56144ec112a8654eaf1e088072d4439"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:install-name",
+              "value": "@rpath/QtNetwork"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "D97D03F2-39C3-352E-9F63-FC4256BEC865"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "14.4"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/Security.framework/Versions/A/Security\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/CoreServices.framework/Versions/A/CoreServices\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/SystemConfiguration.framework/Versions/A/SystemConfiguration\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/CFNetwork.framework/Versions/A/CFNetwork\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/Network.framework/Versions/A/Network\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/QtCore\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/IOKit.framework/Versions/A/IOKit\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/DiskArbitration.framework/Versions/A/DiskArbitration\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/UniformTypeIdentifiers.framework/Versions/A/UniformTypeIdentifiers\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libz.1.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libresolv.9.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/GSS.framework/Versions/A/GSS\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libc++.1.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[\"@loader_path/../../../../../..\"]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtNetwork.framework/Versions/A/Resources/Info.plist",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtNetwork.framework/Versions/A/Resources/Info.plist",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "8c53adaf9a3342308e4c23826d708bf1ac506607da253dac3c9f2273f46340bf"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtNetwork.framework/Versions/A/_CodeSignature/CodeResources",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtNetwork.framework/Versions/A/_CodeSignature/CodeResources",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "20a451240172f1447d00dfc7806a51f8fe09d4fd96f1f98a6054456712ccb663"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtNetwork.framework/Versions/Current",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtNetwork.framework/Versions/Current",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "A"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtSvg.framework/QtSvg",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtSvg.framework/QtSvg",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "Versions/Current/QtSvg"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtSvg.framework/Resources",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtSvg.framework/Resources",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "Versions/Current/Resources"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtSvg.framework/Versions/A/QtSvg",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtSvg.framework/Versions/A/QtSvg",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "d6d059d3a8d206d5ec24e7bdd5520906281d51df50f3ad3e2fc746b28970749b"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:install-name",
+              "value": "@rpath/QtSvg"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "01F75618-378F-3919-883B-A8B2D81D95A1"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "14.4"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/QtGui\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/OpenGL.framework/Versions/A/OpenGL\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/ImageIO.framework/Versions/A/ImageIO\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/Metal.framework/Versions/A/Metal\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/QtCore\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/IOKit.framework/Versions/A/IOKit\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/DiskArbitration.framework/Versions/A/DiskArbitration\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/UniformTypeIdentifiers.framework/Versions/A/UniformTypeIdentifiers\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libz.1.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libc++.1.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[\"@loader_path/../../../../../..\"]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtSvg.framework/Versions/A/Resources/Info.plist",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtSvg.framework/Versions/A/Resources/Info.plist",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "4876e915c2136100ad45642b40a61e76bf1d72ebe54077744ccf6504ba77a3cd"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtSvg.framework/Versions/A/_CodeSignature/CodeResources",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtSvg.framework/Versions/A/_CodeSignature/CodeResources",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "7a81a348d2f1042a1c56374ba86927939e4517e5fb5765ebb9da91091e32fd51"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtSvg.framework/Versions/Current",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtSvg.framework/Versions/Current",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "A"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtWidgets.framework/QtWidgets",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtWidgets.framework/QtWidgets",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "Versions/Current/QtWidgets"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtWidgets.framework/Resources",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtWidgets.framework/Resources",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "Versions/Current/Resources"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtWidgets.framework/Versions/A/QtWidgets",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtWidgets.framework/Versions/A/QtWidgets",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "5e5525f9744e101d617289c4357346257eb6ad829d354032e17dabf03c4fb9cf"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:install-name",
+              "value": "@rpath/QtWidgets"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "51E9EFF1-0A52-314B-A567-B2D35A73734B"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "14.4"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libz.1.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/QtGui\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/OpenGL.framework/Versions/A/OpenGL\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/ImageIO.framework/Versions/A/ImageIO\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/Metal.framework/Versions/A/Metal\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/QtCore\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/IOKit.framework/Versions/A/IOKit\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/DiskArbitration.framework/Versions/A/DiskArbitration\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/UniformTypeIdentifiers.framework/Versions/A/UniformTypeIdentifiers\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libc++.1.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libobjc.A.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[\"@loader_path/../../../../../..\"]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtWidgets.framework/Versions/A/Resources/Info.plist",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtWidgets.framework/Versions/A/Resources/Info.plist",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "b7bbb013ed36765c4ecdf578942bc7c7a057e99f4ca3d46fd12b12b8b5280494"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtWidgets.framework/Versions/A/_CodeSignature/CodeResources",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtWidgets.framework/Versions/A/_CodeSignature/CodeResources",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "1f84af881c3688e89edacc8eb25b4bb3eb7745c4fe67de0ef988857e19fdda6a"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/lib/QtWidgets.framework/Versions/Current",
+          "name": "Contents/Frameworks/PySide6/Qt/lib/QtWidgets.framework/Versions/Current",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "A"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/plugins/platforms/libqcocoa.dylib",
+          "name": "Contents/Frameworks/PySide6/Qt/plugins/platforms/libqcocoa.dylib",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "c4f2eb2ec28d5656c2988820468415b124929ed8eb05d9eb0b55cb65a7fcba3e"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "CA63B95B-B829-3549-9883-F358EBDEA4B6"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "14.4"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/Carbon.framework/Versions/A/Carbon\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/CoreServices.framework/Versions/A/CoreServices\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/CoreVideo.framework/Versions/A/CoreVideo\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/IOSurface.framework/Versions/A/IOSurface\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/QuartzCore.framework/Versions/A/QuartzCore\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/ScreenCaptureKit.framework/Versions/A/ScreenCaptureKit\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/QtGui\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/OpenGL.framework/Versions/A/OpenGL\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/ImageIO.framework/Versions/A/ImageIO\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/Metal.framework/Versions/A/Metal\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/QtCore\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/IOKit.framework/Versions/A/IOKit\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/DiskArbitration.framework/Versions/A/DiskArbitration\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/UniformTypeIdentifiers.framework/Versions/A/UniformTypeIdentifiers\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libc++.1.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/ApplicationServices.framework/Versions/A/ApplicationServices\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/ColorSync.framework/Versions/A/ColorSync\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/CoreGraphics.framework/Versions/A/CoreGraphics\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/CoreText.framework/Versions/A/CoreText\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libobjc.A.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[\"@loader_path/../../../..\"]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/plugins/styles/libqmacstyle.dylib",
+          "name": "Contents/Frameworks/PySide6/Qt/plugins/styles/libqmacstyle.dylib",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "2f56ff748496cbdc784d5229f49ff4d094296ac53e81328322d4fa66b528b1b9"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "BD78140C-00EE-315C-9491-83E38E5CAC13"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "14.4"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/QtWidgets\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/QtGui\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/OpenGL.framework/Versions/A/OpenGL\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/ImageIO.framework/Versions/A/ImageIO\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/Metal.framework/Versions/A/Metal\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/QtCore\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/IOKit.framework/Versions/A/IOKit\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/DiskArbitration.framework/Versions/A/DiskArbitration\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/UniformTypeIdentifiers.framework/Versions/A/UniformTypeIdentifiers\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libc++.1.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/CoreGraphics.framework/Versions/A/CoreGraphics\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/CoreText.framework/Versions/A/CoreText\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libobjc.A.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[\"@loader_path/../../../..\"]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/Qt/translations",
+          "name": "Contents/Frameworks/PySide6/Qt/translations",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "../../../Resources/PySide6/Qt/translations"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/QtCore.abi3.so",
+          "name": "Contents/Frameworks/PySide6/QtCore.abi3.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "42feba9722b73f5e187ba0f67ea9addb6a31319ea24eb55b7b5b34e9b04913e0"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "1F11F96F-42E0-3280-B532-B09C41744FB2"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "26.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/libpyside6.abi3.6.12.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/libshiboken6.abi3.6.12.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/QtCore\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/IOKit.framework/Versions/A/IOKit\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/DiskArbitration.framework/Versions/A/DiskArbitration\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/UniformTypeIdentifiers.framework/Versions/A/UniformTypeIdentifiers\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/CoreBluetooth.framework/Versions/A/CoreBluetooth\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/EventKit.framework/Versions/A/EventKit\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/Contacts.framework/Versions/A/Contacts\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/AVFoundation.framework/Versions/A/AVFoundation\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libc++.1.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libobjc.A.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[\"@loader_path/..\"]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/QtDBus.abi3.so",
+          "name": "Contents/Frameworks/PySide6/QtDBus.abi3.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "643b29251a3cfc1717779e99e156699ff56e720151da7ce04110b48459469262"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "14D3F63B-A9B4-3DA1-8F63-3D27EDCFCDF1"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "26.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/libpyside6.abi3.6.12.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/QtDBus\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/libshiboken6.abi3.6.12.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/QtCore\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/IOKit.framework/Versions/A/IOKit\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/DiskArbitration.framework/Versions/A/DiskArbitration\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/UniformTypeIdentifiers.framework/Versions/A/UniformTypeIdentifiers\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libc++.1.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[\"@loader_path/..\"]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/QtGui.abi3.so",
+          "name": "Contents/Frameworks/PySide6/QtGui.abi3.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "60d2326fb2069c76add3c2f7c316be5c882111ad628fb37c15a549e2383f5488"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "B5F6FB02-23D6-3765-8809-CA9BC52B6E62"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "26.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/libpyside6.abi3.6.12.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/libshiboken6.abi3.6.12.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/QtGui\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/OpenGL.framework/Versions/A/OpenGL\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/ImageIO.framework/Versions/A/ImageIO\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/Metal.framework/Versions/A/Metal\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/QtCore\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/IOKit.framework/Versions/A/IOKit\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/DiskArbitration.framework/Versions/A/DiskArbitration\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/UniformTypeIdentifiers.framework/Versions/A/UniformTypeIdentifiers\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libc++.1.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[\"@loader_path/..\"]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/QtNetwork.abi3.so",
+          "name": "Contents/Frameworks/PySide6/QtNetwork.abi3.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "1ed4182db5f616919788f1c34833d83383021c61361e93922c7d3761129da51e"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "B22C6FF7-EDFB-3E60-9BEE-51DE595EE8E0"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "26.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/libpyside6.abi3.6.12.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/QtNetwork\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/libshiboken6.abi3.6.12.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/QtCore\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/IOKit.framework/Versions/A/IOKit\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/DiskArbitration.framework/Versions/A/DiskArbitration\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/UniformTypeIdentifiers.framework/Versions/A/UniformTypeIdentifiers\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libc++.1.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[\"@loader_path/..\"]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/QtSvg.abi3.so",
+          "name": "Contents/Frameworks/PySide6/QtSvg.abi3.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "78e51252e21b78ceff80c1294dcebe2bcf3c9cc7d2fa2e462336a25b0392c30b"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "D0D4F384-AC39-34CF-BC2E-A43EFA73200B"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "26.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/libpyside6.abi3.6.12.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/QtSvg\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/libshiboken6.abi3.6.12.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/QtGui\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/OpenGL.framework/Versions/A/OpenGL\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/ImageIO.framework/Versions/A/ImageIO\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/Metal.framework/Versions/A/Metal\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/QtCore\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/IOKit.framework/Versions/A/IOKit\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/DiskArbitration.framework/Versions/A/DiskArbitration\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/UniformTypeIdentifiers.framework/Versions/A/UniformTypeIdentifiers\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libc++.1.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[\"@loader_path/..\"]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/QtWidgets.abi3.so",
+          "name": "Contents/Frameworks/PySide6/QtWidgets.abi3.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "0ff18fe5275faca16a00e9a3c7e66b924a084957fc08d3270ba656f37bc46f78"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "EA294035-90B3-3C2A-96AD-371C0B550E8E"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "26.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/libpyside6.abi3.6.12.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/QtWidgets\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/libshiboken6.abi3.6.12.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/QtGui\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/OpenGL.framework/Versions/A/OpenGL\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/ImageIO.framework/Versions/A/ImageIO\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/Metal.framework/Versions/A/Metal\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/QtCore\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/IOKit.framework/Versions/A/IOKit\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/DiskArbitration.framework/Versions/A/DiskArbitration\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/UniformTypeIdentifiers.framework/Versions/A/UniformTypeIdentifiers\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libc++.1.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[\"@loader_path/..\"]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/PySide6/libpyside6.abi3.6.12.dylib",
+          "name": "Contents/Frameworks/PySide6/libpyside6.abi3.6.12.dylib",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "10890cb6a3a1b9a010d53aeabc9d20dc88208c7e0753aeee403cb1245fbdccdb"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:install-name",
+              "value": "@rpath/libpyside6.abi3.6.12.dylib"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "65EF5E99-6522-35AD-910F-67C49CCAF91A"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "26.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/libshiboken6.abi3.6.12.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/QtCore\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/IOKit.framework/Versions/A/IOKit\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/DiskArbitration.framework/Versions/A/DiskArbitration\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/UniformTypeIdentifiers.framework/Versions/A/UniformTypeIdentifiers\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libc++.1.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[\"@loader_path/..\"]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/Python",
+          "name": "Contents/Frameworks/Python",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "Python.framework/Versions/3.14/Python"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/Python.framework/Python",
+          "name": "Contents/Frameworks/Python.framework/Python",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "Versions/Current/Python"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/Python.framework/Resources",
+          "name": "Contents/Frameworks/Python.framework/Resources",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "Versions/Current/Resources"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/Python.framework/Versions/3.14/Python",
+          "name": "Contents/Frameworks/Python.framework/Versions/3.14/Python",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "33333f96605537fdbbf2691e89c83b3e29312ce49404cbf068f707576fd51643"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:install-name",
+              "value": "@rpath/Python"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "D1C85FBB-E95A-3E64-9BC7-5D96FC4C359D"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/Python.framework/Versions/3.14/Resources/Info.plist",
+          "name": "Contents/Frameworks/Python.framework/Versions/3.14/Resources/Info.plist",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "7eedba41f6a261d4518452066eb5a4e73ca0eabca69e83949b643e18c7f1dffc"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/Python.framework/Versions/3.14/_CodeSignature/CodeResources",
+          "name": "Contents/Frameworks/Python.framework/Versions/3.14/_CodeSignature/CodeResources",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "63d941e5d116dcf1c5de578c7239db2c5310ede3b7f478cf032f704b19040857"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/Python.framework/Versions/Current",
+          "name": "Contents/Frameworks/Python.framework/Versions/Current",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "3.14"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/QtCore",
+          "name": "Contents/Frameworks/QtCore",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "PySide6/Qt/lib/QtCore.framework/Versions/A/QtCore"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/QtDBus",
+          "name": "Contents/Frameworks/QtDBus",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "PySide6/Qt/lib/QtDBus.framework/Versions/A/QtDBus"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/QtGui",
+          "name": "Contents/Frameworks/QtGui",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "PySide6/Qt/lib/QtGui.framework/Versions/A/QtGui"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/QtNetwork",
+          "name": "Contents/Frameworks/QtNetwork",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "PySide6/Qt/lib/QtNetwork.framework/Versions/A/QtNetwork"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/QtSvg",
+          "name": "Contents/Frameworks/QtSvg",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "PySide6/Qt/lib/QtSvg.framework/Versions/A/QtSvg"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/QtWidgets",
+          "name": "Contents/Frameworks/QtWidgets",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "PySide6/Qt/lib/QtWidgets.framework/Versions/A/QtWidgets"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/assets",
+          "name": "Contents/Frameworks/assets",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "../Resources/assets"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/base_library.zip",
+          "name": "Contents/Frameworks/base_library.zip",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "../Resources/base_library.zip"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/libcrypto.3.dylib",
+          "name": "Contents/Frameworks/libcrypto.3.dylib",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "2aeba19a62d4f4d44700924dde57612ac659a885eb033c1cba33f2ad39810eb9"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:install-name",
+              "value": "@rpath/libcrypto.3.dylib"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "8E02C6BF-8311-3217-B7BB-455CBE725124"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/libpyside6.abi3.6.12.dylib",
+          "name": "Contents/Frameworks/libpyside6.abi3.6.12.dylib",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "PySide6/libpyside6.abi3.6.12.dylib"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/libshiboken6.abi3.6.12.dylib",
+          "name": "Contents/Frameworks/libshiboken6.abi3.6.12.dylib",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "shiboken6/libshiboken6.abi3.6.12.dylib"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/libssl.3.dylib",
+          "name": "Contents/Frameworks/libssl.3.dylib",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "0da66630bc2d0643c8d0eb04e4c2deddb1044cfeb546439b7f5c6fa11af23b48"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:install-name",
+              "value": "@rpath/libssl.3.dylib"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "A9A5DCBF-641E-352A-AE92-77A315F7BD81"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/libcrypto.3.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[\"@loader_path\"]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/libzstd.1.dylib",
+          "name": "Contents/Frameworks/libzstd.1.dylib",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "0748665f1a1fe46e7eb062cef0095bc7a1ff1055bfbc38a0bbdfb82464893e2a"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:install-name",
+              "value": "@rpath/libzstd.1.dylib"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "91A8ACEA-B552-33BD-AAA8-26D9E837306F"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3.14",
+          "name": "Contents/Frameworks/python3.14",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "python3__dot__14"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/_bisect.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/_bisect.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "a096f8c24bb39c19108aab76cdf27abf56fb74765b21caeb87442b956de69dae"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "93BDC6B9-229C-3C41-B159-76D9B00FEDB4"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/_blake2.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/_blake2.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "1291a8aaa5040decca6bf41deb78a015e498ae5e5207d0f23fbc171791a07606"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "B542E4D0-B801-3780-9558-F964BCF40E0A"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/_bz2.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/_bz2.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "f3f2fac58e0c755a2db1634940b1fc032672570fd64bdbe1e1fc3b9153ba554a"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "50278F27-C62B-3244-948A-0C159BC7A81F"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libbz2.1.0.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/_codecs_cn.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/_codecs_cn.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "10a7ef99c52f0329a4dfa8934d3cdde1717e5a84aae052c775523b74b2f31c8f"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "6A1A2FF2-56A1-3D2A-BC99-C4C25FA8931D"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/_codecs_hk.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/_codecs_hk.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "1a07a706f5b09f44f0319a8db65ebd64c1a5063ffc9825d948d8a6838707ef63"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "9993D71A-84C9-3691-BDEA-990B48BEBEB5"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/_codecs_iso2022.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/_codecs_iso2022.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "1b44fb63a84843b83e50f62aa3c42cc9630b6b2e7e874a7bba46b7292f3d2512"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "18AEB2DC-998F-3E3C-829B-285F5FD3410C"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/_codecs_jp.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/_codecs_jp.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "1f2b4e819b172e7f6ed0493e9a3cb8b163fceb48ab5f8443deca66df1ed7f0d9"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "B6D6F796-C5C2-3187-84E9-018B073EDDD6"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/_codecs_kr.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/_codecs_kr.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "f62beadc458c89d16d45042e5007dea12a8b802f9819ae6d207686e678b89225"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "1A6E147A-7FFF-3393-B519-06D3BE329751"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/_codecs_tw.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/_codecs_tw.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "10c41cbff58e7e5dd4757f8e98931cbfe4e2d06e0b5872afd85901372d39bd67"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "49CFF78C-C912-3326-8714-84DCDEB83BAE"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/_csv.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/_csv.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "5b3e2e28263315652e4da9706027b4865c306b3917508152b795af1f216359b4"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "1B0EC3C1-1011-3481-B631-1BB60C13AD7C"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/_ctypes.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/_ctypes.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "189d434bd90a9768dfe5b994802a52f04ff3f8fb9c9a45ce4c8231dd667ad023"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "EDE7400D-28F9-3D2A-985C-352E32F4B26D"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libffi.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/_decimal.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/_decimal.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "ba03e61b5bf0a05bffcf12ae4fcce99b6ad328641d7530c35c69f17c63fefc66"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "E562FFFB-6ADC-3612-9CDF-61F4E60033EE"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/_hashlib.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/_hashlib.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "075d8176db061345a4deda14366ebc6a4ae31611ff4d4e6fad4f6be11709492d"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "036AB3F7-5E6B-3CC2-8705-FFFD9C783130"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/libcrypto.3.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[\"@loader_path/../..\"]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/_heapq.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/_heapq.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "964061bafa1edf52ebf9fcfd3818cbf2fb1b0d73c6db19907f98aa7db11e8c75"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "663584F9-8B78-32ED-B632-6E85833A1F9D"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/_json.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/_json.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "5e71ae6ab2a058d4dd73ee1ed71ce77fe36f3092ad82880124b709da16c04e29"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "49D0EE1D-DC6E-30BD-9B2B-E09D4B93EAC8"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/_lzma.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/_lzma.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "96d162526a68493986de4d8ff2849736df8495e1613873f77dc4f0b979b22076"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "E93C27E8-303E-396C-A48A-616D4D1CED2C"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/_md5.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/_md5.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "7a68bba3e29fc0e9819285b8b4c066644ed73b84611f0631ff67634aaa2619b7"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "B98F7432-8C4B-3A2B-B1E1-D7358F54CE3D"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/_multibytecodec.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/_multibytecodec.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "b76687858e356cc3f57608ea4e8e2f0e302f196d7055e9372be7613a92122b10"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "43C144CE-9BF1-3ACE-AAF3-4D001B2C53B2"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/_pickle.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/_pickle.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "61441442716886a9b998226e6ebab39b1baf1d38cba25cb8e7770e8fec44a773"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "7C5A80A0-4E02-39C6-9E9F-99130349799A"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/_posixsubprocess.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/_posixsubprocess.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "3aef7f7bebbd714d0f7ce97101fee93fa80c633592daa1430f6df1b4b0671db8"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "4873DE54-4629-3B5A-8883-A7137A284F6E"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/_random.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/_random.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "70731ab3cfb38e616d9d2c8a5edcfcfa8c701dba8f691b37ed431bcbe0806061"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "128ED2A9-3835-3138-BF5E-DB21A0947660"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/_scproxy.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/_scproxy.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "e9f7b6fea91fb53f7ffede4254910bf842099f88c680cc2e666f38b49277ba1c"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "9A55FC0F-94DD-3026-B8B9-027C3666EB72"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/SystemConfiguration.framework/Versions/A/SystemConfiguration\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/_sha1.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/_sha1.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "ea2aadc1b4c8f816dea330a277c0a23a078a0e31fe19741d96fdc56a42e5e088"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "B68CBC91-DA94-3DC1-9A09-CE7EB3C813F1"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/_sha2.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/_sha2.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "43e68b25bd9ce645e0f87b3f4a602cb67962f9330cc2f666ef6226a515bc9d2d"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "8429B9A2-5729-3BE9-B0EB-C8F7B359055D"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/_sha3.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/_sha3.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "8c2868e46fa52a1bf11851ca92f2cabaeb9c8ab8ebb1d7426d4cea584e29c758"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "5F2D24AB-D16E-313A-B9BF-F47C2D0932E0"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/_socket.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/_socket.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "9a9eeebd5662724ad1011de7a3f181190f315debee0a3c69c0e5817ad9d63f6e"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "9C04C84C-ED9E-3254-86BC-BB74B662D2BA"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/_ssl.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/_ssl.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "656950eb7d97d8c004252b3c49ba613fffeb55e3c739082312169576ca35163b"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "7A172B82-2C22-309F-B2AA-084ED4F12B97"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/libssl.3.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/libcrypto.3.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[\"@loader_path/../..\"]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/_statistics.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/_statistics.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "9aded30d5498eeec2b7b071556c96396610dbc801ad08a2a5469e7363b116f84"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "4C65F468-C94F-3422-AD8C-2AB9934AD512"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/_struct.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/_struct.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "aabd0681186e320afad0a0cdb492297fe98806678a702f2b296ddaffd05db53b"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "6DEBAD81-C055-3D4B-A594-33683A2C50FA"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/_zstd.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/_zstd.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "91337d103f5b612656f849132339d1d0f4f93d4e6d5fd980b81e0084642b6fb1"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "5D3BD5FE-D975-32FC-B6FD-2A41B6459544"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/libzstd.1.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[\"@loader_path/../..\"]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/array.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/array.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "ffc41743c96b1b30edd64dc78220595b621d066693d4d64b431482e6be717a62"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "71B944DB-F542-3EC4-80E0-E9E691DB119D"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/binascii.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/binascii.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "3f5bdd0c0de881cec6d5fdf8f720f35c567e7897378c1d3c9b731bd0c2d6e9b2"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "09CFE83D-DF7A-3008-BD71-F23ECD96D119"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libz.1.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/fcntl.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/fcntl.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "55a4b33c79a97d8f5068b531ab7a90362b8f4fb3d8a9defe7d12f332a312fbf3"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "121B4968-E36C-3E88-A0AA-41790EF1CFF7"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/grp.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/grp.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "6b1811e581e8241e58af676655cec66ede66a7fb0e5786ae5a965e37c3a6f165"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "A9C33793-C392-3FFE-929D-1189F312F9AD"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/math.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/math.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "340784a036039788af8e19047d85a14843fa3b885ce49d765ee6d960286a3a71"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "DCA9FC70-0E81-34FF-BFE5-071681A7CCDF"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/resource.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/resource.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "94019ce51f76e773ee606826f007645a911e7be2fb48accd14946b5db0a723d3"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "792700C6-3FA3-3707-9F49-24ECC5CF3C14"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/select.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/select.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "8ca830b496a6be2eddbffa7f35c0232f0e3b301eff9d976acc326cdbcaeb1482"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "8A85089F-1D63-3564-BC77-5503C9B160E7"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/unicodedata.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/unicodedata.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "dbaf8638aad61f087a98cd83367ccf15428590e0181b018070b0d7519cdff9b5"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "94F185FB-15CC-3FEE-B042-F23808616E2E"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/xxsubtype.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/xxsubtype.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "dca6905038b175fa68688f8e3610ed383766622989bfb0b136252292a8a30753"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "CEB2412C-78C5-31AC-90CD-E7BD1383F11B"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/python3__dot__14/lib-dynload/zlib.cpython-314-darwin.so",
+          "name": "Contents/Frameworks/python3__dot__14/lib-dynload/zlib.cpython-314-darwin.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "89113a3091b140a48e00dfb4d4316d00e0b8858760e179fe21a4983389e18742"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "BAEB44CC-0E97-3207-94A4-D628E58540F2"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libz.1.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/shiboken6/Shiboken.abi3.so",
+          "name": "Contents/Frameworks/shiboken6/Shiboken.abi3.so",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "0c2b9f7caebbb6b9bffdbddb2a71de2c8926cb85cd51c64f1816df3235230ac4"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "6ACC141F-2B11-3142-8717-E01CE9015038"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "26.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"@rpath/libshiboken6.abi3.6.12.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libc++.1.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[\"@loader_path/..\"]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Frameworks/shiboken6/libshiboken6.abi3.6.12.dylib",
+          "name": "Contents/Frameworks/shiboken6/libshiboken6.abi3.6.12.dylib",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "d9f87697d1fd48cbfa9e90e06c78dc8830280afed0671fc40ace6d2dace472a6"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:install-name",
+              "value": "@rpath/libshiboken6.abi3.6.12.dylib"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "1FCE4B30-4BFE-396B-BFAA-BBABE9AF0A70"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "26.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libc++.1.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Info.plist",
+          "name": "Contents/Info.plist",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "f2d725ef3264a552508b3de1f89c4bcd905edab1579d4cd8fee2fee531e85159"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/MacOS/StorageCleaner",
+          "name": "Contents/MacOS/StorageCleaner",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "26ed8e7740a60c0b6e41a9446ed50cb6ebeb504a880ce775b5bd1de00b4a97f4"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:macho:architecture",
+              "value": "arm64"
+            },
+            {
+              "name": "storagecleaner:macho:uuid",
+              "value": "A3A2FE39-B40A-1C53-2BE7-C12D6644FB08"
+            },
+            {
+              "name": "storagecleaner:macho:minimum-macos",
+              "value": "11.0"
+            },
+            {
+              "name": "storagecleaner:macho:dylibs",
+              "value": "[{\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/Carbon.framework/Versions/A/Carbon\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libSystem.B.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/usr/lib/libz.1.dylib\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/ApplicationServices.framework/Versions/A/ApplicationServices\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation\"}, {\"command\": \"LC_LOAD_DYLIB\", \"path\": \"/System/Library/Frameworks/CoreServices.framework/Versions/A/CoreServices\"}]"
+            },
+            {
+              "name": "storagecleaner:macho:rpaths",
+              "value": "[]"
+            },
+            {
+              "name": "storagecleaner:python:carchive",
+              "value": "[\"PYZ.pyz\", \"main_qt\", \"pyi_rth_inspect\", \"pyi_rth_pyside6\", \"pyiboot01_bootstrap\", \"pyimod01_archive\", \"pyimod02_importers\", \"pyimod03_ctypes\", \"struct\"]"
+            },
+            {
+              "name": "storagecleaner:python:pyz",
+              "value": "[\"PySide6\", \"__future__\", \"_aix_support\", \"_ast_unparse\", \"_colorize\", \"_compat_pickle\", \"_opcode_metadata\", \"_osx_support\", \"_py_abc\", \"_py_warnings\", \"_pydatetime\", \"_pydecimal\", \"_pyi_rth_utils\", \"_pyi_rth_utils.qt\", \"_strptime\", \"_sysconfigdata__darwin_darwin\", \"_threading_local\", \"annotationlib\", \"app_resources\", \"app_version\", \"argparse\", \"ast\", \"base64\", \"bisect\", \"bz2\", \"calendar\", \"codeop\", \"compression\", \"compression._common\", \"compression._common._streams\", \"compression.zstd\", \"compression.zstd._zstdfile\", \"contextlib\", \"contextvars\", \"copy\", \"core\", \"core.archives\", \"core.duplicates\", \"core.errors\", \"core.hashing\", \"core.scanner\", \"csv\", \"ctypes\", \"ctypes._endian\", \"ctypes._layout\", \"dataclasses\", \"datetime\", \"decimal\", \"difflib\", \"dis\", \"email\", \"email._encoded_words\", \"email._header_value_parser\", \"email._parseaddr\", \"email._policybase\", \"email.base64mime\", \"email.charset\", \"email.contentmanager\", \"email.encoders\", \"email.errors\", \"email.feedparser\", \"email.generator\", \"email.header\", \"email.headerregistry\", \"email.iterators\", \"email.message\", \"email.parser\", \"email.policy\", \"email.quoprimime\", \"email.utils\", \"fnmatch\", \"fractions\", \"ftplib\", \"getopt\", \"gettext\", \"glob\", \"gzip\", \"hashlib\", \"html\", \"html.entities\", \"http\", \"http.client\", \"http.cookiejar\", \"importlib\", \"importlib._abc\", \"importlib._bootstrap\", \"importlib._bootstrap_external\", \"importlib.abc\", \"importlib.machinery\", \"importlib.metadata\", \"importlib.metadata._adapters\", \"importlib.metadata._collections\", \"importlib.metadata._functools\", \"importlib.metadata._itertools\", \"importlib.metadata._meta\", \"importlib.metadata._text\", \"importlib.readers\", \"importlib.resources\", \"importlib.resources._adapters\", \"importlib.resources._common\", \"importlib.resources._functional\", \"importlib.resources._itertools\", \"importlib.resources.abc\", \"importlib.resources.readers\", \"importlib.util\", \"inspect\", \"ipaddress\", \"json\", \"json.decoder\", \"json.encoder\", \"json.scanner\", \"logging\", \"lzma\", \"mimetypes\", \"models\", \"models.scan_result\", \"netrc\", \"numbers\", \"opcode\", \"pathlib\", \"pathlib._os\", \"pickle\", \"pprint\", \"py_compile\", \"qt_ui\", \"qt_ui.application\", \"qt_ui.archive_view\", \"qt_ui.dock_icon\", \"qt_ui.icons\", \"qt_ui.main_window\", \"qt_ui.navigation\", \"qt_ui.pages\", \"qt_ui.presentation\", \"qt_ui.report_view\", \"qt_ui.table_models\", \"qt_ui.tasks\", \"qt_ui.theme\", \"qt_ui.view_model\", \"qt_ui.widgets\", \"quopri\", \"random\", \"selectors\", \"services\", \"services.report_service\", \"shiboken6\", \"shutil\", \"signal\", \"socket\", \"ssl\", \"statistics\", \"string\", \"stringprep\", \"subprocess\", \"sysconfig\", \"tarfile\", \"tempfile\", \"textwrap\", \"threading\", \"token\", \"tokenize\", \"tracemalloc\", \"typing\", \"urllib\", \"urllib.error\", \"urllib.parse\", \"urllib.request\", \"urllib.response\", \"zipfile\", \"zipfile._path\", \"zipfile._path.glob\"]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/LGPLSources/fetch_lgpl_sources.py",
+          "name": "Contents/Resources/LGPLSources/fetch_lgpl_sources.py",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "69f6032ddde03349b7708226ce06dc9d1cbb37d42b9b03845a508a223a02d54a"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/LGPLSources/lgpl-sources.json",
+          "name": "Contents/Resources/LGPLSources/lgpl-sources.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "04a364795f23fb7f14f59a0cbca5b25a26a05a4352faa3a56e08f10a9bc76f0a"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/Licenses/CPython-3.14.10.txt",
+          "name": "Contents/Resources/Licenses/CPython-3.14.10.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "b0e25a78cffb43f4d92de8b61ccfa1f1f98ecbc22330b54b5251e7b6ba010231"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/Licenses/CPython-third-party.rst",
+          "name": "Contents/Resources/Licenses/CPython-third-party.rst",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "c74c99c5c9815b9e2851dd8be25f031f30ec772ee48861dce3d51b95e667dc0a"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/Licenses/GPL-3.0.txt",
+          "name": "Contents/Resources/Licenses/GPL-3.0.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/Licenses/HACL-star-8ba599b.txt",
+          "name": "Contents/Resources/Licenses/HACL-star-8ba599b.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "328a079d376d3e1e966317c647906004d38d42b7624531456b90ae1b710ddc0c"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/Licenses/LGPL-3.0.txt",
+          "name": "Contents/Resources/Licenses/LGPL-3.0.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/Licenses/LGPL_RELINKING.md",
+          "name": "Contents/Resources/Licenses/LGPL_RELINKING.md",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "e2b66a07df81c13211ff49779ebf057e2ee26e1121b0778a1435c888496f449f"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/Licenses/LGPL_SOURCES.md",
+          "name": "Contents/Resources/Licenses/LGPL_SOURCES.md",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "a55d4a3ea15697da5aae0a3f4c59912f85b1d10aab25a8ac086bd9f695154af2"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/Licenses/LICENSE",
+          "name": "Contents/Resources/Licenses/LICENSE",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "5927867822759bb58cfcc14fee86b680e63494632bd358a4345a572859d63b28"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/Licenses/OpenSSL-3.5.9.txt",
+          "name": "Contents/Resources/Licenses/OpenSSL-3.5.9.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/Licenses/PyInstaller-6.22.3.txt",
+          "name": "Contents/Resources/Licenses/PyInstaller-6.22.3.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "0598064c7d2718e38d7914a7d08343b2fa008e3bea9ebba2aa7a6ffa5900dd64"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/Licenses/QtBase-6.12.1-third-party.txt",
+          "name": "Contents/Resources/Licenses/QtBase-6.12.1-third-party.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "f3dd3aee177279eeeb451f09cd98578628ec996ca9599cceb91c9d7345a7d7d8"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/Licenses/THIRD_PARTY_NOTICES.md",
+          "name": "Contents/Resources/Licenses/THIRD_PARTY_NOTICES.md",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "c83831c3b4abf135f027c60b09dc3180ea7870b0ba3bf93ec0cfd92389aa4aaa"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/Licenses/XZ-5.2.3.txt",
+          "name": "Contents/Resources/Licenses/XZ-5.2.3.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "c4f8e14fafe458d84808a4cd8b69f94673ebe2bf8fc992291629a69ac12218f8"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/Licenses/Zstandard-1.5.7.txt",
+          "name": "Contents/Resources/Licenses/Zstandard-1.5.7.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/Licenses/libmpdec-4.0.1.txt",
+          "name": "Contents/Resources/Licenses/libmpdec-4.0.1.txt",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "669512af7219f58be03a398766d7c9da11a3b3df9d3f05cb74c5ceca25c8da3b"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/Licenses/pyside6-essentials-6.12.1.spdx",
+          "name": "Contents/Resources/Licenses/pyside6-essentials-6.12.1.spdx",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "7194fcf26f94c1ba47cf8ca2195591c9c5c7b87c7cf48d347ed1a62dacd1d0b6"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/Licenses/shiboken6-6.12.1.spdx",
+          "name": "Contents/Resources/Licenses/shiboken6-6.12.1.spdx",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "329b4e0a4caae4c9a14d1ba97005c925c6e1b49dbcbba57179e4dd09f1ddf13e"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/PySide6/Qt/lib",
+          "name": "Contents/Resources/PySide6/Qt/lib",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "../../../Frameworks/PySide6/Qt/lib"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/PySide6/Qt/plugins",
+          "name": "Contents/Resources/PySide6/Qt/plugins",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "../../../Frameworks/PySide6/Qt/plugins"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/PySide6/Qt/translations/qtbase_ru.qm",
+          "name": "Contents/Resources/PySide6/Qt/translations/qtbase_ru.qm",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "3da6605668f9178d11a838c4515478084dcfb4f9cf22f99d7a92b492db9c224b"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/PySide6/QtCore.abi3.so",
+          "name": "Contents/Resources/PySide6/QtCore.abi3.so",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "../../Frameworks/PySide6/QtCore.abi3.so"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/PySide6/QtDBus.abi3.so",
+          "name": "Contents/Resources/PySide6/QtDBus.abi3.so",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "../../Frameworks/PySide6/QtDBus.abi3.so"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/PySide6/QtGui.abi3.so",
+          "name": "Contents/Resources/PySide6/QtGui.abi3.so",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "../../Frameworks/PySide6/QtGui.abi3.so"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/PySide6/QtNetwork.abi3.so",
+          "name": "Contents/Resources/PySide6/QtNetwork.abi3.so",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "../../Frameworks/PySide6/QtNetwork.abi3.so"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/PySide6/QtSvg.abi3.so",
+          "name": "Contents/Resources/PySide6/QtSvg.abi3.so",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "../../Frameworks/PySide6/QtSvg.abi3.so"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/PySide6/QtWidgets.abi3.so",
+          "name": "Contents/Resources/PySide6/QtWidgets.abi3.so",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "../../Frameworks/PySide6/QtWidgets.abi3.so"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/PySide6/libpyside6.abi3.6.12.dylib",
+          "name": "Contents/Resources/PySide6/libpyside6.abi3.6.12.dylib",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "../../Frameworks/PySide6/libpyside6.abi3.6.12.dylib"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/Python",
+          "name": "Contents/Resources/Python",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "Python.framework/Versions/3.14/Python"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/Python.framework",
+          "name": "Contents/Resources/Python.framework",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "../Frameworks/Python.framework"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/QtCore",
+          "name": "Contents/Resources/QtCore",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "PySide6/Qt/lib/QtCore.framework/Versions/A/QtCore"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/QtDBus",
+          "name": "Contents/Resources/QtDBus",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "PySide6/Qt/lib/QtDBus.framework/Versions/A/QtDBus"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/QtGui",
+          "name": "Contents/Resources/QtGui",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "PySide6/Qt/lib/QtGui.framework/Versions/A/QtGui"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/QtNetwork",
+          "name": "Contents/Resources/QtNetwork",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "PySide6/Qt/lib/QtNetwork.framework/Versions/A/QtNetwork"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/QtSvg",
+          "name": "Contents/Resources/QtSvg",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "PySide6/Qt/lib/QtSvg.framework/Versions/A/QtSvg"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/QtWidgets",
+          "name": "Contents/Resources/QtWidgets",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "PySide6/Qt/lib/QtWidgets.framework/Versions/A/QtWidgets"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/app_icon.icns",
+          "name": "Contents/Resources/app_icon.icns",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "66217d46886a6b83c8761467ddb2f6c4ea52f0f3fd110d6da300a0507b897d39"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/assets/app_icon.png",
+          "name": "Contents/Resources/assets/app_icon.png",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "2aa73d1caf410319b5263994cf5e35a24e382563557048176d7c976582a84dc3"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/base_library.zip",
+          "name": "Contents/Resources/base_library.zip",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "02688c2ac7a246b68f4caa98b95bddb43e08ceec2acb7786be26bbf5e91e0efb"
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:python:base-library",
+              "value": "[\"_collections_abc.pyc\", \"_weakrefset.pyc\", \"abc.pyc\", \"codecs.pyc\", \"collections/__init__.pyc\", \"copyreg.pyc\", \"encodings/__init__.pyc\", \"encodings/_win_cp_codecs.pyc\", \"encodings/aliases.pyc\", \"encodings/ascii.pyc\", \"encodings/base64_codec.pyc\", \"encodings/big5.pyc\", \"encodings/big5hkscs.pyc\", \"encodings/bz2_codec.pyc\", \"encodings/charmap.pyc\", \"encodings/cp037.pyc\", \"encodings/cp1006.pyc\", \"encodings/cp1026.pyc\", \"encodings/cp1125.pyc\", \"encodings/cp1140.pyc\", \"encodings/cp1250.pyc\", \"encodings/cp1251.pyc\", \"encodings/cp1252.pyc\", \"encodings/cp1253.pyc\", \"encodings/cp1254.pyc\", \"encodings/cp1255.pyc\", \"encodings/cp1256.pyc\", \"encodings/cp1257.pyc\", \"encodings/cp1258.pyc\", \"encodings/cp273.pyc\", \"encodings/cp424.pyc\", \"encodings/cp437.pyc\", \"encodings/cp500.pyc\", \"encodings/cp720.pyc\", \"encodings/cp737.pyc\", \"encodings/cp775.pyc\", \"encodings/cp850.pyc\", \"encodings/cp852.pyc\", \"encodings/cp855.pyc\", \"encodings/cp856.pyc\", \"encodings/cp857.pyc\", \"encodings/cp858.pyc\", \"encodings/cp860.pyc\", \"encodings/cp861.pyc\", \"encodings/cp862.pyc\", \"encodings/cp863.pyc\", \"encodings/cp864.pyc\", \"encodings/cp865.pyc\", \"encodings/cp866.pyc\", \"encodings/cp869.pyc\", \"encodings/cp874.pyc\", \"encodings/cp875.pyc\", \"encodings/cp932.pyc\", \"encodings/cp949.pyc\", \"encodings/cp950.pyc\", \"encodings/euc_jis_2004.pyc\", \"encodings/euc_jisx0213.pyc\", \"encodings/euc_jp.pyc\", \"encodings/euc_kr.pyc\", \"encodings/gb18030.pyc\", \"encodings/gb2312.pyc\", \"encodings/gbk.pyc\", \"encodings/hex_codec.pyc\", \"encodings/hp_roman8.pyc\", \"encodings/hz.pyc\", \"encodings/idna.pyc\", \"encodings/iso2022_jp.pyc\", \"encodings/iso2022_jp_1.pyc\", \"encodings/iso2022_jp_2.pyc\", \"encodings/iso2022_jp_2004.pyc\", \"encodings/iso2022_jp_3.pyc\", \"encodings/iso2022_jp_ext.pyc\", \"encodings/iso2022_kr.pyc\", \"encodings/iso8859_1.pyc\", \"encodings/iso8859_10.pyc\", \"encodings/iso8859_11.pyc\", \"encodings/iso8859_13.pyc\", \"encodings/iso8859_14.pyc\", \"encodings/iso8859_15.pyc\", \"encodings/iso8859_16.pyc\", \"encodings/iso8859_2.pyc\", \"encodings/iso8859_3.pyc\", \"encodings/iso8859_4.pyc\", \"encodings/iso8859_5.pyc\", \"encodings/iso8859_6.pyc\", \"encodings/iso8859_7.pyc\", \"encodings/iso8859_8.pyc\", \"encodings/iso8859_9.pyc\", \"encodings/johab.pyc\", \"encodings/koi8_r.pyc\", \"encodings/koi8_t.pyc\", \"encodings/koi8_u.pyc\", \"encodings/kz1048.pyc\", \"encodings/latin_1.pyc\", \"encodings/mac_arabic.pyc\", \"encodings/mac_croatian.pyc\", \"encodings/mac_cyrillic.pyc\", \"encodings/mac_farsi.pyc\", \"encodings/mac_greek.pyc\", \"encodings/mac_iceland.pyc\", \"encodings/mac_latin2.pyc\", \"encodings/mac_roman.pyc\", \"encodings/mac_romanian.pyc\", \"encodings/mac_turkish.pyc\", \"encodings/mbcs.pyc\", \"encodings/oem.pyc\", \"encodings/palmos.pyc\", \"encodings/ptcp154.pyc\", \"encodings/punycode.pyc\", \"encodings/quopri_codec.pyc\", \"encodings/raw_unicode_escape.pyc\", \"encodings/rot_13.pyc\", \"encodings/shift_jis.pyc\", \"encodings/shift_jis_2004.pyc\", \"encodings/shift_jisx0213.pyc\", \"encodings/tis_620.pyc\", \"encodings/undefined.pyc\", \"encodings/unicode_escape.pyc\", \"encodings/utf_16.pyc\", \"encodings/utf_16_be.pyc\", \"encodings/utf_16_le.pyc\", \"encodings/utf_32.pyc\", \"encodings/utf_32_be.pyc\", \"encodings/utf_32_le.pyc\", \"encodings/utf_7.pyc\", \"encodings/utf_8.pyc\", \"encodings/utf_8_sig.pyc\", \"encodings/uu_codec.pyc\", \"encodings/zlib_codec.pyc\", \"enum.pyc\", \"functools.pyc\", \"genericpath.pyc\", \"heapq.pyc\", \"io.pyc\", \"keyword.pyc\", \"linecache.pyc\", \"locale.pyc\", \"ntpath.pyc\", \"operator.pyc\", \"os.pyc\", \"posixpath.pyc\", \"re/__init__.pyc\", \"re/_casefix.pyc\", \"re/_compiler.pyc\", \"re/_constants.pyc\", \"re/_parser.pyc\", \"reprlib.pyc\", \"sre_compile.pyc\", \"sre_constants.pyc\", \"sre_parse.pyc\", \"stat.pyc\", \"traceback.pyc\", \"types.pyc\", \"warnings.pyc\", \"weakref.pyc\"]"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/libcrypto.3.dylib",
+          "name": "Contents/Resources/libcrypto.3.dylib",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "../Frameworks/libcrypto.3.dylib"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/libpyside6.abi3.6.12.dylib",
+          "name": "Contents/Resources/libpyside6.abi3.6.12.dylib",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "PySide6/libpyside6.abi3.6.12.dylib"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/libshiboken6.abi3.6.12.dylib",
+          "name": "Contents/Resources/libshiboken6.abi3.6.12.dylib",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "shiboken6/libshiboken6.abi3.6.12.dylib"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/libssl.3.dylib",
+          "name": "Contents/Resources/libssl.3.dylib",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "../Frameworks/libssl.3.dylib"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/libzstd.1.dylib",
+          "name": "Contents/Resources/libzstd.1.dylib",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "../Frameworks/libzstd.1.dylib"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/python3.14",
+          "name": "Contents/Resources/python3.14",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "../Frameworks/python3.14"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/Resources/shiboken6",
+          "name": "Contents/Resources/shiboken6",
+          "properties": [
+            {
+              "name": "storagecleaner:file:symlink-target",
+              "value": "../Frameworks/shiboken6"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:Contents/_CodeSignature/CodeResources",
+          "name": "Contents/_CodeSignature/CodeResources",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "8f8c1f8586039eca3f13dc7476d2f13bbcb6bf9afb286b033a5e748bc56b2d8f"
+            }
+          ]
+        }
+      ]
+    },
+    "lifecycles": [
+      {
+        "phase": "post-build"
+      }
+    ]
+  },
+  "compositions": [
+    {
+      "aggregate": "incomplete_third_party_only",
+      "assemblies": [
+        "storagecleaner"
+      ]
+    }
+  ]
+}

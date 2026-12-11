@@ -22,6 +22,8 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QButtonGroup,
+    QDialog,
+    QDialogButtonBox,
     QFrame,
     QGridLayout,
     QHBoxLayout,
@@ -41,6 +43,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from app_resources import license_documents
 from app_version import __version__
 from qt_ui.presentation import (
     CATEGORY_NAMES, PreparedReport, compact_size, local_date, local_number,
@@ -595,7 +598,8 @@ class SettingsPage(QWidget):
         about.content.addWidget(text_label(
             f"Версия приложения: {__version__}\n"
             f"Интерфейс Qt Widgets · Qt {qVersion()}\n"
-            "Исходный код распространяется по MIT.",
+            "Код StorageCleaner распространяется по MIT.\n"
+            "Приложение использует Qt, PySide6 и Shiboken по LGPLv3.",
             "muted", True,
         ))
         licenses = action_button("Лицензии")
@@ -614,19 +618,41 @@ class SettingsPage(QWidget):
 
     @Slot()
     def show_licenses(self) -> None:
-        dialog = QMessageBox(self)
+        dialog = QDialog(self)
         dialog.setWindowTitle("Лицензии")
-        dialog.setIcon(QMessageBox.Icon.Information)
-        dialog.setTextFormat(Qt.TextFormat.PlainText)
-        dialog.setText("Лицензии StorageCleaner и сторонних компонентов")
-        dialog.setInformativeText(
-            "StorageCleaner\nИсходный код распространяется по MIT.\n\n"
-            "Qt, PySide6 и shiboken6\n"
-            "Действуют условия LGPL/GPL или коммерческой поставки Qt.\n\n"
-            "Условия распространения описаны в docs/THIRD_PARTY_NOTICES.md."
-        )
-        dialog.setStandardButtons(QMessageBox.StandardButton.Ok)
+        dialog.resize(760, 550)
+        layout = QVBoxLayout(dialog)
+        documents = license_documents()
+        chooser = QComboBox(dialog)
+        chooser.setAccessibleName("Документ")
+        for path in documents:
+            chooser.addItem(path.name)
+        layout.addWidget(chooser)
+        viewer = QPlainTextEdit(dialog)
+        viewer.setAccessibleName("Текст документа")
+        viewer.setReadOnly(True)
+        layout.addWidget(viewer, 1)
+
+        def display_document(index: int) -> None:
+            try:
+                viewer.setPlainText(documents[index].read_text(encoding="utf-8"))
+            except (OSError, UnicodeError):
+                viewer.setPlainText("Не удалось прочитать документ.")
+
+        if documents:
+            chooser.currentIndexChanged.connect(display_document)
+            initial = chooser.findText("THIRD_PARTY_NOTICES.md")
+            chooser.setCurrentIndex(max(0, initial))
+            display_document(chooser.currentIndex())
+        else:
+            chooser.setEnabled(False)
+            viewer.setPlainText("Документы о лицензиях недоступны.")
+
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, parent=dialog)
+        buttons.rejected.connect(dialog.reject)
+        layout.addWidget(buttons)
         dialog.exec()
+        dialog.deleteLater()
 
     @Slot(bool)
     def update_motion_label(self, enabled: bool) -> None:
