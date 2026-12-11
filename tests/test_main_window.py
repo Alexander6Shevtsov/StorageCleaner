@@ -1,5 +1,6 @@
 from unittest.mock import MagicMock, patch
 
+from app_version import __version__
 from core.scanner import scan_folders
 from models.scan_result import ScanProgress
 from tests.support import FilesystemTestCase
@@ -26,6 +27,9 @@ class MainWindowTests(FilesystemTestCase):
         self.window = MagicMock()
         self.window.after.return_value = "scheduled-callback"
         self.application = StorageCleanerApp(self.window)
+
+    def test_title_shows_app_version(self) -> None:
+        self.window.title.assert_called_once_with(f"StorageCleaner {__version__}")
 
     def test_background_scan_receives_snapshot_of_roots(self) -> None:
         self.application.roots = [self.root]

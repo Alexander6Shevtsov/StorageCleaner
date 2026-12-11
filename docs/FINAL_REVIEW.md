@@ -1,4 +1,4 @@
-# Финальное техническое ревью StorageCleaner 2.0
+# Финальное техническое ревью StorageCleaner
 
 Дата: 10 декабря 2026 года. Ветка: `refactor/project-architecture`.
 Окружение локальных тестов: macOS, Python 3.14.10.

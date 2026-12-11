@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from app_version import __version__
 from models.scan_result import FileRecord
 from qt_ui.archive_view import ArchiveDialog
 from qt_ui.icons import icon
@@ -46,7 +47,7 @@ class MainWindow(QMainWindow):
         self, application: QApplication, settings: QSettings | None = None,
     ) -> None:
         super().__init__()
-        self.setWindowTitle("StorageCleaner")
+        self.setWindowTitle(f"StorageCleaner {__version__}")
         self.resize(1280, 860)
         self.setMinimumSize(980, 680)
         self.theme = ThemeManager(application, self, settings)

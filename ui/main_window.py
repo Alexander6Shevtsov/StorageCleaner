@@ -4,6 +4,7 @@ from pathlib import Path
 from queue import Empty, Queue
 from tkinter import filedialog, messagebox, ttk
 
+from app_version import __version__
 from models.scan_result import ScanProgress, ScanResult
 from ui.scan_worker import (
     ExportCompleted,
@@ -30,7 +31,7 @@ class StorageCleanerApp:
         self.closed = False
         self.poll_identifier: str | None = None
         self.render_identifier: str | None = None
-        window.title("StorageCleaner 2.0")
+        window.title(f"StorageCleaner {__version__}")
         window.geometry("900x650")
         window.minsize(680, 480)
         frame = ttk.Frame(window, padding=18)

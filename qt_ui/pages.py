@@ -41,6 +41,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from app_version import __version__
 from qt_ui.presentation import (
     CATEGORY_NAMES, PreparedReport, compact_size, local_date, local_number,
     savings_share, share,
@@ -592,8 +593,9 @@ class SettingsPage(QWidget):
         about = Panel()
         about.content.addWidget(text_label("StorageCleaner", "section"))
         about.content.addWidget(text_label(
+            f"Версия приложения: {__version__}\n"
             f"Интерфейс Qt Widgets · Qt {qVersion()}\n"
-            "Версия приложения не задана. Исходный код распространяется по MIT.",
+            "Исходный код распространяется по MIT.",
             "muted", True,
         ))
         licenses = action_button("Лицензии")
