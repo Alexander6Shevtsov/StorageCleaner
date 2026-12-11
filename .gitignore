@@ -225,3 +225,5 @@ __marimo__/
 .idea/
 .venv/
 .DS_Store
+/StorageCleaner-Review-*/
+/tests/storagecleaner-tests-*/

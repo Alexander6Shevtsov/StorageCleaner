@@ -1,0 +1,953 @@
+import hashlib
+import json
+import os
+import sys
+import traceback
+import unittest
+from collections.abc import Iterable
+from pathlib import Path
+from threading import Event
+from types import TracebackType
+from unittest.mock import patch
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+try:
+    from PySide6.QtCore import (
+        QCoreApplication,
+        QDeadlineTimer,
+        QEvent,
+        QEventLoop,
+        QMessageLogContext,
+        QMimeData,
+        QPoint,
+        QPointF,
+        QSettings,
+        QThread,
+        QTimer,
+        QUrl,
+        Qt,
+        QtMsgType,
+        qInstallMessageHandler,
+    )
+    from PySide6.QtGui import QDropEvent, QFontDatabase, QFontMetricsF
+    from PySide6.QtTest import QAbstractItemModelTester, QTest
+    from PySide6.QtWidgets import QLineEdit, QMenu, QStyleOptionViewItem
+except ModuleNotFoundError as failure:
+    if failure.name == "PySide6":
+        raise unittest.SkipTest("Qt-тесты требуют requirements-qt.txt") from failure
+    raise
+
+from core.errors import ScanCancelled
+from core.scanner import ProgressCallback, scan_folders
+from models.scan_result import ScanProgress, ScanResult
+from qt_ui.application import create_application
+from qt_ui.main_window import MainWindow
+from qt_ui.archive_view import ArchiveDialog, ArchiveRows
+from qt_ui.presentation import (
+    PREVIEW_LIMIT, PreparedReport, RowGroup, TableRow, local_number, prepare_report,
+    savings_share,
+)
+from qt_ui.table_models import SORT_ROLE, ResultFilterModel
+from qt_ui.tasks import ProgressSink, TaskProgress, TaskThread
+from qt_ui.theme import DARK, LIGHT, fixed_font
+from qt_ui.widgets import MatchDelegate, fit_chart_font
+from tests.support import FilesystemTestCase
+from tools.generate_test_data import DatasetManifest, Profile, generate_dataset
+
+
+class QtInterfaceTests(FilesystemTestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        super().setUpClass()
+        cls.application = create_application(["StorageCleaner tests"])
+        cls.application.setQuitOnLastWindowClosed(False)
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.qt_failures: list[str] = []
+        self.original_hook = sys.excepthook
+
+        def capture_exception(
+            kind: type[BaseException], error: BaseException,
+            stack: TracebackType | None,
+        ) -> None:
+            self.qt_failures.append("".join(traceback.format_exception(
+                kind, error, stack,
+            )))
+
+        sys.excepthook = capture_exception
+        self.addCleanup(self.restore_hook)
+        self.window = MainWindow(self.application)
+        self.window.theme.motion_enabled = False
+        self.model = self.window.view_model
+        self.addCleanup(self.close_window)
+        self.window.show()
+        self.application.processEvents()
+
+    def restore_hook(self) -> None:
+        sys.excepthook = self.original_hook
+        self.assertEqual(self.qt_failures, [])
+
+    def close_window(self) -> None:
+        self.window.close()
+        self.wait_idle()
+        self.window.close()
+        self.window.deleteLater()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        self.application.processEvents()
+
+    def wait_idle(self) -> None:
+        loop = QEventLoop()
+        timeout = QTimer()
+        timeout.setSingleShot(True)
+        timeout.timeout.connect(loop.quit)
+        self.model.busy_changed.connect(loop.quit)
+        try:
+            timeout.start(5000)
+            if self.model.busy:
+                loop.exec()
+        finally:
+            timeout.stop()
+            self.model.busy_changed.disconnect(loop.quit)
+        self.assertFalse(self.model.busy, "Qt worker did not finish")
+        self.application.processEvents()
+
+    def wait_started(self, started: Event) -> None:
+        deadline = QDeadlineTimer(3000)
+        loop = QEventLoop()
+        timer = QTimer()
+
+        def observe() -> None:
+            if started.is_set() or deadline.hasExpired():
+                loop.quit()
+
+        timer.timeout.connect(observe)
+        timer.start(5)
+        if not started.is_set():
+            loop.exec()
+        timer.stop()
+        self.assertTrue(started.is_set())
+
+    def scan_dataset(self) -> tuple[PreparedReport, DatasetManifest]:
+        destination = self.root / "dataset"
+        manifest = generate_dataset(destination, Profile("qt-unit", 128, 0, 100_000))
+        self.model.add_roots((destination / "data",))
+        self.model.start_scan()
+        self.wait_idle()
+        snapshot = self.model.snapshot
+        self.assertIsNotNone(snapshot, self.window.notice_label.text())
+        if snapshot is None:
+            self.fail("No completed Qt report")
+        return snapshot, manifest
+
+    def slow_scan(
+        self, roots: Iterable[Path], cancel: Event,
+        notify: ProgressCallback | None = None,
+    ) -> ScanResult:
+        self.assertEqual(tuple(roots), self.model.roots)
+        if notify is not None:
+            notify(ScanProgress(1, 1, "Folder/controlled.bin"))
+        if not cancel.wait(2):
+            raise RuntimeError("Controlled scan was not cancelled")
+        raise ScanCancelled()
+
+    def test_application_starts_with_honest_empty_states(self) -> None:
+        self.assertTrue(self.window.isVisible())
+        self.assertIsNone(self.model.snapshot)
+        self.assertEqual(self.window.stack.count(), 6)
+        self.assertEqual(self.window.overview.cards[0].value.text(), "—")
+        self.assertEqual(self.window.overview.chart.categories, ())
+        self.assertFalse(self.window.reports.json_button.isEnabled())
+        self.assertFalse(self.window.scan.start_button.isEnabled())
+
+    def test_navigation_and_keyboard_selection(self) -> None:
+        for position, title in enumerate((
+            "Обзор", "Сканирование", "Дубликаты", "ZIP-архивы", "Отчёты", "Настройки",
+        )):
+            self.window.navigation_actions[position].trigger()
+            self.assertEqual(self.window.stack.currentIndex(), position)
+            self.assertEqual(self.window.heading.text(), title)
+        self.window.navigate(0)
+        QTest.keyClick(self.window.sidebar.items, Qt.Key.Key_Down)
+        self.assertEqual(self.window.stack.currentIndex(), 1)
+
+    def test_light_dark_and_system_theme(self) -> None:
+        picker = self.window.settings.theme_picker
+        picker.select_theme(1)
+        self.assertEqual(self.window.theme.colors, LIGHT)
+        picker.select_theme(2)
+        self.assertEqual(self.window.theme.colors, DARK)
+        picker.select_theme(0)
+        self.window.theme.system_changed(Qt.ColorScheme.Dark)
+        self.assertEqual(self.window.theme.colors, DARK)
+        self.window.theme.system_changed(Qt.ColorScheme.Light)
+        self.assertEqual(self.window.theme.colors, LIGHT)
+        with self.assertRaises(ValueError):
+            self.window.theme.set_mode("invalid")
+
+    def test_motion_can_be_disabled(self) -> None:
+        self.window.settings.motion.setChecked(False)
+        self.window.navigate(4)
+        self.assertFalse(self.window.theme.motion_enabled)
+        self.assertEqual(self.window.stack.fade.opacity(), 1.0)
+
+    def test_compact_overview_cards_do_not_overlap(self) -> None:
+        self.scan_dataset()
+        self.window.settings.theme_picker.select_theme(2)
+        self.window.resize(980, 680)
+        self.application.processEvents()
+        cards = self.window.overview.cards
+        for position, first in enumerate(cards):
+            for second in cards[position + 1:]:
+                self.assertFalse(
+                    first.geometry().intersects(second.geometry()),
+                    f"Overlapping cards: {first.title} / {second.title}",
+                )
+
+    def test_multiple_roots_and_removal_only_change_the_list(self) -> None:
+        source = self.write_file("first/file.bin", b"keep")
+        second = self.root / "second"
+        second.mkdir()
+        self.model.add_roots((source.parent, second, source.parent))
+        self.assertEqual(len(self.model.roots), 2)
+        self.window.scan.folders.setCurrentIndex(
+            self.window.scan.folder_model.index(0, 0)
+        )
+        self.window.scan.remove_button.click()
+        self.assertEqual(self.model.roots, (second,))
+        self.assertEqual(source.read_bytes(), b"keep")
+        payload = QMimeData()
+        payload.setUrls([QUrl.fromLocalFile(str(source.parent))])
+        for action, accepted in (
+            (Qt.DropAction.MoveAction, False), (Qt.DropAction.CopyAction, True),
+        ):
+            event = QDropEvent(
+                QPointF(10, 10), action, payload,
+                Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+            )
+            self.window.scan.folders.dropEvent(event)
+            self.assertEqual(event.isAccepted(), accepted)
+        self.assertEqual(self.model.roots, (second, source.parent))
+        self.assertEqual(source.read_bytes(), b"keep")
+
+    def test_folder_dialog_and_cancel(self) -> None:
+        with patch(
+            "qt_ui.main_window.QFileDialog.getExistingDirectory", return_value="",
+        ):
+            self.window.choose_folder()
+        self.assertEqual(self.model.roots, ())
+        with patch(
+            "qt_ui.main_window.QFileDialog.getExistingDirectory",
+            return_value=str(self.root),
+        ):
+            self.window.choose_folder()
+        self.assertEqual(self.model.roots, (self.root,))
+
+    def test_scan_updates_statistics_from_actual_manifest(self) -> None:
+        snapshot, manifest = self.scan_dataset()
+        self.assertEqual(snapshot.stats.files, manifest["expected"]["file_count"])
+        self.assertEqual(
+            snapshot.stats.logical_bytes, manifest["expected"]["total_bytes"],
+        )
+        self.assertEqual(
+            snapshot.stats.savings, manifest["expected"]["possible_local_bytes"],
+        )
+        self.assertEqual(snapshot.stats.duplicate_groups, 4)
+        self.assertEqual(snapshot.stats.zip_groups, 2)
+        self.assertEqual(snapshot.stats.issues, 2)
+        self.assertEqual(
+            sum(count for _, count in snapshot.stats.categories), snapshot.stats.files,
+        )
+        self.assertEqual(
+            self.window.overview.cards[0].value.text(), str(snapshot.stats.files),
+        )
+        self.assertTrue(self.window.reports.json_button.isEnabled())
+        self.assertIn("Завершено", self.window.overview.last_scan.text())
+
+    def test_empty_directory_is_a_real_zero_result(self) -> None:
+        self.model.add_roots((self.root,))
+        self.model.start_scan()
+        self.wait_idle()
+        self.assertEqual(self.window.overview.cards[0].value.text(), "0")
+        self.assertTrue(self.window.reports.json_button.isEnabled())
+
+    def test_busy_controls_and_indeterminate_progress(self) -> None:
+        self.model.add_roots((self.root,))
+        with patch("qt_ui.view_model.scan_folders", side_effect=self.slow_scan):
+            self.model.start_scan()
+            self.assertTrue(self.model.busy)
+            self.assertEqual(self.window.scan.progress.maximum(), 0)
+            self.assertFalse(self.window.scan.add_button.isEnabled())
+            self.assertFalse(self.window.scan.start_button.isEnabled())
+            self.window.cancel_scan()
+            self.wait_idle()
+        self.assertIsNone(self.model.snapshot)
+        self.assertFalse(self.window.reports.json_button.isEnabled())
+        self.assertIn("отменено", self.window.notice_label.text())
+
+    def test_late_cancel_discards_successful_worker_value(self) -> None:
+        self.write_file("file.bin", b"data")
+        prepared = prepare_report(scan_folders([self.root], self.cancel), self.cancel)
+        started = Event()
+        release = Event()
+        self.addCleanup(release.set)
+
+        def operation(cancel: Event, publish: ProgressSink) -> PreparedReport:
+            self.assertFalse(cancel.is_set())
+            publish(TaskProgress("Controlled preparation"))
+            started.set()
+            release.wait(2)
+            return prepared
+
+        self.model.begin_task(operation, "scan")
+        self.wait_started(started)
+        self.model.cancel_scan()
+        release.set()
+        self.wait_idle()
+        self.assertIsNone(self.model.snapshot)
+        self.assertFalse(self.window.reports.json_button.isEnabled())
+
+    def test_previous_completed_result_survives_cancel(self) -> None:
+        snapshot, _ = self.scan_dataset()
+        with patch("qt_ui.view_model.scan_folders", side_effect=self.slow_scan):
+            self.model.start_scan()
+            self.model.cancel_scan()
+            self.wait_idle()
+        self.assertIs(self.model.snapshot, snapshot)
+        self.assertIn("предыдущий", self.window.notice_label.text())
+        self.assertTrue(self.window.reports.json_button.isEnabled())
+
+    def test_worker_failure_is_visible_and_leaves_no_partial_report(self) -> None:
+        self.model.add_roots((self.root,))
+        with patch(
+            "qt_ui.view_model.scan_folders", side_effect=PermissionError("denied"),
+        ):
+            self.model.start_scan()
+            self.wait_idle()
+        self.assertIn("PermissionError", self.window.notice_label.text())
+        self.assertTrue(self.window.notice_label.property("error"))
+        self.assertIsNone(self.model.snapshot)
+
+    def test_progress_mailbox_retains_only_the_latest_update(self) -> None:
+        worker = TaskThread(self.unused_operation, self.window)
+        for position in range(10_000):
+            worker.publish(TaskProgress("scan", position, 10_000))
+        self.assertEqual(worker.take_progress(), TaskProgress("scan", 9999, 10_000))
+        self.assertIsNone(worker.take_progress())
+        worker.deleteLater()
+
+    def unused_operation(self, cancel: Event, publish: ProgressSink) -> Path:
+        self.assertFalse(cancel.is_set())
+        publish(TaskProgress("unused"))
+        return self.root
+
+    def test_result_delivery_runs_on_the_gui_thread(self) -> None:
+        deliveries: list[bool] = []
+
+        def receive() -> None:
+            deliveries.append(QThread.currentThread() == self.application.thread())
+
+        self.model.report_ready.connect(receive)
+        self.scan_dataset()
+        self.assertEqual(deliveries, [True])
+
+    def test_close_cancels_scan_and_defers_window_destruction(self) -> None:
+        self.model.add_roots((self.root,))
+        with patch("qt_ui.view_model.scan_folders", side_effect=self.slow_scan):
+            self.model.start_scan()
+            self.assertFalse(self.window.close())
+            self.assertTrue(self.model.closing)
+            self.wait_idle()
+        self.assertFalse(self.window.isVisible())
+
+    def test_closed_window_rejects_late_scan_requests(self) -> None:
+        self.model.add_roots((self.root,))
+        self.assertTrue(self.window.close())
+        with patch("qt_ui.view_model.scan_folders") as scanner:
+            self.model.start_scan()
+        scanner.assert_not_called()
+        self.assertTrue(self.model.closing)
+        self.assertFalse(self.model.busy)
+
+    def test_application_quit_uses_the_same_safe_close_path(self) -> None:
+        self.model.add_roots((self.root,))
+        with patch("qt_ui.view_model.scan_folders", side_effect=self.slow_scan):
+            self.model.start_scan()
+            QCoreApplication.sendEvent(self.application, QEvent(QEvent.Type.Quit))
+            self.assertTrue(self.model.closing)
+            self.wait_idle()
+        self.assertFalse(self.window.isVisible())
+
+    def test_close_during_export_waits_for_the_existing_operation(self) -> None:
+        snapshot, _ = self.scan_dataset()
+        started = Event()
+        release = Event()
+        self.addCleanup(release.set)
+        destination = self.root / "closing.json"
+
+        def exporting(report: ScanResult, path: Path) -> None:
+            self.assertIs(report, snapshot.report)
+            self.assertEqual(path, destination)
+            started.set()
+            release.wait(2)
+            with path.open("x") as stream:
+                stream.write("completed")
+
+        with patch("qt_ui.view_model.export_report", side_effect=exporting):
+            self.model.start_export(destination)
+            self.wait_started(started)
+            self.assertFalse(self.window.close())
+            worker = self.model.worker
+            self.assertIsNotNone(worker)
+            if worker is not None:
+                self.assertFalse(worker.cancel.is_set())
+            release.set()
+            self.wait_idle()
+        self.assertEqual(destination.read_text(), "completed")
+        self.assertFalse(self.window.isVisible())
+
+    def test_json_export_via_save_dialog_preserves_the_schema(self) -> None:
+        snapshot, _ = self.scan_dataset()
+        destination = self.root / "result.json"
+        with patch(
+            "qt_ui.main_window.QFileDialog.getSaveFileName",
+            return_value=(str(destination), "JSON (*.json)"),
+        ):
+            self.window.export_json()
+            self.wait_idle()
+        exported = json.loads(destination.read_text())
+        self.assertEqual(exported["version"], "2.0")
+        self.assertEqual(exported["file_count"], snapshot.stats.files)
+        self.assertEqual(exported["possible_local_bytes"], snapshot.stats.savings)
+
+    def test_markdown_export_adds_only_a_missing_extension(self) -> None:
+        self.scan_dataset()
+        destination = self.root / "result"
+        with patch(
+            "qt_ui.main_window.QFileDialog.getSaveFileName",
+            return_value=(str(destination), "Markdown (*.md)"),
+        ):
+            self.window.export_markdown()
+            self.wait_idle()
+        self.assertTrue(
+            destination.with_suffix(".md").read_text().startswith("# StorageCleaner")
+        )
+
+    def test_existing_reports_are_not_overwritten(self) -> None:
+        self.scan_dataset()
+        for suffix in ("json", "md"):
+            destination = self.write_file(f"existing.{suffix}", b"keep")
+            before = destination.stat()
+            self.model.start_export(destination)
+            self.wait_idle()
+            self.assertEqual(destination.read_bytes(), b"keep")
+            self.assertEqual(destination.stat().st_mtime_ns, before.st_mtime_ns)
+            self.assertIn("уже существует", self.window.notice_label.text())
+
+    def test_cancelled_save_dialog_does_not_start_an_export(self) -> None:
+        self.scan_dataset()
+        with patch(
+            "qt_ui.main_window.QFileDialog.getSaveFileName", return_value=("", ""),
+        ):
+            with patch("qt_ui.view_model.export_report") as exporter:
+                self.window.export_json()
+        exporter.assert_not_called()
+        self.assertFalse(self.model.busy)
+
+    def test_wrong_extension_is_rejected_without_writing(self) -> None:
+        self.scan_dataset()
+        destination = self.root / "wrong.txt"
+        with patch(
+            "qt_ui.main_window.QFileDialog.getSaveFileName",
+            return_value=(str(destination), ""),
+        ):
+            self.window.export_json()
+        self.assertFalse(destination.exists())
+        self.assertFalse(self.model.busy)
+        self.assertIn("расширением .json", self.window.notice_label.text())
+
+    def test_export_failure_is_reported_without_losing_the_scan(self) -> None:
+        snapshot, _ = self.scan_dataset()
+        with patch("qt_ui.view_model.export_report", side_effect=OSError("disk error")):
+            self.model.start_export(self.root / "failure.json")
+            self.wait_idle()
+        self.assertIs(self.model.snapshot, snapshot)
+        self.assertIn("disk error", self.window.notice_label.text())
+
+    def test_tree_model_has_valid_parents_and_read_only_rows(self) -> None:
+        self.scan_dataset()
+        model = self.window.duplicates.table.model
+        self.assertIs(model.parent(), self.window.duplicates.table)
+        self.assertEqual(model.rowCount(), 4)
+        group_index = model.index(0, 0)
+        child_index = model.index(0, 0, group_index)
+        self.assertEqual(model.parent(child_index), group_index)
+        self.assertEqual(model.rowCount(child_index), 0)
+        self.assertFalse(model.parent(group_index).isValid())
+        self.assertFalse(model.flags(child_index) & Qt.ItemFlag.ItemIsEditable)
+        self.assertFalse(model.index(500, 0).isValid())
+
+    def test_qt_model_tester_accepts_the_tree(self) -> None:
+        self.scan_dataset()
+        messages: list[tuple[QtMsgType, str, str]] = []
+
+        def record_message(
+            level: QtMsgType, context: QMessageLogContext, message: str,
+        ) -> None:
+            messages.append((level, context.category, message))
+
+        previous = qInstallMessageHandler(record_message)
+        try:
+            tester = QAbstractItemModelTester(
+                self.window.duplicates.table.model,
+                QAbstractItemModelTester.FailureReportingMode.Warning,
+                self.window,
+            )
+            self.assertIsNotNone(tester)
+            self.application.processEvents()
+        finally:
+            qInstallMessageHandler(previous)
+        self.assertEqual(messages, [])
+
+    def test_search_supports_cyrillic_paths_and_literal_characters(self) -> None:
+        self.write_file("Папка/первый.bin", b"same")
+        self.write_file("other/second.bin", b"same")
+        self.model.add_roots((self.root,))
+        self.model.start_scan()
+        self.wait_idle()
+        table = self.window.duplicates.table
+        table.search.setText("ПАПКА")
+        table.apply_search()
+        self.assertEqual(table.proxy.rowCount(), 1)
+        table.search.setText("[.*")
+        table.apply_search()
+        self.assertEqual(table.proxy.rowCount(), 0)
+        table.search.setText(hashlib.sha256(b"same").hexdigest()[:20])
+        table.apply_search()
+        self.assertEqual(table.proxy.rowCount(), 1)
+
+    def test_duplicate_filters_are_based_on_real_group_values(self) -> None:
+        self.scan_dataset()
+        proxy = self.window.duplicates.table.proxy
+        for criterion, expected in (
+            ("all", 4), ("multiple", 1), ("empty", 1), ("savings", 3),
+        ):
+            proxy.set_criterion(criterion)
+            self.assertEqual(proxy.rowCount(), expected)
+
+    def test_group_search_evaluates_rejected_group_once(self) -> None:
+        table = self.window.duplicates.table
+        member = TableRow("entry", "folder", 1)
+        table.set_groups((RowGroup(member, (member,) * 2000, "entry folder"),))
+        proxy = ResultFilterModel(table)
+        proxy.set_query("absent")
+        proxy.setSourceModel(table.model)
+        with patch.object(proxy, "filterAcceptsRow", wraps=proxy.filterAcceptsRow) as accepts:
+            self.assertEqual(proxy.rowCount(), 0)
+            self.assertEqual(accepts.call_count, 1)
+        proxy.set_query("entry")
+        self.assertEqual(proxy.rowCount(proxy.index(0, 0)), 2000)
+
+    def test_sizes_sort_numerically(self) -> None:
+        self.scan_dataset()
+        proxy = self.window.duplicates.table.proxy
+        proxy.sort(2, Qt.SortOrder.AscendingOrder)
+        values = [proxy.data(proxy.index(position, 2), SORT_ROLE)
+                  for position in range(proxy.rowCount())]
+        self.assertEqual(values, [0, 738, 1152, 1600])
+
+    def test_zip_categories_preserve_ambiguity_and_different_packaging(self) -> None:
+        snapshot, _ = self.scan_dataset()
+        self.assertEqual(tuple(map(len, snapshot.zip_sections)), (1, 2, 1, 1))
+        for position, expected in enumerate((1, 2, 1, 1)):
+            self.window.archives.tabs.setCurrentIndex(position)
+            self.assertEqual(self.window.archives.table.model.rowCount(), expected)
+        ambiguous = snapshot.zip_sections[2][0]
+        self.assertIn("ауауццуампа.jpg", ambiguous.summary.note)
+        self.assertIn("CP437:", ambiguous.summary.note)
+        self.assertIsNone(snapshot.zip_sections[1][0].summary.savings)
+
+    def test_paths_and_report_preview_are_plain_text(self) -> None:
+        self.write_file("file<q>.txt", b"same")
+        self.write_file("copy.txt", b"same")
+        self.model.add_roots((self.root,))
+        self.model.start_scan()
+        self.wait_idle()
+        model = self.window.duplicates.table.model
+        parent = model.index(0, 0)
+        tooltips = [
+            model.data(model.index(position, 0, parent), Qt.ItemDataRole.ToolTipRole)
+            for position in range(model.rowCount(parent))
+        ]
+        self.assertTrue(any("&lt;q&gt;" in str(value) for value in tooltips))
+        self.assertEqual(self.window.notice_label.textFormat(), Qt.TextFormat.PlainText)
+        self.assertIn("&lt;q&gt;", self.window.reports.preview.toPlainText())
+
+    def test_preview_is_bounded_but_export_is_complete(self) -> None:
+        with patch("qt_ui.presentation.PREVIEW_LIMIT", 100):
+            snapshot, _ = self.scan_dataset()
+        self.assertTrue(snapshot.preview_truncated)
+        self.assertEqual(len(snapshot.preview), 100)
+        self.assertLessEqual(len(snapshot.preview), PREVIEW_LIMIT)
+        destination = self.root / "full.md"
+        self.model.start_export(destination)
+        self.wait_idle()
+        self.assertGreater(len(destination.read_text()), 100)
+        self.assertIn("## Проверенные файлы", destination.read_text())
+
+    def test_sources_remain_unchanged_after_scan_and_exports(self) -> None:
+        source = self.write_file("input/file.bin", b"preserve")
+        before = source.stat()
+        digest = hashlib.sha256(source.read_bytes()).hexdigest()
+        self.model.add_roots((source.parent,))
+        self.model.start_scan()
+        self.wait_idle()
+        for suffix in ("json", "md"):
+            self.model.start_export(self.root / f"result.{suffix}")
+            self.wait_idle()
+        self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(), digest)
+        self.assertEqual(source.stat().st_mtime_ns, before.st_mtime_ns)
+        self.assertEqual(source.stat().st_ctime_ns, before.st_ctime_ns)
+        self.assertEqual(list(source.parent.iterdir()), [source])
+
+    def test_only_appearance_preferences_survive_reopening(self) -> None:
+        destination = self.root / "appearance.ini"
+        first = QSettings(str(destination), QSettings.Format.IniFormat)
+        manager = type(self.window.theme)(self.application, self.window, first)
+        manager.set_mode("dark")
+        manager.set_motion(False)
+        first.sync()
+        second = QSettings(str(destination), QSettings.Format.IniFormat)
+        restored = type(manager)(self.application, self.window, second)
+        self.assertEqual(restored.mode, "dark")
+        self.assertFalse(restored.motion_enabled)
+        self.assertEqual(set(second.allKeys()), {"appearance/theme", "appearance/motion"})
+
+    def test_chart_volume_and_zero_savings_share(self) -> None:
+        self.model.add_roots((self.root,))
+        self.model.start_scan()
+        self.wait_idle()
+        self.assertIn("нулевом", self.window.overview.savings_share.text())
+        self.window.overview.chart_mode.setCurrentIndex(1)
+        self.assertTrue(self.window.overview.chart.by_volume)
+        self.assertEqual(sum(value for _, value in self.window.overview.chart.categories), 0)
+        self.assertEqual(local_number(1234.125, 3), "1\u202f234,125")
+
+    def test_switching_themes_during_a_scan_keeps_the_worker(self) -> None:
+        self.model.add_roots((self.root,))
+        with patch("qt_ui.view_model.scan_folders", side_effect=self.slow_scan):
+            self.model.start_scan()
+            worker = self.model.worker
+            self.window.navigate(5)
+            self.window.settings.theme_picker.select_theme(2)
+            self.assertTrue(self.window.notice_label.isHidden())
+            self.assertEqual(self.window.theme.colors, DARK)
+            self.assertIs(self.model.worker, worker)
+            self.model.cancel_scan()
+            self.wait_idle()
+
+    def test_zip_header_and_rows_stay_separate_during_navigation(self) -> None:
+        self.scan_dataset()
+        self.window.theme.motion_enabled = True
+        tables = self.window.archives
+        tree = tables.table.tree
+        for width, height in ((980, 680), (1600, 1000)):
+            self.window.resize(width, height)
+            for position in range(4):
+                self.window.navigate(2)
+                tables.tabs.setCurrentIndex(position)
+                self.window.navigate(3)
+                tree.setFocus()
+                self.application.processEvents()
+                first = tree.visualRect(tables.table.proxy.index(0, 0))
+                self.assertTrue(first.isValid())
+                self.assertGreater(
+                    tree.viewport().y() + first.top(), tree.header().geometry().bottom(),
+                )
+                self.assertEqual(tree.horizontalScrollBar().maximum(), 0)
+        self.assertIsNone(self.window.stack.graphicsEffect())
+
+    def test_archive_entries_keep_raw_bytes_and_distinct_name_candidates(self) -> None:
+        snapshot, _ = self.scan_dataset()
+        record = snapshot.zip_sections[2][0].summary.record
+        if record is None or record.archive is None:
+            self.fail("Missing archive manifest")
+        names = ArchiveRows(record.archive, True, self.window)
+        self.assertEqual(names.data(names.index(0, 1)), "ауауццуампа.jpg")
+        self.assertNotEqual(names.data(names.index(0, 0)), names.data(names.index(0, 1)))
+        self.assertEqual(
+            names.data(names.index(0, 2)), "ауауццуампа.jpg".encode().hex(),
+        )
+        entries = ArchiveRows(record.archive, False, self.window)
+        self.assertEqual(entries.rowCount(), len(record.archive.entries))
+
+    def test_checksums_use_installed_fixed_font_in_both_previews_and_archive(self) -> None:
+        snapshot, _ = self.scan_dataset()
+        row = snapshot.zip_sections[2][0].summary
+        record = row.record
+        if record is None or record.archive is None:
+            self.fail("Missing archive manifest")
+        family = fixed_font().family()
+        self.assertIn(family, QFontDatabase.families())
+        self.assertTrue(QFontDatabase.isFixedPitch(family))
+        table = self.window.archives.table
+        table.render_details(row)
+        formatted = self.window.reports.formatted
+        toggle, preview = formatted.sections[4]
+        toggle.setChecked(True)
+        for browser, digest in (
+            (table.details, row.digest),
+            (preview, snapshot.report.inventory[0].sha256),
+        ):
+            cursor = browser.document().find(digest)
+            self.assertFalse(cursor.isNull())
+            self.assertEqual(cursor.charFormat().fontFamilies(), [family])
+        dialog = ArchiveDialog(record, record.archive, self.window)
+        fields = dialog.findChildren(QLineEdit)
+        self.assertEqual(len(fields), 3)
+        self.assertTrue(all(field.font().family() == family for field in fields))
+        for model in dialog.findChildren(ArchiveRows):
+            column = model.columnCount() - 1
+            self.assertEqual(model.index(0, column).data(Qt.ItemDataRole.FontRole).family(), family)
+        dialog.close()
+
+    def test_closed_archive_dialogs_release_their_models(self) -> None:
+        snapshot, _ = self.scan_dataset()
+        record = snapshot.zip_sections[2][0].summary.record
+        closed = 0
+
+        def close_dialog() -> None:
+            nonlocal closed
+            dialog = self.application.activeModalWidget()
+            if isinstance(dialog, ArchiveDialog):
+                dialog.close()
+                closed += 1
+
+        for _ in range(3):
+            QTimer.singleShot(0, close_dialog)
+            self.window.inspect_archive(record)
+        self.assertEqual(closed, 3)
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        self.assertEqual(self.window.findChildren(ArchiveDialog), [])
+
+    def test_issue_table_menu_reveals_selected_file_and_releases_menu(self) -> None:
+        self.scan_dataset()
+        self.window.navigate(4)
+        self.window.reports.tabs.setCurrentIndex(1)
+        table = self.window.reports.issues
+        index = table.proxy.index(0, 0)
+        table.tree.setCurrentIndex(index)
+        row = table.selected_row()
+        if row is None or row.record is None:
+            self.fail("Missing file in issue table")
+        point = table.tree.visualRect(index).center()
+        menu = QMenu(table.tree)
+        with (
+            patch("qt_ui.widgets.QMenu", return_value=menu) as create_menu,
+            patch.object(menu, "exec", side_effect=lambda *_: menu.actions()[0]),
+            patch("qt_ui.view_model.CleanerViewModel.reveal_file", autospec=True) as reveal,
+        ):
+            table.show_menu(point)
+            table.show_menu(QPoint(-1, -1))
+            reveal.assert_called_once_with(self.model, row.record)
+            create_menu.assert_called_once_with(table.tree)
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        self.assertEqual(table.tree.findChildren(QMenu), [])
+        table.copied.emit("Путь скопирован.")
+        self.assertEqual(self.window.notice_label.text(), "Путь скопирован.")
+
+    def test_finder_receives_a_literal_path_and_rejects_moved_files(self) -> None:
+        source = self.write_file("a;$(literal).bin", b"data")
+        record = scan_folders([self.root], self.cancel).inventory[0]
+        with patch("qt_ui.view_model.sys.platform", "darwin"):
+            with patch("qt_ui.view_model.subprocess.run") as reveal:
+                self.model.reveal_file(record)
+                self.wait_idle()
+                self.assertEqual(
+                    reveal.call_args.args[0], ["/usr/bin/open", "-R", str(source)],
+                )
+                reveal.reset_mock()
+                source.rename(self.root / "moved.bin")
+                self.model.reveal_file(record)
+                self.wait_idle()
+                reveal.assert_not_called()
+        self.assertIn("перемещён", self.window.notice_label.text())
+
+    def test_expand_and_collapse_buttons_operate_on_groups(self) -> None:
+        self.scan_dataset()
+        table = self.window.duplicates.table
+        table.expand_groups()
+        self.assertTrue(table.tree.isExpanded(table.proxy.index(0, 0)))
+        table.tree.collapseAll()
+        self.assertFalse(table.tree.isExpanded(table.proxy.index(0, 0)))
+
+    def test_long_folder_and_file_paths_preserve_full_data_without_overflow(self) -> None:
+        self.window.resize(980, 680)
+        folder = self.root / ("длинная-папка-" * 8)
+        source = self.write_file(f"{folder.name}/{'long-file-' * 18}.bin", b"pair")
+        self.write_file(f"{folder.name}/copy.bin", b"pair")
+        self.model.add_roots((folder,))
+        self.window.navigate(1)
+        item = self.window.scan.folder_model.index(0, 0)
+        self.assertEqual(item.data(Qt.ItemDataRole.UserRole), str(folder))
+        self.assertEqual(self.window.scan.folders.horizontalScrollBar().maximum(), 0)
+        self.model.start_scan()
+        self.wait_idle()
+        self.window.navigate(2)
+        table = self.window.duplicates.table
+        table.search.setText(source.name)
+        table.apply_search()
+        self.assertEqual(table.proxy.rowCount(), 1)
+        group = table.proxy.index(0, 0)
+        for position in range(table.proxy.rowCount(group)):
+            candidate = table.proxy.index(position, 0, group)
+            table.tree.setCurrentIndex(candidate)
+            record = table.selected_row()
+            if record and record.record and record.record.path == source:
+                self.assertIn(str(source), table.details.toPlainText())
+                break
+        else:
+            self.fail("Full path was not available from a duplicate row")
+
+    def test_chart_text_fits_its_interior_and_tiny_savings_are_visible(self) -> None:
+        chart = self.window.overview.chart
+        text = "1\u202f234\u202f567,89 TiB"
+        font = fit_chart_font(chart.font(), text, 76, 35, 34)
+        metrics = QFontMetricsF(font)
+        self.assertLess(font.pixelSize(), 34)
+        self.assertLessEqual(metrics.horizontalAdvance(text), 76)
+        self.assertLessEqual(metrics.height(), 35)
+        self.assertEqual(savings_share(1, 100_000), "менее 0,01 %")
+        self.assertEqual(savings_share(1, 10_000), "0,01 %")
+        self.assertEqual(savings_share(0, 100_000), "0,00 %")
+        self.assertEqual(savings_share(0, 0), "—")
+
+    def test_result_details_clear_on_filter_search_and_reset(self) -> None:
+        self.scan_dataset()
+        self.window.archives.tabs.setCurrentIndex(2)
+        for table in (
+            self.window.duplicates.table, self.window.archives.table,
+            self.window.reports.issues,
+        ):
+            table.tree.setCurrentIndex(table.proxy.index(0, 0))
+            self.assertTrue(table.details.toPlainText())
+            table.search.setText("no match in the synthetic manifest")
+            table.apply_search()
+            self.assertEqual(table.details.toPlainText(), "")
+            self.assertIsNone(table.selected_row())
+            self.assertFalse(table.archive_button.isEnabled())
+            if table.expand_button is not None and table.collapse_button is not None:
+                self.assertFalse(table.expand_button.isEnabled())
+                self.assertFalse(table.collapse_button.isEnabled())
+            table.search.clear()
+            table.apply_search()
+            table.tree.setCurrentIndex(table.proxy.index(0, 0))
+            self.assertTrue(table.details.toPlainText())
+            table.set_groups(())
+            self.assertEqual(table.details.toPlainText(), "")
+
+    def test_filter_does_not_replace_a_removed_selection_with_a_different_row(self) -> None:
+        self.scan_dataset()
+        table = self.window.duplicates.table
+        for position in range(table.proxy.rowCount()):
+            index = table.proxy.index(position, 0)
+            table.tree.setCurrentIndex(index)
+            selected = table.selected_row()
+            if selected is not None and selected.copies == 2:
+                break
+        else:
+            self.fail("Missing two-copy group")
+        table.filter.setCurrentIndex(2)
+        self.assertEqual(table.proxy.rowCount(), 1)
+        self.assertIsNone(table.selected_row())
+        self.assertEqual(table.details.toPlainText(), "")
+
+    def test_full_hash_highlight_and_selection_clearing(self) -> None:
+        snapshot, _ = self.scan_dataset()
+        table = self.window.duplicates.table
+        digest = snapshot.duplicates[0].summary.digest
+        table.search.setText(digest)
+        table.apply_search()
+        model_index = table.proxy.index(0, 3)
+        self.assertEqual(model_index.data(), digest[:12])
+        delegate = table.tree.itemDelegate()
+        self.assertIsInstance(delegate, MatchDelegate)
+        if isinstance(delegate, MatchDelegate):
+            option = QStyleOptionViewItem()
+            delegate.initStyleOption(option, model_index)
+            self.assertTrue(option.font.underline())
+        table.tree.setCurrentIndex(model_index)
+        self.assertIn(digest, table.details.toPlainText())
+        table.tree.clearSelection()
+        self.assertEqual(table.details.toPlainText(), "")
+
+    def test_operation_notices_only_expire_for_transient_success(self) -> None:
+        self.window.navigate(4)
+        self.window.notice_timeout.setInterval(10)
+        self.window.show_notice("Отчёт сохранён: result.json", False)
+        self.assertTrue(self.window.notice_timeout.isActive())
+        QTest.qWait(40)
+        self.assertTrue(self.window.notice_label.isHidden())
+        self.window.show_notice("Отчёт сохранён: result.json", False)
+        self.window.show_notice("Файл уже существует.", True)
+        QTest.qWait(40)
+        self.assertFalse(self.window.notice_timeout.isActive())
+        self.assertEqual(self.window.notice_label.text(), "Файл уже существует.")
+
+    def test_completed_scan_indicator_is_set_only_on_success(self) -> None:
+        self.scan_dataset()
+        self.assertTrue(self.window.scan.progress.property("complete"))
+        self.assertEqual(self.window.scan.progress.value(), 1)
+        with patch("qt_ui.view_model.scan_folders", side_effect=self.slow_scan):
+            self.model.start_scan()
+            self.assertFalse(self.window.scan.progress.property("complete"))
+            self.model.cancel_scan()
+            self.wait_idle()
+        self.assertFalse(self.window.scan.progress.property("complete"))
+        self.assertEqual(self.window.scan.progress.value(), 0)
+
+    def test_cancel_near_completion_preserves_dashboard_and_export_of_first_dataset(self) -> None:
+        first = self.write_file("first/only.bin", b"first")
+        second = self.root / "second"
+        for position in range(5):
+            self.write_file(f"second/file-{position}.bin", b"second")
+        self.model.add_roots((first.parent,))
+        self.model.start_scan()
+        self.wait_idle()
+        previous = self.model.snapshot
+        self.assertIsNotNone(previous)
+        self.assertEqual(self.window.overview.cards[0].value.text(), "1")
+        self.model.remove_roots((0,))
+        self.model.add_roots((second,))
+        prepared = Event()
+        release = Event()
+        observed_counts: list[int] = []
+
+        def finish_late(report: ScanResult, cancel: Event) -> PreparedReport:
+            result = prepare_report(report, cancel)
+            observed_counts.append(report.file_count)
+            prepared.set()
+            release.wait(3)
+            return result
+
+        with patch("qt_ui.view_model.prepare_report", side_effect=finish_late):
+            try:
+                self.model.start_scan()
+                self.wait_started(prepared)
+                self.assertEqual(observed_counts, [5])
+                self.window.cancel_scan()
+            finally:
+                release.set()
+            self.wait_idle()
+        self.assertIs(self.model.snapshot, previous)
+        self.assertIs(self.window.overview.snapshot, previous)
+        self.assertIs(self.window.reports.formatted.snapshot, previous)
+        self.assertEqual(self.window.overview.cards[0].value.text(), "1")
+        self.assertIn("предыдущий завершённый результат", self.window.notice_label.text())
+        destination = self.root / "after-cancel.json"
+        self.model.start_export(destination)
+        self.wait_idle()
+        exported = json.loads(destination.read_text())
+        self.assertEqual(exported["file_count"], 1)
+        self.assertEqual(exported["total_bytes"], len(b"first"))
