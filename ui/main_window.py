@@ -4,6 +4,7 @@ from pathlib import Path
 from queue import Empty, Queue
 from tkinter import filedialog, messagebox, ttk
 
+from app_resources import app_icon_path
 from app_version import __version__
 from models.scan_result import ScanProgress, ScanResult
 from ui.scan_worker import (
@@ -32,6 +33,13 @@ class StorageCleanerApp:
         self.poll_identifier: str | None = None
         self.render_identifier: str | None = None
         window.title(f"StorageCleaner {__version__}")
+        icon_path = app_icon_path()
+        if icon_path is not None:
+            try:
+                image = tkinter.PhotoImage(master=window, file=str(icon_path))
+                window.iconphoto(True, image)
+            except tkinter.TclError:
+                pass
         window.geometry("900x650")
         window.minsize(680, 480)
         frame = ttk.Frame(window, padding=18)

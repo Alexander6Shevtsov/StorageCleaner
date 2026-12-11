@@ -48,6 +48,7 @@ class MainWindow(QMainWindow):
     ) -> None:
         super().__init__()
         self.setWindowTitle(f"StorageCleaner {__version__}")
+        self.setWindowIcon(application.windowIcon())
         self.resize(1280, 860)
         self.setMinimumSize(980, 680)
         self.theme = ThemeManager(application, self, settings)
@@ -419,7 +420,6 @@ class MainWindow(QMainWindow):
     @Slot()
     def refresh_icons(self) -> None:
         colors = self.theme.colors
-        self.setWindowIcon(icon("storage", colors.accent))
         self.scan.add_button.setIcon(icon("add", colors.accent))
         self.scan.cancel_button.setIcon(icon("cancel", colors.muted))
 

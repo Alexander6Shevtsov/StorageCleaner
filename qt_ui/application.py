@@ -2,9 +2,12 @@ import sys
 from collections.abc import Sequence
 
 from PySide6.QtCore import QEvent, QLibraryInfo, QSettings, QTranslator
+from PySide6.QtGui import QIcon, QPixmap
 from PySide6.QtWidgets import QApplication
 
+from app_resources import app_icon_path
 from app_version import __version__
+from qt_ui.dock_icon import set_dock_icon
 from qt_ui.main_window import MainWindow
 
 
@@ -44,6 +47,13 @@ def create_application(
     elif not isinstance(application, QApplication):
         raise RuntimeError("Для интерфейса требуется QApplication")
     application.setApplicationVersion(__version__)
+    icon_path = app_icon_path()
+    if icon_path is not None:
+        pixmap = QPixmap(str(icon_path))
+        if not pixmap.isNull():
+            application.setWindowIcon(QIcon(pixmap))
+            if application.platformName() == "cocoa":
+                set_dock_icon(icon_path)
     return application
 
 

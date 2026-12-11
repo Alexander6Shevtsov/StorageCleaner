@@ -23,6 +23,7 @@ try:
         QPoint,
         QPointF,
         QSettings,
+        QSize,
         QThread,
         QTimer,
         QUrl,
@@ -153,6 +154,15 @@ class QtInterfaceTests(FilesystemTestCase):
         if not cancel.wait(2):
             raise RuntimeError("Controlled scan was not cancelled")
         raise ScanCancelled()
+
+    def test_app_icon_is_loaded_and_applied_to_window(self) -> None:
+        application_icon = self.application.windowIcon()
+        self.assertIn(QSize(1024, 1024), application_icon.availableSizes())
+        self.assertEqual(self.window.windowIcon().cacheKey(), application_icon.cacheKey())
+
+    def test_missing_app_icon_keeps_application_usable(self) -> None:
+        with patch("qt_ui.application.app_icon_path", return_value=None):
+            self.assertIs(create_application(), self.application)
 
     def test_app_version_in_metadata_title_and_settings(self) -> None:
         self.assertEqual(self.application.applicationVersion(), __version__)
