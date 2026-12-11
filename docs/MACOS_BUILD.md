@@ -61,6 +61,26 @@ bash packaging/macos/build.sh
 Информация о лицензиях лежит в `Contents/Resources/Licenses`. Условия
 подготовки публичного релиза приведены в [уведомлениях](THIRD_PARTY_NOTICES.md).
 
+## Учёт состава и лицензий
+
+Проверка пакета требует тексты MIT, LGPLv3, GPLv3, инструкции, данные
+поставщика и сохранение только используемого каталога `qtbase_ru.qm`.
+Лицензии доступны через **Настройки → Лицензии**. Внешний SBOM надо
+сгенерировать заново после упаковки и окончательной подписи.
+
+```bash
+.venv-macos/bin/python -B packaging/macos/generate_sbom.py \
+  dist/macos/StorageCleaner.app dist/macos/StorageCleaner-1.0.0-arm64.dmg \
+  dist/macos/StorageCleaner-1.0.0-arm64.cdx.json
+```
+
+Для распространения через GitHub Releases выполните проверки по
+[отчёту аудита](DISTRIBUTION_COMPLIANCE.md), подготовьте
+[архив соответствующих исходников](LGPL_SOURCES.md) и подтвердите
+[локальную замену библиотек](LGPL_RELINKING.md) на итоговом пакете.
+Подпись ad-hoc подходит для локальной сборки. Порядок будущей подписи
+Developer ID и нотарификации Apple приведён в отчёте аудита.
+
 ## GitHub Actions
 
 `.github/workflows/macos-build.yml` запускается вручную и при Pull Request

@@ -34,7 +34,9 @@ try:
     )
     from PySide6.QtGui import QDropEvent, QFontDatabase, QFontMetricsF
     from PySide6.QtTest import QAbstractItemModelTester, QSignalSpy, QTest
-    from PySide6.QtWidgets import QLabel, QLineEdit, QMenu, QStyleOptionViewItem
+    from PySide6.QtWidgets import (
+        QComboBox, QLabel, QLineEdit, QMenu, QPlainTextEdit, QStyleOptionViewItem,
+    )
 except ModuleNotFoundError as failure:
     if failure.name == "PySide6":
         raise unittest.SkipTest("Qt-тесты требуют requirements-qt.txt") from failure
@@ -131,6 +133,33 @@ class QtInterfaceTests(FilesystemTestCase):
             loop.exec()
         timer.stop()
         self.assertTrue(started.is_set())
+
+    def test_settings_displays_full_license_documents(self) -> None:
+        dialog_destroyed = []
+
+        def verify_dialog(dialog) -> None:
+            dialog.destroyed.connect(lambda: dialog_destroyed.append(True))
+            chooser = dialog.findChild(QComboBox)
+            viewer = dialog.findChild(QPlainTextEdit)
+            self.assertTrue(viewer.isReadOnly())
+            self.assertEqual(chooser.currentText(), "THIRD_PARTY_NOTICES.md")
+            self.assertIn("Shiboken", viewer.toPlainText())
+
+            for name, heading in (
+                ("LICENSE", "MIT License"),
+                ("LGPL-3.0.txt", "GNU LESSER GENERAL PUBLIC LICENSE"),
+                ("GPL-3.0.txt", "GNU GENERAL PUBLIC LICENSE"),
+            ):
+                index = chooser.findText(name)
+                self.assertGreaterEqual(index, 0)
+                chooser.setCurrentIndex(index)
+                self.assertIn(heading, viewer.toPlainText())
+                self.assertGreater(len(viewer.toPlainText()), 1000)
+
+        with patch("qt_ui.pages.QDialog.exec", new=verify_dialog):
+            self.window.settings.show_licenses()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        self.assertEqual(dialog_destroyed, [True])
 
     def scan_dataset(self) -> tuple[PreparedReport, DatasetManifest]:
         destination = self.root / "dataset"

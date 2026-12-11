@@ -105,7 +105,18 @@ StorageCleaner использует Semantic Versioning. Подготовка п
 - [Техническое ревью](docs/CODE_REVIEW.md)
 - [GitHub Actions](docs/CI.md)
 - [Финальные проверки](docs/FINAL_REVIEW.md)
+- [Аудит распространения macOS](docs/DISTRIBUTION_COMPLIANCE.md)
 
 ## Лицензия
 
 [MIT](LICENSE) · [Лицензии сторонних компонентов](docs/THIRD_PARTY_NOTICES.md)
+
+Собственный код StorageCleaner распространяется по MIT. Пакет macOS
+использует Qt, PySide6 и Shiboken на условиях LGPLv3. Уведомления и
+тексты лицензий доступны в приложении через **Настройки → Лицензии**.
+[Получение исходников библиотек](docs/LGPL_SOURCES.md) ·
+[Замена библиотек](docs/LGPL_RELINKING.md)
+
+Выпуск 1.0.0 для GitHub Releases ожидает подтверждения полного комплекта
+соответствующих исходников и атрибуций, а также проверки Developer ID
+и нотарификации. [Статус готовности](docs/DISTRIBUTION_COMPLIANCE.md)

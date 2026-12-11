@@ -10,7 +10,11 @@ assets = project_dir / "assets"
 licenses = [
     (str(project_dir / "LICENSE"), "Licenses"),
     (str(project_dir / "docs" / "THIRD_PARTY_NOTICES.md"), "Licenses"),
+    (str(project_dir / "docs" / "LGPL_RELINKING.md"), "Licenses"),
+    (str(project_dir / "docs" / "LGPL_SOURCES.md"), "Licenses"),
     (str(macos_dir / "licenses"), "Licenses"),
+    (str(macos_dir / "fetch_lgpl_sources.py"), "LGPLSources"),
+    (str(macos_dir / "lgpl-sources.json"), "LGPLSources"),
 ]
 for package in ("PySide6-Essentials", "shiboken6"):
     for file in distribution(package).files:
@@ -35,7 +39,8 @@ analysis.binaries = [
 ]
 analysis.datas = [
     item for item in analysis.datas
-    if not item[0].startswith(qt_dir + "translations/") or item[0].endswith("_ru.qm")
+    if not item[0].startswith(qt_dir + "translations/")
+    or item[0] == qt_dir + "translations/qtbase_ru.qm"
 ]
 
 archive = PYZ(analysis.pure)
