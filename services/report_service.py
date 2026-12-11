@@ -94,6 +94,7 @@ def _escape_markdown(value: str) -> str:
     visible = "".join(
         f"\\u{ord(character):04x}"
         if ord(character) < 32 or ord(character) == 127
+        or 0xD800 <= ord(character) <= 0xDFFF
         else character
         for character in value
     )

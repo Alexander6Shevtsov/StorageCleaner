@@ -109,6 +109,17 @@ class ReportServiceTests(FilesystemTestCase):
         report_data(report)
         self.assertEqual(set(self.root.iterdir()), before)
 
+    def test_exports_preserve_undecodable_posix_names(self) -> None:
+        report = scan_folders([self.root], self.cancel)
+        name = "entry-\udcff"
+        report = replace(report, issues=(ScanIssue(name, "unreadable"),))
+        json_path = self.root / "report.json"
+        markdown_path = self.root / "report.md"
+        export_report(report, json_path)
+        export_report(report, markdown_path)
+        self.assertEqual(json.loads(json_path.read_text())["issues"][0]["file"], name)
+        self.assertIn(r"entry-\\udcff", markdown_path.read_text(encoding="utf-8"))
+
     def test_cancelled_rendering(self) -> None:
         report = scan_folders([self.root], self.cancel)
         self.cancel.set()
