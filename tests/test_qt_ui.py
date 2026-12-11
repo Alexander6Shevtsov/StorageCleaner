@@ -31,7 +31,7 @@ try:
         qInstallMessageHandler,
     )
     from PySide6.QtGui import QDropEvent, QFontDatabase, QFontMetricsF
-    from PySide6.QtTest import QAbstractItemModelTester, QTest
+    from PySide6.QtTest import QAbstractItemModelTester, QSignalSpy, QTest
     from PySide6.QtWidgets import QLineEdit, QMenu, QStyleOptionViewItem
 except ModuleNotFoundError as failure:
     if failure.name == "PySide6":
@@ -884,16 +884,30 @@ class QtInterfaceTests(FilesystemTestCase):
 
     def test_operation_notices_only_expire_for_transient_success(self) -> None:
         self.window.navigate(4)
-        self.window.notice_timeout.setInterval(10)
-        self.window.show_notice("Отчёт сохранён: result.json", False)
-        self.assertTrue(self.window.notice_timeout.isActive())
-        QTest.qWait(40)
-        self.assertTrue(self.window.notice_label.isHidden())
-        self.window.show_notice("Отчёт сохранён: result.json", False)
-        self.window.show_notice("Файл уже существует.", True)
-        QTest.qWait(40)
-        self.assertFalse(self.window.notice_timeout.isActive())
-        self.assertEqual(self.window.notice_label.text(), "Файл уже существует.")
+        timer = self.window.notice_timeout
+        notice = self.window.notice_label
+        success_message = "Отчёт сохранён: result.json"
+        error_message = "Файл уже существует."
+        timer.setInterval(10)
+        expired = QSignalSpy(timer.timeout)
+
+        self.window.show_notice(success_message, False)
+        self.assertFalse(notice.isHidden())
+        self.assertTrue(timer.isActive())
+        self.assertTrue(
+            expired.count() > 0 or expired.wait(3000),
+            "The notification timer did not emit timeout",
+        )
+        self.assertTrue(notice.isHidden())
+
+        self.window.show_notice(success_message, False)
+        self.assertTrue(timer.isActive())
+        self.window.show_notice(error_message, True)
+        self.application.processEvents()
+        self.assertFalse(timer.isActive())
+        self.assertEqual(expired.count(), 1)
+        self.assertFalse(notice.isHidden())
+        self.assertEqual(notice.text(), error_message)
 
     def test_completed_scan_indicator_is_set_only_on_success(self) -> None:
         self.scan_dataset()
