@@ -98,6 +98,7 @@ StorageCleaner использует Semantic Versioning. Подготовка п
 
 - [Архитектура](docs/REFACTORING.md)
 - [Миграция на Qt](docs/UI_MIGRATION.md)
+- [Иконка приложения](docs/APP_ICON.md)
 - [Нагрузочное тестирование](docs/QT_BENCHMARK.md)
 - [Техническое ревью](docs/CODE_REVIEW.md)
 - [GitHub Actions](docs/CI.md)

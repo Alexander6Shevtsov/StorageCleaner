@@ -1,3 +1,5 @@
+from pathlib import Path
+from tkinter import TclError
 from unittest.mock import MagicMock, patch
 
 from app_version import __version__
@@ -26,7 +28,30 @@ class MainWindowTests(FilesystemTestCase):
             self.addCleanup(patcher.stop)
         self.window = MagicMock()
         self.window.after.return_value = "scheduled-callback"
+        self.icon_path = Path("/example/assets/app_icon.png")
+        self.icon_lookup = self.enterContext(
+            patch("ui.main_window.app_icon_path", return_value=self.icon_path)
+        )
+        self.photo_image = self.enterContext(patch("ui.main_window.tkinter.PhotoImage"))
         self.application = StorageCleanerApp(self.window)
+
+    def test_icon_is_applied_as_default(self) -> None:
+        self.photo_image.assert_called_once_with(master=self.window, file=str(self.icon_path))
+        self.window.iconphoto.assert_called_once_with(True, self.photo_image.return_value)
+
+    def test_window_opens_without_icon(self) -> None:
+        self.icon_lookup.return_value = None
+        window = MagicMock()
+        StorageCleanerApp(window)
+        window.iconphoto.assert_not_called()
+        window.title.assert_called_once()
+
+    def test_window_opens_when_tk_cannot_decode_icon(self) -> None:
+        self.photo_image.side_effect = TclError("invalid image")
+        window = MagicMock()
+        StorageCleanerApp(window)
+        window.iconphoto.assert_not_called()
+        window.title.assert_called_once()
 
     def test_title_shows_app_version(self) -> None:
         self.window.title.assert_called_once_with(f"StorageCleaner {__version__}")
