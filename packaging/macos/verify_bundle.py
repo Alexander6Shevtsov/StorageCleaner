@@ -1,0 +1,100 @@
+import plistlib
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+
+MACHO_MAGIC = {
+    bytes.fromhex(value)
+    for value in ("feedface", "cefaedfe", "feedfacf", "cffaedfe",
+                  "cafebabe", "bebafeca", "cafebabf", "bfbafeca")
+}
+SYSTEM_PREFIXES = ("/usr/lib/", "/System/Library/")
+RELATIVE_PREFIXES = ("@rpath/", "@loader_path/", "@executable_path/")
+
+
+def version_tuple(version: str) -> tuple[int, ...]:
+    parts = tuple(map(int, version.split(".")))
+    return parts + (0,) * (3 - len(parts))
+
+
+def verify_bundle(app: Path, version: str) -> None:
+    contents = app / "Contents"
+    info_path = contents / "Info.plist"
+    with info_path.open("rb") as stream:
+        info = plistlib.load(stream)
+    expected = {
+        "CFBundleIdentifier": "io.github.alexander6shevtsov.StorageCleaner",
+        "CFBundleExecutable": "StorageCleaner",
+        "CFBundlePackageType": "APPL",
+        "CFBundleShortVersionString": version,
+        "CFBundleVersion": version,
+        "CFBundleIconFile": "app_icon.icns",
+    }
+    for key, value in expected.items():
+        if info.get(key) != value:
+            raise SystemExit(f"{info_path}: expected {key}={value}")
+
+    resources = contents / "Resources"
+    for path in (
+        contents / "MacOS/StorageCleaner",
+        resources / "app_icon.icns",
+        resources / "assets/app_icon.png",
+        resources / "PySide6/Qt/plugins/platforms/libqcocoa.dylib",
+        resources / "PySide6/Qt/translations/qtbase_ru.qm",
+        resources / "Licenses/THIRD_PARTY_NOTICES.md",
+        resources / "Licenses/LGPL-3.0.txt",
+        resources / "Licenses/GPL-3.0.txt",
+    ):
+        if not path.is_file():
+            raise SystemExit(f"Bundle file missing: {path}")
+
+    minimum = version_tuple(info["LSMinimumSystemVersion"])
+    binaries = []
+    for path in sorted(contents.rglob("*")):
+        relative = path.relative_to(contents)
+        if any("tkinter" in part.lower() or part.lower().startswith(("tcl", "tk.framework"))
+               for part in relative.parts):
+            raise SystemExit(f"Unexpected Tk/Tcl component: {relative}")
+        if path.is_symlink():
+            if path.readlink().is_absolute() or not path.resolve(strict=True).is_relative_to(contents):
+                raise SystemExit(f"Symlink is not portable within the bundle: {relative}")
+            continue
+        if not path.is_file():
+            continue
+        with path.open("rb") as stream:
+            if stream.read(4) not in MACHO_MAGIC:
+                continue
+        architecture = subprocess.check_output(["lipo", "-archs", path], text=True).strip()
+        if architecture != "arm64":
+            raise SystemExit(f"{relative}: expected arm64, found {architecture}")
+
+        commands = subprocess.check_output(["otool", "-l", path], text=True)
+        platform = re.search(r"^\s*platform\s+(\S+)$", commands, re.MULTILINE)
+        if platform and platform[1].lower() not in ("1", "macos"):
+            raise SystemExit(f"{relative}: unexpected Mach-O platform {platform[1]}")
+        target = re.search(r"^\s*minos\s+(\S+)$", commands, re.MULTILINE)
+        if target is None:
+            target = re.search(r"LC_VERSION_MIN_MACOSX\n[^\n]*\n\s*version\s+(\S+)", commands)
+        if target is None:
+            raise SystemExit(f"{relative}: missing macOS deployment target")
+        for reference in re.findall(r"^\s+(?:name|path) (.+?) \(offset \d+\)$",
+                                    commands, re.MULTILINE):
+            if (reference not in ("@loader_path", "@executable_path")
+                    and not reference.startswith(SYSTEM_PREFIXES + RELATIVE_PREFIXES)):
+                raise SystemExit(f"{relative}: unexpected dylib or rpath: {reference}")
+        binaries.append((version_tuple(target[1]), target[1], relative))
+
+    if not binaries:
+        raise SystemExit("No Mach-O binaries found")
+    binary_minimum, display_version, binary_path = max(binaries)
+    if binary_minimum > minimum:
+        raise SystemExit(f"{binary_path} requires macOS {display_version}")
+    print(f"{len(binaries)} arm64 Mach-O files, no non-system absolute library paths")
+    print(f"Highest Mach-O minimum: macOS {display_version} ({binary_path})")
+    print(f"Bundle minimum: macOS {info['LSMinimumSystemVersion']}")
+
+
+if __name__ == "__main__":
+    verify_bundle(Path(sys.argv[1]).resolve(strict=True), sys.argv[2])

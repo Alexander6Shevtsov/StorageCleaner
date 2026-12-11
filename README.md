@@ -47,7 +47,8 @@
 
 ## Запуск
 
-Требования: macOS 14+, Python 3.13 или 3.14.
+Для запуска из исходников нужен Python 3.13 или 3.14. У закреплённых колёс
+Qt технический минимум macOS 26.0. Сборка проверена на macOS 27.2.1.
 
 Установите зависимости в виртуальном окружении:
 
@@ -82,7 +83,8 @@ QT_QPA_PLATFORM=offscreen python -B -W error -m unittest discover -v
 
 StorageCleaner использует Semantic Versioning. Подготовка первого публичного релиза описана в [CHANGELOG.md](CHANGELOG.md).
 
-Команда `python -B -m app_version` выводит версию без загрузки интерфейса. Будущая сборка macOS `.app` может использовать этот вывод для поля `CFBundleShortVersionString` в `Info.plist`.
+Команда `python -B -m app_version` выводит версию без загрузки интерфейса.
+Сборка автономного приложения и DMG для Apple Silicon описана в [инструкции для macOS](docs/MACOS_BUILD.md).
 
 ## Безопасность и ограничения
 
