@@ -31,7 +31,7 @@ def fetch_archive(destination: Path, url: str, sha256: str) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Fetch and verify Qt 6.12.1 sources and PSL data.")
+    parser = argparse.ArgumentParser(description="Fetch and verify Qt, Qt for Python, NumPy and PSL sources.")
     parser.add_argument("destination", type=Path)
     parser.add_argument("--verify-only", action="store_true")
     args = parser.parse_args()
