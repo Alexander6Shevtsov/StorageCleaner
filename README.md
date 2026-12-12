@@ -1,5 +1,9 @@
 # StorageCleaner
 
+[English](README.en.md) · Русский
+
+<img src="assets/app_icon.png" alt="StorageCleaner" width="96">
+
 [![CI](https://github.com/Alexander6Shevtsov/StorageCleaner/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Alexander6Shevtsov/StorageCleaner/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.13%20%7C%203.14-blue)
 ![Platform](https://img.shields.io/badge/Platform-macOS-lightgrey)
@@ -8,6 +12,18 @@
 Настольное приложение для безопасного анализа файлового хранилища, поиска дубликатов и сравнения содержимого ZIP-архивов.
 
 Все данные обрабатываются локально. Сканирование не удаляет и не изменяет файлы.
+
+**Версия 1.0.0 · Python 3.13 / 3.14 · PySide6 · macOS Apple Silicon**
+
+## Инженерные особенности
+
+- Двухэтапный поиск точных дубликатов: группировка по размеру, затем SHA-256.
+- Сравнение содержимого ZIP без извлечения файлов на диск; неоднозначные архивы исключаются из сравнения.
+- Отдельное ядро анализа, модели данных, экспорт и интерфейс; фоновое выполнение через QThread.
+- 235 автоматических тестов на каждой из двух версий Python по последнему локальному аудиту; CI на Push и Pull Request.
+- Проверенная локальная и облачная сборка `.app` и DMG с контролем архитектуры, подписи ad-hoc и SHA-256.
+
+[Инженерная документация](#документация) · [Статус распространения](docs/DISTRIBUTION_COMPLIANCE.md)
 
 ## Возможности
 
@@ -20,6 +36,43 @@
 - Экспорт отчётов в JSON и Markdown без перезаписи.
 - Светлая, тёмная и системная темы.
 - Сохранение пользовательских настроек.
+
+## Скриншоты
+
+Интерфейс с демонстрационными данными. Нажмите на скриншот, чтобы открыть его в полном размере.
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <a href="docs/screenshots/main-window.png"><img src="docs/screenshots/main-window.png" alt="Главный экран" width="420"></a><br>
+      <strong>Главный экран</strong>
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/screenshots/storage-analysis.png"><img src="docs/screenshots/storage-analysis.png" alt="Результаты анализа хранилища" width="420"></a><br>
+      <strong>Результаты анализа хранилища</strong>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="docs/screenshots/duplicate-groups.png"><img src="docs/screenshots/duplicate-groups.png" alt="Группы дубликатов" width="420"></a><br>
+      <strong>Группы дубликатов</strong>
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/screenshots/zip-comparison.png"><img src="docs/screenshots/zip-comparison.png" alt="Сравнение ZIP-архивов" width="420"></a><br>
+      <strong>Сравнение ZIP-архивов</strong>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="docs/screenshots/light-theme.png"><img src="docs/screenshots/light-theme.png" alt="Светлая тема" width="420"></a><br>
+      <strong>Светлая тема</strong>
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/screenshots/dark-theme.png"><img src="docs/screenshots/dark-theme.png" alt="Тёмная тема" width="420"></a><br>
+      <strong>Тёмная тема</strong>
+    </td>
+  </tr>
+</table>
 
 ## Технологии
 
@@ -117,6 +170,4 @@ StorageCleaner использует Semantic Versioning. Подготовка п
 [Получение исходников библиотек](docs/LGPL_SOURCES.md) ·
 [Замена библиотек](docs/LGPL_RELINKING.md)
 
-Выпуск 1.0.0 для GitHub Releases ожидает подтверждения полного комплекта
-соответствующих исходников и атрибуций, а также проверки Developer ID
-и нотарификации. [Статус готовности](docs/DISTRIBUTION_COMPLIANCE.md)
+Исходный код доступен в репозитории. Публичный релиз готового DMG пока не выполняется: необходимо подтвердить полноту соответствующих исходников и атрибуций сторонних библиотек, а для штатной установки — Developer ID и нотарификацию. Локальная и облачная сборки проверены, но это не подтверждение готовности к публичной поставке. [Статус готовности](docs/DISTRIBUTION_COMPLIANCE.md)
