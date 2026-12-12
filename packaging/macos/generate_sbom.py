@@ -21,6 +21,14 @@ PSL_SOURCE = ("https://raw.githubusercontent.com/publicsuffix/list/"
               "e452c7058d6946bd76952b128c12f5ce87a5acb8/public_suffix_list.dat")
 QT_COPYRIGHT = "The Qt Company Ltd. and contributors"
 PROJECT_URL = "https://github.com/Alexander6Shevtsov/StorageCleaner"
+AUDITED_DMG = "49fb5d492a8aaaf399b7b3aefda7a015600a6b6ba7c05fec211b15fb564ba065"
+AUDITED_BUNDLE_INVENTORY = "7b1b32229a10669be7974540e3cb14da055f996b48691b367c5157ca24e15354"
+AUDITED_SHIBOKEN_PATH = "Contents/Frameworks/shiboken6/libshiboken6.abi3.6.12.dylib"
+AUDITED_SHIBOKEN_SHA256 = "d9f87697d1fd48cbfa9e90e06c78dc8830280afed0671fc40ace6d2dace472a6"
+QT_INSTALLER = (
+    "https://download.qt.io/online/qtsdkrepository/mac_x64/desktop/"
+    "qt6_6121/qt6_6121/qt.qt6.6121.clang_64/"
+)
 
 
 def digest(path: Path) -> list[dict]:
@@ -112,6 +120,62 @@ def bundled_libraries() -> list[dict]:
     return [entry for entry in libraries if entry["bom-ref"] not in linked_into]
 
 
+def add_audited_qt_provenance(libraries: list[dict]) -> None:
+    by_ref = {entry["bom-ref"]: entry for entry in libraries}
+    qt_builds = {
+        "qtbase": ("5af1a37e31a869cd6eb8a73d82e2c71a450e6634", "1794833065", "build_1794834832",
+                   "65290f9dfa9c6970efb2a47e7ee84d54615d499b"),
+        "qtsvg": ("ce2d9787bf7c6e4d9ab79b33b99ebbcfec7aef00", "1794853904", "build_1794854387",
+                  "5656724a4de17501735c7385759721435edc57f6"),
+        "qttranslations": ("201bdab42f65751f1392b38a5f64ecccc9a0657d", None, None,
+                           "405f45361a537c7923c240d51b0ff1c46621c203"),
+    }
+    for module, (revision, task, run, checksum) in qt_builds.items():
+        archive = f"6.12.1-0-202611180803{module}-MacOS-MacOS_26-Clang-MacOS-MacOS_26-X86_64-ARM64.7z"
+        component = by_ref[module]
+        component["externalReferences"].append({"type": "distribution", "url": QT_INSTALLER + archive})
+        evidence = {"installer-spdx-path": f"sbom/{module}-6.12.1.spdx"}
+        if task:
+            evidence.update({"source-revision": revision, "coin-integration": task,
+                             "coin-build-run": run, "installer-spdx-sha1": checksum,
+                             "match": "Wheel SPDX ExternalDocumentRef, Mach-O arm64 UUID and all file-backed Mach-O sections"})
+        else:
+            evidence.update({"matching-source-archive-revision": revision, "installer-qtbase-ru-sha1": checksum})
+        component["properties"] = properties("provenance", evidence)
+
+    wheels = {
+        "pyside": ("pyside6_essentials", "57145211a3d42fef0e03053e2e95558e9f46e719a7144533b04d50820666c66c"),
+        "shiboken": ("shiboken6", "65674daaf4722d392c7d01859bf26a38e878a7a7d9d49ae2a8eba49ff70df084"),
+    }
+    for component_ref, (package, checksum) in wheels.items():
+        component = by_ref[component_ref]
+        component["externalReferences"].append({
+            "type": "distribution", "url": f"https://pypi.org/project/{package.replace('_', '-')}/6.12.1/",
+        })
+        component["properties"] = properties("provenance", {
+            "wheel": f"{package}-6.12.1-cp310-abi3-macosx_14_0_universal2.whl",
+            "wheel-sha256": checksum,
+            "candidate-coin-integration": "1795770904",
+            "candidate-source-revision": "64a6b68ee0c82fe10e73235113f6362593c33a9a",
+            "candidate-coin-build-run": "build_1795770933",
+            "source-status": "Ordered wheel entries and build timing match Coin; producer wheel SHA-256 unavailable",
+        })
+
+    qtbase = by_ref["qtbase"]
+    static_components = {entry["bom-ref"]: entry for entry in qtbase["components"]}
+    static_components["freetype"]["description"] = "Bundled in QtGui; version confirmed by Qt Base build SPDX."
+    static_components["md4c"]["description"] = "QtGui build SPDX attribution and diagnostic string."
+    qtbase["components"].extend([
+        library("double-conversion", "Double Conversion", "3.4.0", "BSD-3-Clause",
+                QT_SOURCES, "The V8 project authors", "Source code included in QtCore per Qt Base build SPDX."),
+        library("libdbus-headers", "libdbus-1 headers", "1.13.12", "AFL-2.1",
+                QT_SOURCES, "See the Qt Base notices", "Header-derived code in QtDBus; runtime is resolved dynamically."),
+    ])
+    by_ref["shiboken"]["properties"].extend(properties("provenance", {
+        "numpy-notice": "Missing from the audited PR #8 bundle",
+    }))
+
+
 def inspect_macho(path: Path) -> dict:
     output = subprocess.check_output(["otool", "-l", path], text=True)
     records = re.split(r"^Load command \d+\s*$", output, flags=re.MULTILINE)
@@ -158,6 +222,15 @@ def bundle_entry(app: Path, path: Path) -> dict:
     return component
 
 
+def inventory_sha256(files: list[dict]) -> str:
+    inventory = [
+        (entry["bom-ref"], "sha256", entry["hashes"][0]["content"]) if "hashes" in entry
+        else (entry["bom-ref"], "symlink", entry["properties"][0]["value"])
+        for entry in files
+    ]
+    return hashlib.sha256(json.dumps(inventory, ensure_ascii=True, separators=(",", ":")).encode()).hexdigest()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate an inventory of a built StorageCleaner bundle.")
     parser.add_argument("app", type=Path)
@@ -172,6 +245,20 @@ def main() -> None:
     ]
     image = {"type": "file", "bom-ref": "disk-image", "name": args.dmg.name,
              "hashes": digest(args.dmg)}
+    audited = image["hashes"][0]["content"] == AUDITED_DMG
+    if audited and inventory_sha256(files) != AUDITED_BUNDLE_INVENTORY:
+        parser.error("The application inventory does not match the audited DMG.")
+    libraries = bundled_libraries()
+    shiboken = next((entry for entry in files if entry["name"] == AUDITED_SHIBOKEN_PATH), None)
+    if shiboken and shiboken.get("hashes") == [{"alg": "SHA-256", "content": AUDITED_SHIBOKEN_SHA256}]:
+        numpy = library("numpy-c-api", "NumPy C API header-derived code", "2.4.6", "BSD-3-Clause",
+                        "https://pypi.org/project/numpy/2.4.6/#files", "NumPy Developers",
+                        "Compiled C API importer in libshiboken6.")
+        numpy["licenses"] = [{"license": {"id": "BSD-3-Clause",
+                                         "url": "https://github.com/numpy/numpy/blob/v2.4.6/LICENSE.txt"}}]
+        next(entry for entry in libraries if entry["bom-ref"] == "shiboken")["components"] = [numpy]
+    if audited:
+        add_audited_qt_provenance(libraries)
     version = info["CFBundleShortVersionString"]
     root = {
         "type": "application", "bom-ref": "storagecleaner", "name": "StorageCleaner",
@@ -183,13 +270,13 @@ def main() -> None:
             "scope": "Physical bundle files and symlinks, PyInstaller archive members and identified "
                      "libraries. Static attribution is incomplete; see DISTRIBUTION_COMPLIANCE.md.",
         }),
-        "components": [image, *bundled_libraries(), *files],
+        "components": [image, *libraries, *files],
     }
     document = {
         "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
         "bomFormat": "CycloneDX",
         "specVersion": "1.6",
-        "version": 1,
+        "version": 3 if audited else 1,
         "metadata": {"component": root, "lifecycles": [{"phase": "post-build"}]},
         "compositions": [{"aggregate": "incomplete_third_party_only", "assemblies": ["storagecleaner"]}],
     }

@@ -15,6 +15,7 @@ StorageCleaner © 2026 Александр Шевцов. Собственный �
 |---|---|---|
 | Qt Core, DBus, GUI, Network, SVG, Widgets, плагины Cocoa и macOS Style, перевод `qtbase_ru` | 6.12.1 | Qt © The Qt Company и участники Qt Project, перевод © участники сообщества Qt. Выбран вариант LGPLv3. Прилагаются тексты LGPLv3 и GPLv3. `QtBase-6.12.1-third-party.txt` содержит атрибуции стороннего кода, включая атрибуции для альтернативных конфигураций Qt и XSVG. |
 | PySide6 Essentials и Shiboken | 6.12.1 | Qt for Python © The Qt Company и участники Qt Project. Выбран вариант LGPLv3. Сторонние атрибуции Qt for Python и список файлов поставщика находятся в прилагаемых SPDX. |
+| Код из заголовков C API NumPy в Shiboken | 2.4.6 | BSD-3-Clause. Copyright © 2005–2025 NumPy Developers. См. `NumPy-2.4.6.txt`. |
 | Public Suffix List в QtNetwork | `e452c7058d6946bd76952b128c12f5ce87a5acb8` | MPL-2.0. Исходный список создан Jo Hermans и поддерживается сообществом Public Suffix List. Текст MPL-2.0 включён в `QtBase-6.12.1-third-party.txt`. Сценарий из `LGPL_SOURCES.md` получает исходник этой ревизии под MPL-2.0. |
 | CPython, стандартная библиотека и бинарные расширения | 3.14.10 | Python Software Foundation License и лицензии включённых компонентов. См. `CPython-3.14.10.txt` и `CPython-third-party.rst`. |
 | OpenSSL | 3.5.9 | Apache-2.0. OpenSSL Project Authors. См. `OpenSSL-3.5.9.txt`. |
@@ -30,7 +31,8 @@ Portions of this software are copyright © 2026 The FreeType Project
 CPython используется в сборке python.org для macOS. Нативные зависимости
 из `/System/Library` и `/usr/lib`, в том числе zlib, bzip2 и libffi,
 предоставляет macOS. Инструменты анализа и упаковки указаны в
-`packaging/macos/requirements.txt`. SPDX-файлы Qt for Python описывают
+`packaging/macos/requirements.txt`. NumPy используется при сборке Shiboken
+и не требуется для запуска StorageCleaner. SPDX-файлы Qt for Python описывают
 поставку колёс, включая модули и инструменты, за пределами данного пакета.
 SBOM и подтверждения происхождения конкретного DMG приведены в
 [отчёте аудита](DISTRIBUTION_COMPLIANCE.md).

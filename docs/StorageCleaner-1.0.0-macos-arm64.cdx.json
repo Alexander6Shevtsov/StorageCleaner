@@ -2,7 +2,7 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "version": 1,
+  "version": 3,
   "metadata": {
     "component": {
       "type": "application",
@@ -66,6 +66,10 @@
             {
               "type": "source-distribution",
               "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/"
+            },
+            {
+              "type": "distribution",
+              "url": "https://download.qt.io/online/qtsdkrepository/mac_x64/desktop/qt6_6121/qt6_6121/qt.qt6.6121.clang_64/6.12.1-0-202611180803qtbase-MacOS-MacOS_26-Clang-MacOS-MacOS_26-X86_64-ARM64.7z"
             }
           ],
           "description": "QtCore, QtDBus, QtGui, QtNetwork, QtWidgets and two plugins.",
@@ -110,7 +114,7 @@
                   "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/"
                 }
               ],
-              "description": "Static code in QtGui, version from QtBase source."
+              "description": "Bundled in QtGui; version confirmed by Qt Base build SPDX."
             },
             {
               "type": "library",
@@ -173,7 +177,7 @@
                   "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/"
                 }
               ],
-              "description": "QtGui contains the MD4C diagnostic, version from QtBase source."
+              "description": "QtGui build SPDX attribution and diagnostic string."
             },
             {
               "type": "library",
@@ -216,6 +220,74 @@
                 }
               ],
               "description": "Qt-patched DAFSA lookup in QtNetwork; the generator is a build tool."
+            },
+            {
+              "type": "library",
+              "bom-ref": "double-conversion",
+              "name": "Double Conversion",
+              "version": "3.4.0",
+              "licenses": [
+                {
+                  "license": {
+                    "name": "BSD-3-Clause"
+                  }
+                }
+              ],
+              "copyright": "The V8 project authors",
+              "externalReferences": [
+                {
+                  "type": "source-distribution",
+                  "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/"
+                }
+              ],
+              "description": "Source code included in QtCore per Qt Base build SPDX."
+            },
+            {
+              "type": "library",
+              "bom-ref": "libdbus-headers",
+              "name": "libdbus-1 headers",
+              "version": "1.13.12",
+              "licenses": [
+                {
+                  "license": {
+                    "name": "AFL-2.1"
+                  }
+                }
+              ],
+              "copyright": "See the Qt Base notices",
+              "externalReferences": [
+                {
+                  "type": "source-distribution",
+                  "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/"
+                }
+              ],
+              "description": "Header-derived code in QtDBus; runtime is resolved dynamically."
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:provenance:installer-spdx-path",
+              "value": "sbom/qtbase-6.12.1.spdx"
+            },
+            {
+              "name": "storagecleaner:provenance:source-revision",
+              "value": "5af1a37e31a869cd6eb8a73d82e2c71a450e6634"
+            },
+            {
+              "name": "storagecleaner:provenance:coin-integration",
+              "value": "1794833065"
+            },
+            {
+              "name": "storagecleaner:provenance:coin-build-run",
+              "value": "build_1794834832"
+            },
+            {
+              "name": "storagecleaner:provenance:installer-spdx-sha1",
+              "value": "65290f9dfa9c6970efb2a47e7ee84d54615d499b"
+            },
+            {
+              "name": "storagecleaner:provenance:match",
+              "value": "Wheel SPDX ExternalDocumentRef, Mach-O arm64 UUID and all file-backed Mach-O sections"
             }
           ]
         },
@@ -236,9 +308,39 @@
             {
               "type": "source-distribution",
               "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/"
+            },
+            {
+              "type": "distribution",
+              "url": "https://download.qt.io/online/qtsdkrepository/mac_x64/desktop/qt6_6121/qt6_6121/qt.qt6.6121.clang_64/6.12.1-0-202611180803qtsvg-MacOS-MacOS_26-Clang-MacOS-MacOS_26-X86_64-ARM64.7z"
             }
           ],
-          "description": "QtSvg.framework."
+          "description": "QtSvg.framework.",
+          "properties": [
+            {
+              "name": "storagecleaner:provenance:installer-spdx-path",
+              "value": "sbom/qtsvg-6.12.1.spdx"
+            },
+            {
+              "name": "storagecleaner:provenance:source-revision",
+              "value": "ce2d9787bf7c6e4d9ab79b33b99ebbcfec7aef00"
+            },
+            {
+              "name": "storagecleaner:provenance:coin-integration",
+              "value": "1794853904"
+            },
+            {
+              "name": "storagecleaner:provenance:coin-build-run",
+              "value": "build_1794854387"
+            },
+            {
+              "name": "storagecleaner:provenance:installer-spdx-sha1",
+              "value": "5656724a4de17501735c7385759721435edc57f6"
+            },
+            {
+              "name": "storagecleaner:provenance:match",
+              "value": "Wheel SPDX ExternalDocumentRef, Mach-O arm64 UUID and all file-backed Mach-O sections"
+            }
+          ]
         },
         {
           "type": "library",
@@ -257,9 +359,27 @@
             {
               "type": "source-distribution",
               "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/"
+            },
+            {
+              "type": "distribution",
+              "url": "https://download.qt.io/online/qtsdkrepository/mac_x64/desktop/qt6_6121/qt6_6121/qt.qt6.6121.clang_64/6.12.1-0-202611180803qttranslations-MacOS-MacOS_26-Clang-MacOS-MacOS_26-X86_64-ARM64.7z"
             }
           ],
-          "description": "Only qtbase_ru.qm. See archive licensing evidence in the audit."
+          "description": "Only qtbase_ru.qm. See archive licensing evidence in the audit.",
+          "properties": [
+            {
+              "name": "storagecleaner:provenance:installer-spdx-path",
+              "value": "sbom/qttranslations-6.12.1.spdx"
+            },
+            {
+              "name": "storagecleaner:provenance:matching-source-archive-revision",
+              "value": "201bdab42f65751f1392b38a5f64ecccc9a0657d"
+            },
+            {
+              "name": "storagecleaner:provenance:installer-qtbase-ru-sha1",
+              "value": "405f45361a537c7923c240d51b0ff1c46621c203"
+            }
+          ]
         },
         {
           "type": "library",
@@ -278,9 +398,39 @@
             {
               "type": "source-distribution",
               "url": "https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.12.1-src/"
+            },
+            {
+              "type": "distribution",
+              "url": "https://pypi.org/project/pyside6-essentials/6.12.1/"
             }
           ],
-          "description": "Six bindings, libpyside6 and package initializer."
+          "description": "Six bindings, libpyside6 and package initializer.",
+          "properties": [
+            {
+              "name": "storagecleaner:provenance:wheel",
+              "value": "pyside6_essentials-6.12.1-cp310-abi3-macosx_14_0_universal2.whl"
+            },
+            {
+              "name": "storagecleaner:provenance:wheel-sha256",
+              "value": "57145211a3d42fef0e03053e2e95558e9f46e719a7144533b04d50820666c66c"
+            },
+            {
+              "name": "storagecleaner:provenance:candidate-coin-integration",
+              "value": "1795770904"
+            },
+            {
+              "name": "storagecleaner:provenance:candidate-source-revision",
+              "value": "64a6b68ee0c82fe10e73235113f6362593c33a9a"
+            },
+            {
+              "name": "storagecleaner:provenance:candidate-coin-build-run",
+              "value": "build_1795770933"
+            },
+            {
+              "name": "storagecleaner:provenance:source-status",
+              "value": "Ordered wheel entries and build timing match Coin; producer wheel SHA-256 unavailable"
+            }
+          ]
         },
         {
           "type": "library",
@@ -299,9 +449,67 @@
             {
               "type": "source-distribution",
               "url": "https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.12.1-src/"
+            },
+            {
+              "type": "distribution",
+              "url": "https://pypi.org/project/shiboken6/6.12.1/"
             }
           ],
-          "description": "Binding, runtime library and package initializer."
+          "description": "Binding, runtime library and package initializer.",
+          "components": [
+            {
+              "type": "library",
+              "bom-ref": "numpy-c-api",
+              "name": "NumPy C API header-derived code",
+              "version": "2.4.6",
+              "licenses": [
+                {
+                  "license": {
+                    "id": "BSD-3-Clause",
+                    "url": "https://github.com/numpy/numpy/blob/v2.4.6/LICENSE.txt"
+                  }
+                }
+              ],
+              "copyright": "NumPy Developers",
+              "externalReferences": [
+                {
+                  "type": "source-distribution",
+                  "url": "https://pypi.org/project/numpy/2.4.6/#files"
+                }
+              ],
+              "description": "Compiled C API importer in libshiboken6."
+            }
+          ],
+          "properties": [
+            {
+              "name": "storagecleaner:provenance:wheel",
+              "value": "shiboken6-6.12.1-cp310-abi3-macosx_14_0_universal2.whl"
+            },
+            {
+              "name": "storagecleaner:provenance:wheel-sha256",
+              "value": "65674daaf4722d392c7d01859bf26a38e878a7a7d9d49ae2a8eba49ff70df084"
+            },
+            {
+              "name": "storagecleaner:provenance:candidate-coin-integration",
+              "value": "1795770904"
+            },
+            {
+              "name": "storagecleaner:provenance:candidate-source-revision",
+              "value": "64a6b68ee0c82fe10e73235113f6362593c33a9a"
+            },
+            {
+              "name": "storagecleaner:provenance:candidate-coin-build-run",
+              "value": "build_1795770933"
+            },
+            {
+              "name": "storagecleaner:provenance:source-status",
+              "value": "Ordered wheel entries and build timing match Coin; producer wheel SHA-256 unavailable"
+            },
+            {
+              "name": "storagecleaner:provenance:numpy-notice",
+              "value": "Missing from the audited PR #8 bundle"
+            }
+          ]
         },
         {
           "type": "library",

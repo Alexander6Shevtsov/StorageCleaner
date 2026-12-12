@@ -8,6 +8,12 @@ Xcode 27.2. Хеш конкретного DMG и состав приложени
 Журналы сборки, тестов, проверки происхождения и замены QtCore сохранены
 локально в `dist/macos-distribution-audit/evidence`.
 
+Дополнение в ветке `feature/lgpl-provenance` от 11 декабря 2026 года
+подтверждает происхождение восьми нативных файлов Qt из Qt Online
+Installer и идентифицирует связанные записи Coin. SHA-256 образа
+относится к уже собранному артефакту PR №8. Текущая проверка уточнила
+SBOM без пересборки образа. [Доказательства происхождения Qt](QT_PROVENANCE.md)
+
 | Область | Статус | Заключение |
 |---|---|---|
 | Техническая готовность локального пакета | PASS | Сборка ARM64, подпись ad-hoc, ресурсы, DMG, тесты и локальный запуск с модифицированной QtCore проверены. Минимум macOS 26.0 установлен по Mach-O. Фактический запуск проверен на macOS 27.2.1. |
@@ -29,15 +35,50 @@ PASS применён к конкретному проверенному утв�
 | LGPLv3 §4(d)(1). Подтвердить работу механизма замены в выбранной схеме публичной доставки. [LGPLv3](https://www.gnu.org/licenses/lgpl-3.0.html) | Для образа с Developer ID, Hardened Runtime и карантином загрузки испытание ещё предстоит. | Проверена локальная ad-hoc-сборка. Материалы для будущего испытания приведены ниже. | BLOCKED |
 | LGPLv3 §4(d)(0). Предоставить материалы повторной сборки и связывания Combined Work, если выбран этот способ. [LGPLv3](https://www.gnu.org/licenses/lgpl-3.0.html) | Для локального пакета выбран механизм §4(d)(1). Материалы §4(d)(0) пригодятся, если итоговая схема подписи помешает замене. | Динамическая поставка и инструкция по замене. | NOT APPLICABLE для выбранного способа |
 | LGPLv3 §4(e), GPLv3 §6. Installation Information при применимых условиях передачи User Product. [LGPLv3](https://www.gnu.org/licenses/lgpl-3.0.html) · [GPLv3](https://www.gnu.org/licenses/gpl-3.0.html) | В предполагаемой схеме скачивается отдельное приложение. Передачи прав на устройство, с которым поставляется программа, эта схема не предусматривает. Инструкции локальной установки изменённой копии приложены. | [Формат дистрибутива](MACOS_BUILD.md) и [инструкция установки](LGPL_RELINKING.md). | NOT APPLICABLE для описанной схемы |
-| GPLv3 §1, применяемый к LGPL-библиотекам. Собрать полный Corresponding Source. [GPLv3](https://www.gnu.org/licenses/gpl-3.0.html) · [Пояснения Qt](https://www.qt.io/development/open-source-lgpl-obligations) | Загрузка и хеши официальных исходников проверены. Точный набор CI-патчей, параметры сборки и её входы у поставщика не подтверждены. | [Манифест](../packaging/macos/lgpl-sources.json), [порядок получения и поставки](LGPL_SOURCES.md), данные о ревизиях ниже. | BLOCKED |
+| Происхождение QtBase и QtSvg в этом DMG | Найдены официальные SPDX, полные ревизии, профиль сборки Coin и идентичный перевод из Installer. | Совпали UUID и хеши трёх секций всех восьми ARM64 Mach-O, а также `ExternalDocumentRef` колеса для QtBase и QtSvg. [Проверка](QT_PROVENANCE.md) | PASS |
+| Привязка PySide6 и Shiboken к исходному дереву сборки | Журнал Coin на коммите тега подтверждает команды и точный порядок всех записей в обоих колёсах. | [Coin и сравнение ZIP](QT_PROVENANCE.md#ревизии-coin-и-конфигурация). SHA-256 выходных файлов Coin и сведения о возможных правках пока отсутствуют. | BLOCKED |
+| GPLv3 §1, применяемый к LGPL-библиотекам. Собрать полный Corresponding Source. [GPLv3](https://www.gnu.org/licenses/gpl-3.0.html) · [Пояснения Qt](https://www.qt.io/development/open-source-lgpl-obligations) | Архивы проверены по хешам. Совпадают ревизии Qt и исходники REUSE. Журналы Coin подтверждают конфигурацию Qt, входное колесо NumPy и команду сборки PySide/Shiboken. | [Манифест](../packaging/macos/lgpl-sources.json) и [проверка исходников](QT_PROVENANCE.md). Для закрытия нужны недостающие входы генерации и подтверждение происхождения выходных колёс. [Запрос](QT_PROVENANCE_REQUEST.md) | BLOCKED |
 | GPLv3 §6(d). При публичном размещении DMG обеспечить равноценный бесплатный доступ к соответствующим исходникам. [GPLv3](https://www.gnu.org/licenses/gpl-3.0.html) | Способ поставки описан. Публичный DMG и полный архив исходников ещё не размещены. | [Инструкция для выпуска](LGPL_SOURCES.md). GitHub Releases возвращает пустой список. | BLOCKED |
-| GPLv3 §5–6. Лицензия на конкретные Qt-модули и отсутствие несовместимой поставки GPL-only кода. [GPLv3](https://www.gnu.org/licenses/gpl-3.0.html) · [Qt 6.12](https://doc.qt.io/qt-6.12/licensing.html) · [Qt for Python](https://doc.qt.io/qtforpython-6/licenses.html) | Среди наблюдаемых frameworks, bindings и плагинов GPL-only компоненты не обнаружены. Из образа исключены два неиспользуемых каталога переводов. Для `qtbase_ru` правило исходного архива включает LGPL. Архив QtTranslations содержит GPL и Qt GPL Exception для инструментов. Текст LGPL прилагается к приложению. | Список Mach-O в SBOM, лицензирование Qt 6.12, SPDX Qt for Python, `licenseRule.json` и идентичная сборка `qtbase_ru.qm`. Исчерпывающее подтверждение для статических включений зависит от конфигурации Qt. | BLOCKED |
+| GPLv3 §5–6. Лицензия на конкретные Qt-модули и отсутствие несовместимой поставки GPL-only кода. [GPLv3](https://www.gnu.org/licenses/gpl-3.0.html) · [Qt 6.12](https://doc.qt.io/qt-6.12/licensing.html) · [Qt for Python](https://doc.qt.io/qtforpython-6/licenses.html) | Для подтверждённых Qt frameworks, плагинов и bindings SPDX предусматривают LGPLv3. Для `qtbase_ru` применимость LGPL подтверждена правилом исходного архива. | SPDX QtBase/QtSvg, SPDX из обоих колёс, `licenseRule.json` и побайтовое совпадение `qtbase_ru.qm`. Остаётся проверить полный перечень условно включённого кода. | BLOCKED |
 | PSF License Version 2 §§2–3. Сохранить условия и уведомление PSF, описать изменения в производной версии CPython, если они внесены. [CPython 3.14.10](https://github.com/python/cpython/blob/v3.14.10/LICENSE) | Упаковка переносит runtime CPython 3.14.10 из установки python.org, выбирает ARM64 и адаптирует пути загрузки/подпись. Патчей исходного кода CPython нет. Поставляются текст лицензии и приложение с атрибуциями. | `CPython-3.14.10.txt` совпадает с `LICENSE` архива CPython. Сценарий сборки и SBOM фиксируют путь и набор компонентов. | PASS |
 | Apache-2.0 §4 и разрешительные лицензии подтверждённых компонентов. Сохранить тексты и применимые уведомления OpenSSL, Zstandard, liblzma, HACL* и libmpdec. [OpenSSL 3.5.9](https://github.com/openssl/openssl/blob/openssl-3.5.9/LICENSE.txt) · [CPython, код HACL* и libmpdec](https://github.com/python/cpython/tree/v3.14.10/Modules) · [Zstandard](https://github.com/facebook/zstd/blob/v1.5.7/LICENSE) | Тексты поставляются для всех перечисленных компонентов. В официальном архиве OpenSSL 3.5.9 отдельного `NOTICE` нет. Уведомление FreeType также добавлено. | Версии OpenSSL/Zstandard наблюдаемы в Mach-O. `nm` подтверждает liblzma, HACL* и libmpdec. Тексты HACL* и libmpdec извлечены из CPython 3.14.10. | PASS |
+| BSD-3-Clause для кода из заголовков C API NumPy 2.4.6 в Shiboken. [Лицензия NumPy](https://github.com/numpy/numpy/blob/v2.4.6/LICENSE.txt) | В DMG PR №8 нет текста BSD-3-Clause NumPy. Проверочный DMG содержит полный текст и атрибуцию. Верификатор проверяет SHA-256 текста. | Заголовок из колеса, диагностика в Shiboken, трассировка зависимостей заголовка и побайтовое совпадение лицензии с upstream. [Проверка](QT_PROVENANCE.md#сторонний-код-и-атрибуции) | FAIL для DMG PR №8, PASS для этого требования в проверочном DMG |
 | MPL-2.0 §3.1–3.4. Сохранить уведомление и предоставить исходную форму Public Suffix List. [MPL 2.0](https://www.mozilla.org/en-US/MPL/2.0/) | В пакет добавлена явная атрибуция и инструкция получения точной ревизии. Исходная форма скачивается и проверяется по SHA-256. | `psl-make-dafsa` регенерирует `psl_data.cpp` побайтово. Массив DAFSA содержит 56 135 байт и целиком присутствует в QtNetwork по смещению `0x11de3d`. | PASS |
-| Лицензии всех встроенных компонентов Qt. Сохранить применимые уведомления и условия. [Qt Third-Party Licenses](https://doc.qt.io/qt-6/licenses-used-in-qt.html) · [Qt SBOM](https://doc.qt.io/qt-6.12/sbom.html) | QtBase-приложение с атрибуциями включено. Идентифицированы PCRE2, HarfBuzz, FreeType, libpng, MD4C, libpsl и PSL. Точная применимость остальных разделов зависит от конфигурации поставщика. | Архивы Qt, `nm`, строки версий и совпадение DAFSA. SBOM помечен как неполный по сторонним компонентам. | BLOCKED для полноты |
+| Лицензии всех встроенных компонентов Qt. Сохранить применимые уведомления и условия. [Qt Third-Party Licenses](https://doc.qt.io/qt-6/licenses-used-in-qt.html) · [Qt SBOM](https://doc.qt.io/qt-6.12/sbom.html) | Документы точной сборки подтверждают вендорные FreeType 2.15.0, HarfBuzz 15.1.0, libpng 1.6.59 и PCRE2 10.49. Учтены атрибуции исходного кода Core, Gui, DBus, Network и Cocoa из SPDX. | Граф зависимостей SPDX, заголовки конфигурации и бинарные наблюдения. Для состава после линковки и условных атрибуций нужна дополнительная сверка. [Таблица компонентов](QT_PROVENANCE.md#сторонний-код-и-атрибуции) | BLOCKED для полноты |
 | PyInstaller. Условия Bootloader Exception и Apache-2.0 для runtime hooks. [PyInstaller License](https://pyinstaller.org/en/stable/license.html) · [COPYING.txt 6.22.3](https://github.com/pyinstaller/pyinstaller/blob/v6.22.3/COPYING.txt) | Стандартный bootloader применяется с исключением. Runtime hooks и утилиты учитываются отдельно по Apache-2.0. Текст условий включён. | `PyInstaller-6.22.3.txt`, CArchive и PYZ в SBOM. GPL-инструменты упаковки в дистрибутив не входят. | PASS |
 | Штатная доставка Apple. Developer ID, Hardened Runtime, secure timestamp и нотарификация. [Apple](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution) | В итоговом локальном артефакте действует ad-hoc-подпись без Team ID. Gatekeeper отклонил приложение. | `codesign -dv --verbose=4`, `spctl --assess --type execute --verbose=4`. | FAIL |
+
+## Проверочный пакет с уведомлением NumPy
+
+Локальный пакет из тех же готовых колёс собран в
+`dist/macos-provenance-notices`. SHA-256 его DMG
+`f51095a4ba220439f7eaa9c925fe5c1a39273c6d8179b48113b118c53da7aa9c`.
+В смонтированном только для чтения образе побайтово проверены лицензия
+NumPy, обновлённые уведомления и манифест исходников. Прошли
+`codesign --verify --deep --strict`, `verify_bundle.py`,
+`hdiutil verify` и проверка SHA-256 DMG. Все 17 Mach-O Qt for Python
+дали те же ARM64 UUID и SHA-256 сравниваемых секций, что в PR №8.
+Текст NumPy в этом проверочном пакете подтверждён. Публичная
+готовность остаётся заблокирована полнотой исходников, атрибуций
+и проверкой схемы подписи и замены библиотек.
+
+После изменений повторно прошли все 235 тестов на CPython 3.13.15
+и отдельно все 235 на 3.14.10. В репозитории SBOM версии 3 описывает
+прежний DMG PR №8 и сохраняет его SHA-256.
+
+## Повторное ревью ветки
+
+Генератор SBOM ранее присваивал доказательства происхождения по одному
+хешу DMG. Теперь он подтверждает также инвентарь файлов и символьных
+ссылок соответствующего приложения. Он учитывает NumPy 2.4.6 при
+совпадении SHA-256 Shiboken с проверенным бинарником. SBOM прежнего
+и исправленного пакетов проверены по официальной JSON Schema
+CycloneDX 1.6. Сочетание старого DMG и нового приложения отклонено.
+
+Проверка ресурсов теперь сверяет байты текста NumPy по SHA-256
+с upstream. Временная копия приложения с пустым файлом была отклонена,
+как и копия без файла. Подлинный ресурс и атрибуция проверены в
+исправленном пакете.
 
 ## Инвентарь бинарного пакета
 
@@ -50,12 +91,13 @@ PASS применён к конкретному проверенному утв�
 - CArchive содержит 9 записей, включая точку входа, bootstraps и PYZ.
   В PYZ 170 модулей, в `base_library.zip` 155 записей. Все имена есть в
   SBOM. В пакете есть `libqcocoa.dylib`, `libqmacstyle.dylib` и
-  `qtbase_ru.qm`. Qt QML/Quick, TLS-плагины Qt, Tk/Tcl, NumPy,
+  `qtbase_ru.qm`. Qt QML/Quick, TLS-плагины Qt, Tk/Tcl, runtime NumPy,
   PyInstaller CLI и средства сборки отсутствуют в физических файлах
   и Python-архивах. macOS поставляет системные библиотеки, включая
   zlib, bzip2 и libffi.
 - В Wheel SPDX встречаются исходные модули Qt for Python, QML,
-  генераторы, CPython 3.13.7 и NumPy как зависимость заголовков сборки.
+  генераторы, CPython 3.13.7 и NumPy 2.4.6 как зависимость заголовков
+  сборки. Позднейшая проверка обнаружила код из этих заголовков в Shiboken.
   Эти SPDX поставляются как справочные документы поставщика. Из двух
   колёс PyPI, сверенных с lock-файлом по SHA-256, для всех 17 собранных
   Mach-O совпали ARM64 `LC_UUID` и SHA-256 секций
@@ -122,7 +164,7 @@ ZIP и экспортировал JSON и Markdown. Выбор путей авт
 Mach-O. Сборка изменённого QtCore из C++ и замена PySide6/Shiboken
 по отдельности в эту проверку не входят.
 
-## Тесты Python
+## Тесты Python в PR №8
 
 `QT_QPA_PLATFORM=offscreen python -B -W error -m unittest discover -v`
 успешно запущен под CPython 3.13.15 и 3.14.10. По 235 тестов на каждой версии,
@@ -150,7 +192,7 @@ Mach-O. Сборка изменённого QtCore из C++ и замена PySi
 [GitHub Releases](https://api.github.com/repos/Alexander6Shevtsov/StorageCleaner/releases) ·
 [GitHub Actions Artifacts](https://api.github.com/repos/Alexander6Shevtsov/StorageCleaner/actions/artifacts)
 
-## Проверка diff
+## Проверка diff в PR №8
 
 `git diff --check` прошёл. Изменения версии, сканирования, форматов
 отчётов и MIT отсутствуют.
@@ -191,11 +233,11 @@ Mach-O. Сборка изменённого QtCore из C++ и замена PySi
 
 ## Препятствия для публичного распространения
 
-1. Получить у Qt Group карту источников и конфигурацию бинарников
-   либо собрать использованные LGPL-библиотеки из зафиксированных
-   исходников. Довести статическую инвентаризацию Qt до полного
-   набора объектов и проверить атрибуции, включая применимые
-   исключения и условия вендорного кода.
+1. Подтвердить у Qt Group привязку колёс к задаче Coin, получить
+   сборочные входы и проверить полный набор статических включений и
+   атрибуций. При недоступности материалов собрать LGPL-библиотеки
+   из зафиксированных исходников. [Запрос](QT_PROVENANCE_REQUEST.md) ·
+   [Оценка собственной сборки](QT_SOURCE_BUILD.md)
 2. Подготовить проверенный архив Corresponding Source и разместить
    его рядом с DMG с эквивалентным доступом для получателя.
 3. Подписать и нотарифицировать финальный образ, подтвердить

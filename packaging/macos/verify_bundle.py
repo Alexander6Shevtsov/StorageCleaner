@@ -1,3 +1,4 @@
+import hashlib
 import plistlib
 import re
 import subprocess
@@ -12,6 +13,7 @@ MACHO_MAGIC = {
 }
 SYSTEM_PREFIXES = ("/usr/lib/", "/System/Library/")
 RELATIVE_PREFIXES = ("@rpath/", "@loader_path/", "@executable_path/")
+NUMPY_LICENSE_SHA256 = "1be1df33863f97a7bc1c4d67980bd6c69c9a6fef0a5ee76e6ad6cb91e56e8491"
 
 
 def version_tuple(version: str) -> tuple[int, ...]:
@@ -37,6 +39,7 @@ def verify_bundle(app: Path, version: str) -> None:
             raise SystemExit(f"{info_path}: expected {key}={value}")
 
     resources = contents / "Resources"
+    numpy_license = resources / "Licenses/NumPy-2.4.6.txt"
     for path in (
         contents / "MacOS/StorageCleaner",
         resources / "app_icon.icns",
@@ -50,6 +53,7 @@ def verify_bundle(app: Path, version: str) -> None:
         resources / "Licenses/LGPL_SOURCES.md",
         resources / "Licenses/LGPL-3.0.txt",
         resources / "Licenses/GPL-3.0.txt",
+        numpy_license,
         resources / "Licenses/HACL-star-8ba599b.txt",
         resources / "Licenses/libmpdec-4.0.1.txt",
         resources / "LGPLSources/fetch_lgpl_sources.py",
@@ -57,6 +61,8 @@ def verify_bundle(app: Path, version: str) -> None:
     ):
         if not path.is_file():
             raise SystemExit(f"Bundle file missing: {path}")
+    if hashlib.sha256(numpy_license.read_bytes()).hexdigest() != NUMPY_LICENSE_SHA256:
+        raise SystemExit(f"Bundle license does not match the upstream NumPy 2.4.6 text: {numpy_license}")
     if {path.name for path in (resources / "PySide6/Qt/translations").glob("*.qm")} != {"qtbase_ru.qm"}:
         raise SystemExit("Unexpected Qt translation catalog")
     for package in ("pyside6-essentials", "shiboken6"):
