@@ -23,6 +23,43 @@ A desktop utility for local, read-only storage analysis, exact file duplicate de
 - Export JSON and Markdown reports without overwriting existing files.
 - Switch between light, dark and system themes; persist preferences.
 
+## Screenshots
+
+The interface uses synthetic demo data. Click any screenshot to view it at full size.
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <a href="docs/screenshots/main-window.png"><img src="docs/screenshots/main-window.png" alt="Main window" width="420"></a><br>
+      <strong>Main window</strong>
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/screenshots/storage-analysis.png"><img src="docs/screenshots/storage-analysis.png" alt="Storage analysis results" width="420"></a><br>
+      <strong>Storage analysis results</strong>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="docs/screenshots/duplicate-groups.png"><img src="docs/screenshots/duplicate-groups.png" alt="Duplicate groups" width="420"></a><br>
+      <strong>Duplicate groups</strong>
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/screenshots/zip-comparison.png"><img src="docs/screenshots/zip-comparison.png" alt="ZIP archive comparison" width="420"></a><br>
+      <strong>ZIP archive comparison</strong>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="docs/screenshots/light-theme.png"><img src="docs/screenshots/light-theme.png" alt="Light theme" width="420"></a><br>
+      <strong>Light theme</strong>
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/screenshots/dark-theme.png"><img src="docs/screenshots/dark-theme.png" alt="Dark theme" width="420"></a><br>
+      <strong>Dark theme</strong>
+    </td>
+  </tr>
+</table>
+
 ## Engineering
 
 | Area | Implementation |

@@ -37,6 +37,43 @@
 - Светлая, тёмная и системная темы.
 - Сохранение пользовательских настроек.
 
+## Скриншоты
+
+Интерфейс с демонстрационными данными. Нажмите на скриншот, чтобы открыть его в полном размере.
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <a href="docs/screenshots/main-window.png"><img src="docs/screenshots/main-window.png" alt="Главный экран" width="420"></a><br>
+      <strong>Главный экран</strong>
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/screenshots/storage-analysis.png"><img src="docs/screenshots/storage-analysis.png" alt="Результаты анализа хранилища" width="420"></a><br>
+      <strong>Результаты анализа хранилища</strong>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="docs/screenshots/duplicate-groups.png"><img src="docs/screenshots/duplicate-groups.png" alt="Группы дубликатов" width="420"></a><br>
+      <strong>Группы дубликатов</strong>
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/screenshots/zip-comparison.png"><img src="docs/screenshots/zip-comparison.png" alt="Сравнение ZIP-архивов" width="420"></a><br>
+      <strong>Сравнение ZIP-архивов</strong>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="docs/screenshots/light-theme.png"><img src="docs/screenshots/light-theme.png" alt="Светлая тема" width="420"></a><br>
+      <strong>Светлая тема</strong>
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/screenshots/dark-theme.png"><img src="docs/screenshots/dark-theme.png" alt="Тёмная тема" width="420"></a><br>
+      <strong>Тёмная тема</strong>
+    </td>
+  </tr>
+</table>
+
 ## Технологии
 
 - Python 3.13 / 3.14
