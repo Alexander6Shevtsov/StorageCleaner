@@ -1,5 +1,9 @@
 # StorageCleaner
 
+[English](README.en.md) · Русский
+
+<img src="assets/app_icon.png" alt="StorageCleaner" width="96">
+
 [![CI](https://github.com/Alexander6Shevtsov/StorageCleaner/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Alexander6Shevtsov/StorageCleaner/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.13%20%7C%203.14-blue)
 ![Platform](https://img.shields.io/badge/Platform-macOS-lightgrey)
@@ -8,6 +12,18 @@
 Настольное приложение для безопасного анализа файлового хранилища, поиска дубликатов и сравнения содержимого ZIP-архивов.
 
 Все данные обрабатываются локально. Сканирование не удаляет и не изменяет файлы.
+
+**Версия 1.0.0 · Python 3.13 / 3.14 · PySide6 · macOS Apple Silicon**
+
+## Инженерные особенности
+
+- Двухэтапный поиск точных дубликатов: группировка по размеру, затем SHA-256.
+- Сравнение содержимого ZIP без извлечения файлов на диск; неоднозначные архивы исключаются из сравнения.
+- Отдельное ядро анализа, модели данных, экспорт и интерфейс; фоновое выполнение через QThread.
+- 235 автоматических тестов на каждой из двух версий Python по последнему локальному аудиту; CI на Push и Pull Request.
+- Проверенная локальная и облачная сборка `.app` и DMG с контролем архитектуры, подписи ad-hoc и SHA-256.
+
+[Инженерная документация](#документация) · [Статус распространения](docs/DISTRIBUTION_COMPLIANCE.md)
 
 ## Возможности
 
@@ -117,6 +133,4 @@ StorageCleaner использует Semantic Versioning. Подготовка п
 [Получение исходников библиотек](docs/LGPL_SOURCES.md) ·
 [Замена библиотек](docs/LGPL_RELINKING.md)
 
-Выпуск 1.0.0 для GitHub Releases ожидает подтверждения полного комплекта
-соответствующих исходников и атрибуций, а также проверки Developer ID
-и нотарификации. [Статус готовности](docs/DISTRIBUTION_COMPLIANCE.md)
+Исходный код доступен в репозитории. Публичный релиз готового DMG пока не выполняется: необходимо подтвердить полноту соответствующих исходников и атрибуций сторонних библиотек, а для штатной установки — Developer ID и нотарификацию. Локальная и облачная сборки проверены, но это не подтверждение готовности к публичной поставке. [Статус готовности](docs/DISTRIBUTION_COMPLIANCE.md)
