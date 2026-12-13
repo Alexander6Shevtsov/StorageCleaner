@@ -20,7 +20,7 @@ from core import macos_files
 from core.cleanup_safety import STAGING_PREFIX
 from core.hashing import open_directory
 from models.cleanup import CleanupMode, CleanupStatus
-from models.recovery import CleanupPhase
+from models.recovery import CleanupPhase, RecoveryState
 from models.scan_result import DirectoryIdentity
 from qt_ui.application import create_application
 from qt_ui.main_window import MainWindow
@@ -362,6 +362,65 @@ class CleanupCocoaTests(unittest.TestCase):
             self.assertEqual(fingerprint(self.trash / target.name), self.before[target])
         finally:
             target.unlink()
+
+    def test_restore_all_ignores_reused_receipt_with_occupied_latest_path(self) -> None:
+        old = next(path for path in self.files if path.name.endswith("-JPG-02.jpg"))
+        peer = next(path for path in self.files if path.name.endswith("-JPG-03.jpg"))
+        independent = next(path for path in self.files if path.name.endswith("-ZIP-02.zip"))
+        receipt = self.trash / old.name
+        self.scan()
+        for path in (old, peer, independent):
+            self.check_item(self.row(path.name))
+        self.move_selected(3, "reused-first-transfer", evidence=False)
+        self.check_result({old, peer, independent}, "reused-first-transfer")
+
+        self.source = self.source.with_name("second")
+        self.source.mkdir()
+        current = self.source / old.name
+        retained = self.source / peer.name
+        receipt.rename(current)
+        (self.trash / peer.name).rename(retained)
+        os.utime(retained, (100, 100))
+        self.assertEqual(fingerprint(current), self.before[old])
+        self.scan(10)
+        self.check_item(self.row(current.name))
+        self.move_selected(1, "reused-second-transfer", file_count=10, evidence=False)
+        self.assertEqual(fingerprint(receipt), self.before[old])
+        with self.journal.open() as session:
+            history = {record.target.path: record for record in session.records()}
+        self.assertEqual(history[old].trash_path, history[current].trash_path)
+        self.assertEqual(history[old].target.fingerprint.identity, history[current].target.fingerprint.identity)
+        current.write_bytes(b"synthetic occupied destination")
+
+        def bulk(dialog: RecoveryDialog) -> None:
+            states = {item.record.target.path: item.state for item in dialog.items}
+            self.assertEqual(states[old], RecoveryState.SHADOWED)
+            self.assertEqual(states[current], RecoveryState.OCCUPIED)
+            self.assertEqual(tuple(item.record.target.path for item in dialog.ready), (independent,))
+            self.respond_to_dialog(
+                "Подтверждение восстановления",
+                lambda prompt: self.click(prompt.button(QMessageBox.StandardButton.Ok)),
+                dialog.restore_all_button,
+            )
+
+        self.respond_to_dialog("Журнал и восстановление", bulk, self.page.log_button)
+        self.wait_for(lambda: not self.window.view_model.busy)
+        self.assertEqual(fingerprint(independent), self.before[independent])
+        self.assertEqual(fingerprint(receipt), self.before[old])
+        self.assertFalse(old.exists())
+        self.assertEqual(current.read_bytes(), b"synthetic occupied destination")
+        current.unlink()
+
+        def restore_current(dialog: RecoveryDialog) -> None:
+            self.assertEqual(tuple(item.record.target.path for item in dialog.ready), (current,))
+            self.click(dialog.restore_button)
+
+        self.respond_to_dialog("Журнал и восстановление", restore_current, self.page.log_button)
+        self.wait_for(lambda: not self.window.view_model.busy)
+        self.assertEqual(fingerprint(current), self.before[old])
+        self.assertEqual(fingerprint(retained), self.before[peer])
+        self.assertFalse(receipt.exists())
+        self.assertFalse(old.exists())
 
     def test_open_journal_updates_availability_after_occupied_path_is_freed(self) -> None:
         self.scan()

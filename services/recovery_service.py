@@ -20,6 +20,8 @@ from models.recovery import CleanupPhase, JournalRecord, RecoveryItem, RecoveryS
 from models.scan_result import CleanupEvidence, DirectoryIdentity, FileFingerprint, FileRecord
 from services.cleanup_journal import JournalSession
 
+SUPERSEDED = "Для этого файла есть более новая запись восстановления."
+
 
 def stage_path(record: JournalRecord) -> Path:
     return record.target.path.parent / (STAGING_PREFIX + record.id)
@@ -271,13 +273,30 @@ def _inspect(record: JournalRecord, cancel: Event) -> RecoveryItem:
         return receipt or RecoveryItem(record, stage, RecoveryState.UNKNOWN, repr(str(failure)))
 
 
+def _recovery_source(record: JournalRecord) -> tuple[str | tuple[int, int], int, int, int] | None:
+    target = record.target
+    evidence = target.cleanup
+    if evidence is None or (
+        record.stage_identity is None and record.trash_path is None
+        and record.status not in (CleanupStatus.MOVED, CleanupStatus.RESTORED)
+    ):
+        return None
+    volume = evidence.directory_volumes[-1] if evidence.directory_volumes else evidence.volume
+    return volume, target.fingerprint.inode, evidence.birth_ns, evidence.generation
+
+
 @macos_files.without_materialization()
 def inspect_operations(session: JournalSession, cancel: Event) -> tuple[RecoveryItem, ...]:
     items = []
     seen_sources = set()
-    seen_destinations = set()
     for record in session.records():
         check_cancel(cancel)
+        source = _recovery_source(record)
+        if source is not None:
+            if source in seen_sources:
+                items.append(RecoveryItem(record, stage_path(record), RecoveryState.SHADOWED, SUPERSEDED))
+                continue
+            seen_sources.add(source)
         item = _inspect(record, cancel)
         if item.state == RecoveryState.NOT_STARTED:
             session.operation(record.id).mark(
@@ -297,28 +316,20 @@ def inspect_operations(session: JournalSession, cancel: Event) -> tuple[Recovery
             session.operation(record.id).mark(CleanupPhase.FINISHED, status=status, detail=detail)
         if item.state in (RecoveryState.ORIGINAL, RecoveryState.NOT_STARTED):
             item = replace(item, record=session.get(record.id))
-        if item.state == RecoveryState.READY:
-            target = record.target
-            evidence = target.cleanup
-            if evidence is not None:
-                # Device numbers may change after remount. The volume UUID and birth identity survive it.
-                volume = evidence.directory_volumes[-1] if evidence.directory_volumes else evidence.volume
-                source = (volume, target.fingerprint.inode, evidence.birth_ns, evidence.generation)
-                if source in seen_sources or target.path in seen_destinations:
-                    item = replace(
-                        item, state=RecoveryState.SHADOWED,
-                        detail="Для этого файла или исходного пути есть более новая доступная запись.",
-                    )
-                else:
-                    seen_sources.add(source)
-                    seen_destinations.add(target.path)
         items.append(item)
     return tuple(items)
 
 
 @macos_files.without_materialization()
 def restore_operation(session: JournalSession, id: str, cancel: Event) -> Path:
+    check_cancel(cancel)
     record = session.get(id)
+    source = _recovery_source(record)
+    if source is not None:
+        for newer in session.newer_records_for_inode(id, record.target.fingerprint.inode):
+            check_cancel(cancel)
+            if _recovery_source(newer) == source:
+                raise FileChangedError(SUPERSEDED)
     has_receipt = _has_trash_receipt(record)
     if has_receipt or _can_check_unfinished_receipt(record):
         item = _inspect(record, cancel)

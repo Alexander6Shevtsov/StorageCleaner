@@ -164,8 +164,16 @@ class JournalSession:
 
     def records(self) -> tuple[JournalRecord, ...]:
         return tuple(_row(row) for row in self.connection.execute(
-            "SELECT * FROM operations ORDER BY created DESC, batch DESC, position, id"
+            "SELECT * FROM operations ORDER BY max(rowid) OVER (PARTITION BY batch) DESC, position, rowid DESC"
         ))
+
+    def newer_records_for_inode(self, id: str, inode: int) -> Iterator[JournalRecord]:
+        for row in self.connection.execute(
+            "SELECT * FROM operations WHERE rowid > (SELECT rowid FROM operations WHERE id = ?) "
+            "AND target -> '$.fingerprint.inode' = ?",
+            (id, str(inode)),
+        ):
+            yield _row(row)
 
     def get(self, id: str) -> JournalRecord:
         row = self.connection.execute("SELECT * FROM operations WHERE id = ?", (id,)).fetchone()

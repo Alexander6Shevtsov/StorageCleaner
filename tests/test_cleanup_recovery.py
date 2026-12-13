@@ -396,6 +396,109 @@ class CleanupRecoveryTests(unittest.TestCase):
             self.assertEqual(self.target.read_bytes(), PAYLOAD)
             self.assertFalse(any(item.state == RecoveryState.READY for item in inspect_operations(session, Event())))
 
+    @contextmanager
+    def receipt_reused_across_directories(self):
+        destination = self.root / "second"
+        destination.mkdir()
+        current = destination / self.target.name
+        retained = destination / self.keeper.name
+        retained.write_bytes(PAYLOAD)
+        os.utime(retained, (100, 100))
+        with self.trash_record() as (session, old, receipt):
+            receipt.rename(current)
+            report, plan = select_all(destination)
+
+            def reuse(path):
+                path.rename(receipt)
+                return receipt
+
+            entry, = run_cleanup(report, plan, TrashMover(reuse), Event(), journal=session).entries
+            self.assertEqual(entry.status, CleanupStatus.MOVED)
+            fresh, stale = session.records()
+            self.assertEqual(stale.id, old.id)
+            self.assertEqual(fresh.target.path, current)
+            self.assertEqual(fresh.target.fingerprint.identity, stale.target.fingerprint.identity)
+            self.assertEqual(fresh.trash_path, stale.trash_path)
+            current.write_bytes(b"occupied")
+            yield session, fresh, stale, current, receipt
+
+    def test_occupied_latest_destination_never_exposes_previous_receipt(self) -> None:
+        with self.receipt_reused_across_directories() as (session, fresh, stale, current, receipt):
+            items = {item.record.id: item for item in inspect_operations(session, Event())}
+            self.assertEqual(items[fresh.id].state, RecoveryState.OCCUPIED)
+            self.assertEqual(items[stale.id].state, RecoveryState.SHADOWED)
+            self.assertEqual(current.read_bytes(), b"occupied")
+            self.assertEqual(receipt.read_bytes(), PAYLOAD)
+            self.assertFalse(self.target.exists())
+
+    def test_direct_restore_refuses_stale_receipt_even_with_latest_destination_occupied(self) -> None:
+        with self.receipt_reused_across_directories() as (session, fresh, stale, current, receipt):
+            identity = receipt.stat().st_ino
+            with self.assertRaisesRegex(FileChangedError, "более новая запись"):
+                restore_operation(session, stale.id, Event())
+            with self.assertRaises(FileExistsError):
+                restore_operation(session, fresh.id, Event())
+            self.assertEqual(current.read_bytes(), b"occupied")
+            self.assertEqual(receipt.stat().st_ino, identity)
+            self.assertFalse(self.target.exists())
+            current.unlink()
+            with self.assertRaises(FileChangedError):
+                restore_operation(session, stale.id, Event())
+            self.assertEqual(restore_operation(session, fresh.id, Event()), current)
+            self.assertEqual(current.stat().st_ino, identity)
+            self.assertEqual(current.read_bytes(), PAYLOAD)
+            self.assertFalse(self.target.exists())
+
+    def test_receipt_priority_survives_wall_clock_moving_backwards(self) -> None:
+        with self.receipt_reused_across_directories() as (session, fresh, stale, _, receipt):
+            with session.connection:
+                session.connection.execute("UPDATE operations SET created = ? WHERE id = ?", ("2000-01-01", fresh.id))
+            items = inspect_operations(session, Event())
+            self.assertEqual([(item.record.id, item.state) for item in items], [
+                (fresh.id, RecoveryState.OCCUPIED), (stale.id, RecoveryState.SHADOWED),
+            ])
+            with self.assertRaises(FileChangedError):
+                restore_operation(session, stale.id, Event())
+            self.assertTrue(receipt.is_file())
+
+    def test_interrupted_latest_transfer_without_receipt_still_blocks_stale_restore(self) -> None:
+        with self.receipt_reused_across_directories() as (session, fresh, stale, current, receipt):
+            with session.connection:
+                session.connection.execute(
+                    "UPDATE operations SET phase = ?, status = NULL, trash_path = NULL WHERE id = ?",
+                    (CleanupPhase.TRASH, fresh.id),
+                )
+            current.unlink()
+            items = {item.record.id: item for item in inspect_operations(session, Event())}
+            self.assertEqual(items[fresh.id].state, RecoveryState.UNKNOWN)
+            self.assertEqual(items[stale.id].state, RecoveryState.SHADOWED)
+            with self.assertRaises(FileChangedError):
+                restore_operation(session, stale.id, Event())
+            self.assertEqual(receipt.read_bytes(), PAYLOAD)
+            self.assertFalse(self.target.exists())
+
+    def test_distinct_files_with_the_same_destination_remain_available(self) -> None:
+        with self.trash_record() as (session, old, receipt):
+            other_receipt = receipt.with_name("another")
+            self.target.write_bytes(PAYLOAD)
+            report, plan = select_all(self.source)
+
+            def move(path):
+                path.rename(other_receipt)
+                return other_receipt
+
+            entry, = run_cleanup(report, plan, TrashMover(move), Event(), journal=session).entries
+            self.assertEqual(entry.status, CleanupStatus.MOVED)
+            fresh, previous = inspect_operations(session, Event())
+            self.assertEqual(previous.record.id, old.id)
+            self.assertNotEqual(fresh.record.target.fingerprint.identity, previous.record.target.fingerprint.identity)
+            self.assertEqual((fresh.state, previous.state), (RecoveryState.READY, RecoveryState.READY))
+            self.assertEqual(restore_operation(session, fresh.record.id, Event()), self.target)
+            with self.assertRaises(FileExistsError):
+                restore_operation(session, old.id, Event())
+            self.assertEqual(receipt.stat().st_ino, old.target.fingerprint.inode)
+            self.assertEqual(self.target.stat().st_ino, fresh.record.target.fingerprint.inode)
+
     def test_verified_trash_receipt_is_recoverable_before_final_commit(self) -> None:
         with self.trash_record() as (session, record, receipt):
             with session.connection:
