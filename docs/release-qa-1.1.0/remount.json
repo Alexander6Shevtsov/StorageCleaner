@@ -1,0 +1,11 @@
+{
+  "test_volume": "fixture-01",
+  "device_before": "device-03",
+  "device_after": "device-03",
+  "inode": "inode-68",
+  "sha256": "804aa0e350598b4a21ac341650259bb07f3aa05c1f1e6f73bbf3b9411bb7efe8",
+  "trash_path": "volume-trash/scqa-remount-3d4d9775626b-remove.bin",
+  "offline_detail": "Исходная папка или том недоступны.",
+  "restored": "fixture-01/independent-files/scqa-remount-3d4d9775626b-remove.bin",
+  "volume_uuid_matched_after_remount": true
+}

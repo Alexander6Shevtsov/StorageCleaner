@@ -1,0 +1,210 @@
+from collections import defaultdict
+from collections.abc import Iterable
+from dataclasses import replace
+from pathlib import Path
+
+from models.cleanup import CleanupItem, CleanupMode, CleanupPlan
+from models.scan_result import CleanupMetadata, FileRecord, ScanResult
+
+type GroupKey = tuple[int, str]
+type VariantKey = tuple[GroupKey, CleanupMetadata]
+
+LAST_USED_ATTRIBUTES = frozenset({b"com.apple.lastuseddate", b"com.apple.lastuseddate#PS"})
+
+
+def _variant(record: FileRecord, mode: CleanupMode) -> VariantKey | None:
+    if record.cleanup is None or record.fingerprint.links != 1:
+        return None
+    metadata = record.cleanup.metadata
+    if mode == CleanupMode.CONTENT:
+        metadata = replace(metadata, attributes=tuple(
+            (name, value) for name, value in metadata.attributes if name not in LAST_USED_ATTRIBUTES
+        ))
+    return (record.size, record.sha256), metadata
+
+
+def compatible(
+    keeper: FileRecord, target: FileRecord, mode: CleanupMode = CleanupMode.STRICT,
+) -> bool:
+    variant = _variant(keeper, mode)
+    return (
+        variant is not None
+        and variant == _variant(target, mode)
+        and keeper.path != target.path
+        and keeper.fingerprint.identity != target.fingerprint.identity
+    )
+
+
+def different_attributes(keeper: FileRecord, target: FileRecord) -> tuple[bytes, ...]:
+    if keeper.cleanup is None or target.cleanup is None:
+        return ()
+    kept = dict(keeper.cleanup.metadata.attributes)
+    found = dict(target.cleanup.metadata.attributes)
+    return tuple(name for name in sorted(kept.keys() | found.keys()) if kept.get(name) != found.get(name))
+
+
+def _difference(keeper: FileRecord, record: FileRecord) -> tuple[str, str]:
+    kept = keeper.cleanup
+    found = record.cleanup
+    if kept is None or found is None:
+        return "Нет сопоставимых метаданных", ""
+    first, second = kept.metadata, found.metadata
+    differences = different_attributes(keeper, record)
+    reasons = []
+    if (first.mode, first.owner, first.group, first.flags) != (second.mode, second.owner, second.group, second.flags):
+        reasons.append("Отличаются права, владелец, группа или флаги")
+    if b"com.apple.ResourceFork" in differences:
+        reasons.append("Отличается resource fork")
+    if any(name != b"com.apple.ResourceFork" for name in differences):
+        reasons.append("Отличаются расширенные атрибуты")
+    if not reasons:
+        return "Нет другой копии с независимым inode", ""
+    summary = ". ".join(reasons)
+    names = ", ".join(repr(name.decode("utf-8", "backslashreplace")) for name in differences)
+    attributes = f" Атрибуты с различиями: {names}." if differences else ""
+    return summary, f"{summary}.{attributes} Сравнение с {str(keeper.path)!r}."
+
+
+class CleanupSelection:
+    def __init__(self, report: ScanResult, mode: CleanupMode = CleanupMode.STRICT) -> None:
+        records = {record.file: record for record in report.inventory}
+        self.mode = mode
+        self.groups: dict[GroupKey, tuple[FileRecord, ...]] = {}
+        self.variants: dict[Path, VariantKey] = {}
+        self.keepers: dict[VariantKey, FileRecord] = {}
+        self.selected: dict[Path, FileRecord] = {}
+        self.selected_identities: set[tuple[int, int]] = set()
+        self.logical_bytes = 0
+        self.eligible_groups: set[GroupKey] = set()
+        self.blockers: dict[Path, str] = {}
+        self.blocker_details: dict[Path, str] = {}
+        for group in report.exact_duplicates:
+            key = group.size, group.sha256
+            members = tuple(
+                record for name in group.files if (record := records.get(name)) is not None
+                and (record.size, record.sha256) == key
+            )
+            if len(members) < 2:
+                continue
+            self.groups[key] = members
+            self._prepare_group(key, members)
+
+    def _prepare_group(self, key: GroupKey, members: tuple[FileRecord, ...]) -> None:
+        variants: dict[VariantKey, list[FileRecord]] = defaultdict(list)
+        for record in members:
+            if (variant := _variant(record, self.mode)) is not None:
+                self.variants[record.path] = variant
+                variants[variant].append(record)
+            elif record.fingerprint.links != 1:
+                self.blockers[record.path] = "Жёсткая ссылка"
+            else:
+                self.blockers[record.path] = record.cleanup_blocker or "Нет подтверждённых данных проверки файла"
+        representatives = []
+        for variant, copies in variants.items():
+            keeper = min(copies, key=lambda record: (record.fingerprint.modified_ns, str(record.path)))
+            independent = len({record.fingerprint.identity for record in copies}) > 1
+            representatives.append((not independent, keeper, variant))
+            if independent:
+                self.keepers[variant] = keeper
+                self.eligible_groups.add(key)
+        representatives.sort(key=lambda member: (member[0], member[1].fingerprint.modified_ns, str(member[1].path)))
+        for variant, copies in variants.items():
+            keeper = self.keepers.get(variant)
+            if keeper is not None:
+                self._mark_aliases(copies, keeper)
+                continue
+            reference = next((record for _, record, other in representatives if other != variant), None)
+            for record in copies:
+                if reference is None:
+                    self.blockers[record.path] = "Нет другой копии с независимым inode или доступными метаданными"
+                else:
+                    summary, detail = _difference(reference, record)
+                    self.blockers[record.path] = summary
+                    self.blocker_details[record.path] = f"Сохраняется единственный экземпляр этой разновидности. {detail}"
+
+    def _mark_aliases(self, copies: Iterable[FileRecord], keeper: FileRecord) -> None:
+        for record in copies:
+            self.blockers.pop(record.path, None)
+            if record.path != keeper.path and record.fingerprint.identity == keeper.fingerprint.identity:
+                self.blockers[record.path] = "Пути указывают на один файл"
+
+    def keeper_for(self, record: FileRecord) -> FileRecord | None:
+        variant = self.variants.get(record.path)
+        return self.keepers.get(variant) if variant is not None else None
+
+    def can_select(self, record: FileRecord) -> bool:
+        keeper = self.keeper_for(record)
+        return keeper is not None and record.path != keeper.path and record.path not in self.blockers
+
+    def set_keeper(self, record: FileRecord) -> None:
+        variant = self.variants.get(record.path)
+        if variant is None or variant not in self.keepers or record not in self.groups[variant[0]]:
+            return
+        self.keepers[variant] = record
+        copies = tuple(member for member in self.groups[variant[0]] if self.variants.get(member.path) == variant)
+        self._mark_aliases(copies, record)
+        for member in copies:
+            if not self.can_select(member):
+                self.set_selected(member, False)
+
+    def set_selected(self, record: FileRecord, enabled: bool) -> bool:
+        if enabled:
+            if not self.can_select(record):
+                return False
+            if record.path not in self.selected:
+                if record.fingerprint.identity in self.selected_identities:
+                    return False
+                self.selected[record.path] = record
+                self.selected_identities.add(record.fingerprint.identity)
+                self.logical_bytes += record.size
+        elif (previous := self.selected.pop(record.path, None)) is not None:
+            self.selected_identities.remove(previous.fingerprint.identity)
+            self.logical_bytes -= previous.size
+        return True
+
+    def select_extras(self, key: GroupKey | None = None) -> None:
+        for group in self.groups if key is None else (key,):
+            for target in self.groups.get(group, ()):
+                self.set_selected(target, True)
+
+    def clear(self) -> None:
+        self.selected.clear()
+        self.selected_identities.clear()
+        self.logical_bytes = 0
+
+    def plan(self) -> CleanupPlan:
+        return CleanupPlan(tuple(
+            CleanupItem(self.keepers[self.variants[record.path]], record)
+            for record in sorted(self.selected.values(), key=lambda record: str(record.path))
+        ), self.mode)
+
+
+def validate_plan(report: ScanResult, plan: CleanupPlan) -> None:
+    if not plan.items:
+        raise ValueError("Нет выбранных файлов")
+    if not isinstance(plan.mode, CleanupMode):
+        raise ValueError("Неизвестный режим очистки")
+    groups = {
+        (group.size, group.sha256): set(group.files) for group in report.exact_duplicates
+    }
+    records = {record.path: record for record in report.inventory}
+    roots = set(report.scan_roots)
+    targets = {item.target.path for item in plan.items}
+    identities = {item.target.fingerprint.identity for item in plan.items}
+    if len(targets) != len(plan.items) or len(identities) != len(plan.items):
+        raise ValueError("Пути в плане повторяются")
+    keepers: dict[VariantKey, Path] = {}
+    for item in plan.items:
+        keeper, target = item.keeper, item.target
+        variant = _variant(target, plan.mode)
+        names = groups.get((target.size, target.sha256), set())
+        if (
+            variant is None or keeper.path in targets or keeper.fingerprint.identity in identities
+            or keeper.file not in names or target.file not in names
+            or records.get(keeper.path) != keeper or records.get(target.path) != target
+            or not compatible(keeper, target, plan.mode)
+            or keeper.cleanup is None or keeper.cleanup.root not in roots
+            or target.cleanup is None or target.cleanup.root not in roots
+            or keepers.setdefault(variant, keeper.path) != keeper.path
+        ):
+            raise ValueError("План не соответствует исходному сканированию или выбору сохраняемого файла")

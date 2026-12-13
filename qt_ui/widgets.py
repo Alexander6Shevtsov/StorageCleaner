@@ -201,6 +201,7 @@ class ResultTable(QWidget):
 
     def __init__(
         self, theme: ThemeManager, filters: bool = False, archives: bool = False,
+        model_type: type[ResultTreeModel] = ResultTreeModel,
     ) -> None:
         super().__init__()
         layout = QVBoxLayout(self)
@@ -222,7 +223,7 @@ class ResultTable(QWidget):
         self.filter.setVisible(filters)
         controls.addWidget(self.filter)
         layout.addLayout(controls)
-        self.model = ResultTreeModel(self)
+        self.model = model_type(self)
         self.proxy = ResultFilterModel(self)
         self.proxy.setSourceModel(self.model)
         self.tree = QTreeView()
@@ -453,7 +454,7 @@ class ResultTable(QWidget):
             f"{self.details.checksum_html(value) if label == 'SHA-256' else escape(value)}"
             "</p>" for label, value in row.fields
         )
-        note = escape(row.note).replace("\n", "<br>")
+        note = escape(self.model.detail_note(row)).replace("\n", "<br>")
         self.details.setHtml(
             f'<body style="color:{color}"><h4>{escape(row.name)}</h4>'
             f"{fields}<p>{note}</p></body>"

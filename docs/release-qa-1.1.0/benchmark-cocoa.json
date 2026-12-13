@@ -1,0 +1,122 @@
+{
+  "status": "completed",
+  "environment": {
+    "python": "3.14.10 (v3.14.10:b703b2c5e70, Oct 25 2026, 14:17:53) [Clang 21.0.0 (clang-2100.1.1.101)]",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "rss_source": "resource.getrusage(RUSAGE_SELF).ru_maxrss",
+    "rss_scope": "process high-water mark, includes interpreter",
+    "throughput_scope": "logical file bytes, not physical disk I/O",
+    "cache_policy": "OS caches were not flushed or controlled"
+  },
+  "qt": "6.12.1",
+  "profile": "large",
+  "file_count": 2069,
+  "logical_bytes": 608414924,
+  "expected_results_verified": true,
+  "directory": "fixture-02/datasets/large/data",
+  "core_and_render_phases_ms": {
+    "core_scan_ms": 1578.5644589923322,
+    "markdown_build_ms": 11.922459118068218,
+    "prepare_ui_and_markdown_ms": 13.713959138840437,
+    "export.json_ms": 8.598749991506338,
+    "export.md_ms": 13.87100014835596
+  },
+  "logical_mib_per_second": 367.5679402458148,
+  "peak_rss_after_scan_bytes": 302366720,
+  "peak_process_rss_bytes": 302366720,
+  "scan_until_ui_ready_ms": 1600.3960410598665,
+  "snapshot_binding_ms": 5.7483750861138105,
+  "first_report_navigation": {
+    "dispatch_ms": 4.021416883915663,
+    "settled_and_grab_ms": 301.6994169447571,
+    "animated": true
+  },
+  "full_scan_heartbeat_delay": {
+    "samples": 76,
+    "median_ms": 0.08462499361485243,
+    "p95_ms": 5.079708080738783,
+    "max_ms": 61.08066697604954
+  },
+  "navigation": {
+    "Обзор": {
+      "dispatch_ms": 4.312125034630299,
+      "settled_and_grab_ms": 128.1614580657333,
+      "animated": true
+    },
+    "Сканирование": {
+      "dispatch_ms": 1.3987089041620493,
+      "settled_and_grab_ms": 142.93858408927917,
+      "animated": true
+    },
+    "Дубликаты": {
+      "dispatch_ms": 2.076708013191819,
+      "settled_and_grab_ms": 150.84208291955292,
+      "animated": true
+    },
+    "ZIP-архивы": {
+      "dispatch_ms": 2.5768750347197056,
+      "settled_and_grab_ms": 138.04741599597037,
+      "animated": true
+    },
+    "Отчёты": {
+      "dispatch_ms": 2.0473331678658724,
+      "settled_and_grab_ms": 144.6596251334995,
+      "animated": true
+    },
+    "Настройки": {
+      "dispatch_ms": 3.709833137691021,
+      "settled_and_grab_ms": 141.58508321270347,
+      "animated": true
+    }
+  },
+  "table": {
+    "expand_all": {
+      "model_ms": 1.6932918224483728,
+      "with_grab_ms": 10.290582897141576,
+      "visible_groups": 4
+    },
+    "collapse_all": {
+      "model_ms": 0.8883329574018717,
+      "with_grab_ms": 6.8870410323143005,
+      "visible_groups": 4
+    },
+    "search_full_sha256": {
+      "model_ms": 0.3205409739166498,
+      "with_grab_ms": 5.474125035107136,
+      "visible_groups": 1
+    },
+    "filter_three_copies": {
+      "model_ms": 0.09183306246995926,
+      "with_grab_ms": 3.4779999405145645,
+      "visible_groups": 1
+    },
+    "sort_by_size": {
+      "model_ms": 0.09433296509087086,
+      "with_grab_ms": 5.662916926667094,
+      "visible_groups": 4
+    }
+  },
+  "export_until_ui_idle_ms": {
+    "json": 20.12749994173646,
+    "md": 24.895499926060438
+  },
+  "exports_verified": true,
+  "cancellation": {
+    "status": "cancelled_while_worker_active",
+    "previous_snapshot_preserved": true,
+    "requested_delay_ms": 10,
+    "signal_to_ui_idle_ms": 7.981875212863088,
+    "heartbeat": {
+      "samples": 0,
+      "median_ms": null,
+      "p95_ms": null,
+      "max_ms": null
+    }
+  },
+  "baseline_process_peak_rss_bytes": 253165568,
+  "window_closed": true,
+  "worker_active_at_exit": false,
+  "qt_platform": "cocoa",
+  "device_pixel_ratio": 2.0
+}

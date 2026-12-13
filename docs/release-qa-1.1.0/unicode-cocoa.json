@@ -1,0 +1,54 @@
+{
+  "moved": [
+    {
+      "source": "fixture-07/Поездки — café/cleanup-qa-14470781-Поездки-café-JPG-02.jpg",
+      "trash": "user-trash/cleanup-qa-14470781-Поездки-café-JPG-02.jpg",
+      "device": "device-01",
+      "inode": "inode-93",
+      "size": 645,
+      "sha256": "649d89b657d3e41e1a6719f388835f8a4eed3130c9273fd1a8b12701e6a1c918"
+    }
+  ],
+  "unchanged": [
+    {
+      "path": "fixture-07/Поездки — café/cleanup-qa-14470781-JPG-01.jpg",
+      "sha256": "649d89b657d3e41e1a6719f388835f8a4eed3130c9273fd1a8b12701e6a1c918"
+    },
+    {
+      "path": "fixture-07/Поездки — café/cleanup-qa-14470781-JPG-03.jpg",
+      "sha256": "649d89b657d3e41e1a6719f388835f8a4eed3130c9273fd1a8b12701e6a1c918"
+    },
+    {
+      "path": "fixture-07/Поездки — café/cleanup-qa-14470781-JPG-04.jpg",
+      "sha256": "649d89b657d3e41e1a6719f388835f8a4eed3130c9273fd1a8b12701e6a1c918"
+    },
+    {
+      "path": "fixture-07/Поездки — café/cleanup-qa-14470781-JPG-05.jpg",
+      "sha256": "649d89b657d3e41e1a6719f388835f8a4eed3130c9273fd1a8b12701e6a1c918"
+    },
+    {
+      "path": "fixture-07/Поездки — café/cleanup-qa-14470781-ZIP-01.zip",
+      "sha256": "1fac9ea6b4dfde86d67523018e97433b11582c19ca850ac87324a8ca80a7a660"
+    },
+    {
+      "path": "fixture-07/Поездки — café/cleanup-qa-14470781-ZIP-02.zip",
+      "sha256": "1fac9ea6b4dfde86d67523018e97433b11582c19ca850ac87324a8ca80a7a660"
+    },
+    {
+      "path": "fixture-07/Поездки — café/cleanup-qa-14470781-ZIP-03.zip",
+      "sha256": "1fac9ea6b4dfde86d67523018e97433b11582c19ca850ac87324a8ca80a7a660"
+    },
+    {
+      "path": "fixture-07/Поездки — café/cleanup-qa-14470781-unique-00.txt",
+      "sha256": "fdcc4ee22dbb288f39030cdd3231e7750419045d8215fa62dca9838364b30f9e"
+    },
+    {
+      "path": "fixture-07/Поездки — café/cleanup-qa-14470781-unique-01.txt",
+      "sha256": "6a7842783960383da7601b472e126d522934f282022fc44a859bc50fb7231a59"
+    },
+    {
+      "path": "fixture-07/Поездки — café/cleanup-qa-14470781-unique-02.txt",
+      "sha256": "9c2a02c13fb52f8a30d858f007fe7006fa7f7765a54e64a6880940a63cb3c898"
+    }
+  ]
+}

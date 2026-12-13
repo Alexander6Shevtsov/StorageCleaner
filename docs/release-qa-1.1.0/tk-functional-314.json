@@ -1,0 +1,32 @@
+{
+  "python": "3.14",
+  "tk": 9.0,
+  "checks": [
+    "version and native Aqua",
+    "initial disabled states",
+    "scan without folder explains requirement",
+    "cancel add and duplicate add preserve unique order",
+    "remove is enabled with selection",
+    "selected folder removed",
+    "busy buttons disabled",
+    "real SHA-256, ZIP and progress",
+    "preview and export available",
+    "empty selection preserves result",
+    "JSON and Markdown match manifest",
+    "existing report, write failure, wrong extension and cancelled save",
+    "started a real background scan",
+    "cancel remains disabled during selection changes",
+    "cancel reaches interface and prevents partial export",
+    "restart after cancellation",
+    "scan and export preserved sources",
+    "all buttons fit minimum window",
+    "window and polling shut down"
+  ],
+  "fixture_sha256": {
+    "документ.txt": "f7914e150878fb0ae5656d2a91da904378f021e7b6ab6cd2decb33e7dc70f21a",
+    "deflated.zip": "7f7e6ba5f8a1bdd159627a896e06ae3e7b4faa81b434caa9d091d51cda2b655b",
+    "копия.txt": "f7914e150878fb0ae5656d2a91da904378f021e7b6ab6cd2decb33e7dc70f21a",
+    "stored.zip": "23700465e90069e872a66e8069083d738d453f25a2f80bc20b3d1391465c4c13"
+  },
+  "native_dialog_scope": "Tk controller invoked native-dialog APIs with controlled return values"
+}

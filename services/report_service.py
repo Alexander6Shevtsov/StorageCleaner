@@ -1,8 +1,12 @@
 import html
 import json
+import os
+import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from threading import Event
 
+from core import macos_files
 from core.errors import check_cancel
 from models.scan_result import FileRecord, ScanResult, ZipManifest
 
@@ -202,6 +206,14 @@ def export_report(report: ScanResult, destination: Path) -> None:
         if extension == ".json"
         else (markdown_report(report),)
     )
-    with destination.open("x", encoding="utf-8", newline="\n") as stream:
-        for fragment in content:
-            stream.write(fragment)
+    with TemporaryDirectory(prefix=".storagecleaner-report-", dir=destination.parent) as directory:
+        staged = Path(directory) / destination.name
+        with staged.open("x", encoding="utf-8", newline="\n") as stream:
+            for fragment in content:
+                stream.write(fragment)
+        if sys.platform == "darwin":
+            macos_files.rename_exclusive(
+                macos_files.AT_FDCWD, os.fspath(staged), macos_files.AT_FDCWD, os.fspath(destination),
+            )
+        else:
+            destination.hardlink_to(staged)

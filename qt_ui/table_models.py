@@ -39,6 +39,9 @@ class ResultTreeModel(QAbstractItemModel):
         self.groups = groups
         self.endResetModel()
 
+    def detail_note(self, row: TableRow) -> str:
+        return row.note
+
     def columnCount(self, parent: ModelIndex = QModelIndex()) -> int:
         return len(self.headers)
 

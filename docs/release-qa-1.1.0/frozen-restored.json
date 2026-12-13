@@ -1,0 +1,71 @@
+{
+  "phase": "restored",
+  "files": [
+    {
+      "source": "fixture-02/final-input/scqa-frozen-3dac390d-deflate.zip",
+      "trash": null,
+      "journal_status": null,
+      "fingerprint": {
+        "sha256": "caeb157512b860c7210cf24c2531e514419dfec9c2db89edaafe2a1f260a91c6",
+        "inode": "inode-62",
+        "device": "device-01",
+        "size": 186
+      }
+    },
+    {
+      "source": "fixture-02/final-input/scqa-frozen-3dac390d-duplicate-0.bin",
+      "trash": null,
+      "journal_status": null,
+      "fingerprint": {
+        "sha256": "e1be90b5f1da08554bf37748c2c20946f325387b6002230bca261ef411a4fc02",
+        "inode": "inode-63",
+        "device": "device-01",
+        "size": 28672
+      }
+    },
+    {
+      "source": "fixture-02/final-input/scqa-frozen-3dac390d-duplicate-1.bin",
+      "trash": "user-trash/scqa-frozen-3dac390d-duplicate-1.bin",
+      "journal_status": "Восстановлен",
+      "fingerprint": {
+        "sha256": "e1be90b5f1da08554bf37748c2c20946f325387b6002230bca261ef411a4fc02",
+        "inode": "inode-64",
+        "device": "device-01",
+        "size": 28672
+      }
+    },
+    {
+      "source": "fixture-02/final-input/scqa-frozen-3dac390d-duplicate-2.bin",
+      "trash": "user-trash/scqa-frozen-3dac390d-duplicate-2.bin",
+      "journal_status": "Восстановлен",
+      "fingerprint": {
+        "sha256": "e1be90b5f1da08554bf37748c2c20946f325387b6002230bca261ef411a4fc02",
+        "inode": "inode-65",
+        "device": "device-01",
+        "size": 28672
+      }
+    },
+    {
+      "source": "fixture-02/final-input/scqa-frozen-3dac390d-stored.zip",
+      "trash": null,
+      "journal_status": null,
+      "fingerprint": {
+        "sha256": "e69768dde26449ea2b0efd3674e2143dc843f3864dbdce15833cb45ca0c92cea",
+        "inode": "inode-66",
+        "device": "device-01",
+        "size": 2576
+      }
+    },
+    {
+      "source": "fixture-02/final-input/scqa-frozen-3dac390d-уникальный-🧪.txt",
+      "trash": null,
+      "journal_status": null,
+      "fingerprint": {
+        "sha256": "25194793ef69dd87edb0cf84693b64236d3f7f00248c5bbac23e75476bcd9d5f",
+        "inode": "inode-67",
+        "device": "device-01",
+        "size": 56
+      }
+    }
+  ]
+}

@@ -232,3 +232,17 @@ __marimo__/
 .DS_Store
 /StorageCleaner-Review-*/
 /tests/storagecleaner-tests-*/
+
+# Local application and QA artifacts
+*.app/
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+.storagecleaner-recovery-*/
+/docs/release-qa-1.1.0/finder-cycle-external-content-ready.png
+/docs/release-qa-1.1.0/source-cocoa-checkbox-light.png
+/docs/release-qa-1.1.0/source-cocoa-mass-confirmation.png
+/docs/release-qa-1.1.0/source-cocoa-mass-journal.png

@@ -1,0 +1,8 @@
+{
+  "tested_volume_filesystem": "apfs",
+  "both_volumes_are_internal": true,
+  "distinct_logical_volumes": true,
+  "same_apfs_container": true,
+  "same_physical_store": true,
+  "physical_external_device_tested": false
+}

@@ -30,6 +30,43 @@ class FileFingerprint:
         return self.device, self.inode
 
 
+@dataclass(frozen=True, slots=True)
+class DirectoryIdentity:
+    device: int
+    inode: int
+    birth_ns: int
+    generation: int
+
+    @classmethod
+    def from_stat(cls, status: stat_result) -> Self:
+        birth_ns = getattr(status, "st_birthtime_ns", None)
+        if birth_ns is None:
+            birth_ns = round(getattr(status, "st_birthtime", 0) * 1_000_000_000)
+        return cls(
+            status.st_dev, status.st_ino, birth_ns, getattr(status, "st_gen", 0),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class CleanupMetadata:
+    mode: int
+    owner: int
+    group: int
+    flags: int
+    attributes: tuple[tuple[bytes, str], ...]
+
+
+@dataclass(frozen=True, slots=True)
+class CleanupEvidence:
+    root: Path
+    parents: tuple[DirectoryIdentity, ...]
+    volume: tuple[int, int]
+    birth_ns: int
+    generation: int
+    metadata: CleanupMetadata
+    directory_volumes: tuple[str, ...] = ()
+
+
 @dataclass(frozen=True, order=True, slots=True)
 class ArchiveEntry:
     filename: str
@@ -64,6 +101,8 @@ class FileRecord:
     sha256: str
     fingerprint: FileFingerprint
     archive: ZipManifest | None = None
+    cleanup: CleanupEvidence | None = None
+    cleanup_blocker: str = ""
 
     @property
     def size(self) -> int:
@@ -108,6 +147,7 @@ class ScanResult:
     zip_content_matches: tuple[ZipContentGroup, ...]
     issues: tuple[ScanIssue, ...]
     version: str = "2.0"
+    scan_roots: tuple[Path, ...] = ()
 
     @property
     def file_count(self) -> int:

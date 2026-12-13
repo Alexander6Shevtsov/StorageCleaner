@@ -1,0 +1,82 @@
+{
+  "inventory": 17,
+  "volume_devices": [
+    "device-01",
+    "device-02"
+  ],
+  "logical_bytes": 5055,
+  "potential_bytes": 1105,
+  "progress_callbacks": 18,
+  "zip_content_groups": 1,
+  "sha256_groups": 3,
+  "issues": [
+    {
+      "file": "Folder 2: scan/symbolic",
+      "error": "Пропущена ссылка или специальный файл"
+    },
+    {
+      "file": "Folder 2: scan/named-pipe",
+      "error": "Пропущена ссылка или специальный файл"
+    },
+    {
+      "file": "Folder 2: scan/locked",
+      "error": "[Errno 13] Permission denied: 'locked'"
+    },
+    {
+      "file": "Folder 2: scan/corrupt.zip",
+      "error": "ZIP: Не найден каталог ZIP"
+    },
+    {
+      "file": "Folder 2: scan/protected.txt",
+      "error": "[Errno 13] Permission denied: 'protected.txt'"
+    },
+    {
+      "file": "Folder 2: scan/ratio.zip",
+      "error": "ZIP: Превышен лимит степени сжатия ZIP"
+    }
+  ],
+  "report_bytes": {
+    "json": 11212,
+    "md": 6655
+  },
+  "apfs_clone": {
+    "attempt": "cp -c",
+    "independent_inode": true,
+    "logical_bytes": 11264
+  },
+  "scaling": [
+    {
+      "files": 97,
+      "groups": 32,
+      "logical_bytes": 67502080,
+      "scan_s": 0.1566576671320945,
+      "prepare_s": 0.001479709055274725,
+      "hash_s": 0.0565037049818784,
+      "group_s": 0.00014562509022653103,
+      "cancel_after_callback_ms": 0.02150004729628563,
+      "peak_rss_bytes": 50331648
+    },
+    {
+      "files": 769,
+      "groups": 256,
+      "logical_bytes": 70254592,
+      "scan_s": 1.1636008750647306,
+      "prepare_s": 0.0107379169203341,
+      "hash_s": 0.2294346047565341,
+      "group_s": 0.0008110830094665289,
+      "cancel_after_callback_ms": 0.027167145162820816,
+      "peak_rss_bytes": 53821440
+    },
+    {
+      "files": 6001,
+      "groups": 2000,
+      "logical_bytes": 91684864,
+      "scan_s": 7.847204458899796,
+      "prepare_s": 0.09608016698621213,
+      "hash_s": 1.3468597871251404,
+      "group_s": 0.0070834169164299965,
+      "cancel_after_callback_ms": 0.03191595897078514,
+      "peak_rss_bytes": 82821120
+    }
+  ]
+}

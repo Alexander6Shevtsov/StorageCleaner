@@ -1,0 +1,37 @@
+{
+  "status": "completed",
+  "environment": {
+    "python": "3.14.10 (v3.14.10:b703b2c5e70, Oct 25 2026, 14:17:53) [Clang 21.0.0 (clang-2100.1.1.101)]",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "rss_source": "resource.getrusage(RUSAGE_SELF).ru_maxrss",
+    "rss_scope": "process high-water mark, includes interpreter",
+    "throughput_scope": "logical file bytes, not physical disk I/O",
+    "cache_policy": "OS caches were not flushed or controlled"
+  },
+  "profile": "large",
+  "expected_results_verified": true,
+  "file_count": 2069,
+  "logical_bytes": 608414924,
+  "scan_seconds": 1.433174999896437,
+  "logical_mib_per_second": 404.85613186037205,
+  "baseline_process_peak_rss_bytes": 31719424,
+  "after_scan_process_peak_rss_bytes": 49217536,
+  "markdown_render_seconds": 0.011611124966293573,
+  "markdown_characters": 289075,
+  "json_render_no_io_seconds": 0.005964542040601373,
+  "json_characters": 381758,
+  "export_including_render_seconds": {
+    "json": 0.007154875202104449,
+    "md": 0.012135916855186224
+  },
+  "after_exports_process_peak_rss_bytes": 49840128,
+  "cancellation": {
+    "status": "cancelled",
+    "trigger": "timer after progress announced the large file",
+    "requested_delay_seconds": 0.01,
+    "signal_to_scan_exit_seconds": 0.0010514168534427881,
+    "trial_seconds": 0.06258641695603728,
+    "partial_report_exported": false
+  }
+}

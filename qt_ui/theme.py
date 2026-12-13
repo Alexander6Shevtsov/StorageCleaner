@@ -148,6 +148,9 @@ class ThemeManager(QObject):
         QCheckBox#motionToggle::indicator:unchecked {{
             width: 14px; height: 14px; border: 2px solid {colors.muted};
             border-radius: 4px; background: {colors.background}; }}
+        QTreeView#cleanupTree::indicator:unchecked {{
+            width: 13px; height: 13px; border: 1px solid {colors.muted};
+            border-radius: 3px; background: {colors.surface}; }}
         QPushButton[themeCard="true"]:checked {{ background: {colors.selected};
             border-color: {colors.accent}; }}
         QListView#dropFolders {{ border: 1px dashed {colors.accent}; }}

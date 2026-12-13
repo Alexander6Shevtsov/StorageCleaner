@@ -1,16 +1,17 @@
 import hashlib
 import os
 import stat
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from threading import Event
 from typing import BinaryIO, Protocol
 
 from core.errors import FileChangedError, check_cancel
-from models.scan_result import FileFingerprint
+from models.scan_result import DirectoryIdentity, FileFingerprint
 
 CHUNK_SIZE = 1024 * 1024
+SF_DATALESS = 0x40000000
 
 
 class ReadableStream(Protocol):
@@ -20,24 +21,58 @@ class ReadableStream(Protocol):
 
 @contextmanager
 def open_directory(directory: Path) -> Iterator[int]:
+    with open_directory_chain(directory) as (descriptor, _):
+        yield descriptor
+
+
+@contextmanager
+def open_directory_chain(
+    directory: Path,
+    expected: tuple[DirectoryIdentity, ...] | None = None,
+    inspect: Callable[[Path, int, os.stat_result], None] | None = None,
+) -> Iterator[tuple[int, tuple[DirectoryIdentity, ...]]]:
     if os.open not in os.supports_dir_fd or not hasattr(os, "O_NOFOLLOW"):
         raise OSError("Безопасный обход требует POSIX и поддержки O_NOFOLLOW")
     absolute = Path(os.path.abspath(directory))
     flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
-    descriptor = os.open(absolute.anchor, flags)
+    if expected is not None and len(expected) != len(absolute.parts):
+        raise FileChangedError("Путь к папке изменился")
+    current = Path(absolute.anchor)
+    descriptor = os.open(current, flags)
+    chain: list[DirectoryIdentity] = []
     try:
-        for component in absolute.parts[1:]:
-            next_descriptor = os.open(component, flags, dir_fd=descriptor)
-            os.close(descriptor)
-            descriptor = next_descriptor
-        yield descriptor
+        for index, component in enumerate(absolute.parts):
+            if index:
+                status = os.stat(component, dir_fd=descriptor, follow_symlinks=False)
+                reject_dataless(status)
+                if expected is not None and DirectoryIdentity.from_stat(status) != expected[index]:
+                    raise FileChangedError("Родительская папка изменилась")
+                next_descriptor = os.open(component, flags, dir_fd=descriptor)
+                os.close(descriptor)
+                descriptor = next_descriptor
+                current /= component
+            status = os.fstat(descriptor)
+            reject_dataless(status)
+            identity = DirectoryIdentity.from_stat(status)
+            if expected is not None and identity != expected[index]:
+                raise FileChangedError("Родительская папка изменилась")
+            chain.append(identity)
+            if inspect is not None:
+                inspect(current, descriptor, status)
+        yield descriptor, tuple(chain)
     finally:
         os.close(descriptor)
+
+
+def reject_dataless(status: os.stat_result) -> None:
+    if getattr(status, "st_flags", 0) & SF_DATALESS:
+        raise FileChangedError("Пропущен облачный placeholder")
 
 
 def read_fingerprint(path: Path) -> FileFingerprint:
     with open_directory(path.parent) as directory:
         status = os.stat(path.name, dir_fd=directory, follow_symlinks=False)
+        reject_dataless(status)
     if not stat.S_ISREG(status.st_mode):
         raise FileChangedError("Пропущена ссылка или специальный файл")
     return FileFingerprint.from_stat(status)
@@ -55,6 +90,7 @@ def open_verified_file(
 ) -> Iterator[tuple[BinaryIO, FileFingerprint]]:
     with open_directory(path.parent) as directory:
         status = os.stat(path.name, dir_fd=directory, follow_symlinks=False)
+        reject_dataless(status)
         if not stat.S_ISREG(status.st_mode):
             raise FileChangedError("Пропущена ссылка или специальный файл")
         before = FileFingerprint.from_stat(status)
@@ -65,6 +101,7 @@ def open_verified_file(
         try:
             with os.fdopen(descriptor, "rb", closefd=False) as stream:
                 opened = os.fstat(stream.fileno())
+                reject_dataless(opened)
                 if (
                     not stat.S_ISREG(opened.st_mode)
                     or FileFingerprint.from_stat(opened) != before

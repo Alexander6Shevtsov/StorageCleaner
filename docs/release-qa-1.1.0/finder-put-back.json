@@ -1,0 +1,40 @@
+{
+  "internal": {
+    "target": "fixture-05/finder-internal/SCQA-PutBack-internal-8c56cb18-target.txt",
+    "keeper": "fixture-05/finder-internal/SCQA-PutBack-internal-8c56cb18-keep.txt",
+    "stage": "fixture-05/finder-internal/recovery-operation-01/SCQA-PutBack-internal-8c56cb18-target.txt",
+    "receipt": "user-trash/SCQA-PutBack-internal-8c56cb18-target.txt",
+    "id": "operation-01",
+    "state": "fixture-05/finder-state-internal",
+    "inode": "inode-12",
+    "device": "device-01",
+    "size": 66,
+    "sha256": "e027d79680ee4cc64f152c8f52025a125269bb4e51835bbb1fc8342a6982314b",
+    "finder_action": "Восстановить (cmdMoveToTrash:)",
+    "finder_destination": "fixture-05/finder-internal/recovery-operation-01/SCQA-PutBack-internal-8c56cb18-target.txt",
+    "gui_journal_after_finder": "Из папки восстановления",
+    "journal_status_after_restore": "Восстановлен",
+    "phase": "finished",
+    "detail": "Файл восстановлен на исходный путь.",
+    "receipt_and_stage_empty": true
+  },
+  "external": {
+    "target": "fixture-03/finder-external/SCQA-PutBack-external-cf631142-target.txt",
+    "keeper": "fixture-03/finder-external/SCQA-PutBack-external-cf631142-keep.txt",
+    "stage": "fixture-03/finder-external/recovery-operation-02/SCQA-PutBack-external-cf631142-target.txt",
+    "receipt": "volume-trash/SCQA-PutBack-external-cf631142-target.txt",
+    "id": "operation-02",
+    "state": "fixture-05/finder-state-external",
+    "inode": "inode-13",
+    "device": "device-02",
+    "size": 66,
+    "sha256": "6e59b48ce992474bf8342ca5f115d2a69a87b7542a43c005cf092f42f3fcedf4",
+    "finder_action": "Восстановить (cmdMoveToTrash:)",
+    "finder_destination": "fixture-03/finder-external/recovery-operation-02/SCQA-PutBack-external-cf631142-target.txt",
+    "gui_journal_after_finder": "Из папки восстановления",
+    "journal_status_after_restore": "Восстановлен",
+    "phase": "finished",
+    "detail": "Файл восстановлен на исходный путь.",
+    "receipt_and_stage_empty": true
+  }
+}
