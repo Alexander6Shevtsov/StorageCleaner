@@ -6,6 +6,13 @@ name: macOS ARM64 build
     paths:
       - '.github/workflows/macos-build.yml'
       - 'packaging/macos/**'
+      - '**/*.py'
+      - 'requirements-qt.txt'
+      - 'assets/**'
+      - 'LICENSE'
+      - 'docs/THIRD_PARTY_NOTICES.md'
+      - 'docs/LGPL_SOURCES.md'
+      - 'docs/LGPL_RELINKING.md'
 
 permissions:
   contents: read
