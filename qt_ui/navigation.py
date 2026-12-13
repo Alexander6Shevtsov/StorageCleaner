@@ -57,7 +57,7 @@ class Sidebar(QFrame):
         layout.addWidget(self.items, 1)
         self.safety_icon = text_label("")
         layout.addWidget(self.safety_icon)
-        layout.addWidget(text_label("Только чтение", "section"))
+        layout.addWidget(text_label("Локальная обработка", "section"))
         layout.addWidget(text_label(
             "Ваши файлы остаются\nна этом устройстве.", "muted", True,
         ))

@@ -1,0 +1,54 @@
+{
+  "moved": [
+    {
+      "source": "fixture-03/storagecleaner-cocoa-external-sab4nabn/input/cleanup-qa-ba843a30-JPG-02.jpg",
+      "trash": "volume-trash/cleanup-qa-ba843a30-JPG-02.jpg",
+      "device": "device-02",
+      "inode": "inode-03",
+      "size": 645,
+      "sha256": "649d89b657d3e41e1a6719f388835f8a4eed3130c9273fd1a8b12701e6a1c918"
+    }
+  ],
+  "unchanged": [
+    {
+      "path": "fixture-03/storagecleaner-cocoa-external-sab4nabn/input/cleanup-qa-ba843a30-JPG-01.jpg",
+      "sha256": "649d89b657d3e41e1a6719f388835f8a4eed3130c9273fd1a8b12701e6a1c918"
+    },
+    {
+      "path": "fixture-03/storagecleaner-cocoa-external-sab4nabn/input/cleanup-qa-ba843a30-JPG-03.jpg",
+      "sha256": "649d89b657d3e41e1a6719f388835f8a4eed3130c9273fd1a8b12701e6a1c918"
+    },
+    {
+      "path": "fixture-03/storagecleaner-cocoa-external-sab4nabn/input/cleanup-qa-ba843a30-JPG-04.jpg",
+      "sha256": "649d89b657d3e41e1a6719f388835f8a4eed3130c9273fd1a8b12701e6a1c918"
+    },
+    {
+      "path": "fixture-03/storagecleaner-cocoa-external-sab4nabn/input/cleanup-qa-ba843a30-JPG-05.jpg",
+      "sha256": "649d89b657d3e41e1a6719f388835f8a4eed3130c9273fd1a8b12701e6a1c918"
+    },
+    {
+      "path": "fixture-03/storagecleaner-cocoa-external-sab4nabn/input/cleanup-qa-ba843a30-ZIP-01.zip",
+      "sha256": "694261e4ecee54af37ca0faf1f146e3e5c45b5274bfc951aa179e34d189e36d6"
+    },
+    {
+      "path": "fixture-03/storagecleaner-cocoa-external-sab4nabn/input/cleanup-qa-ba843a30-ZIP-02.zip",
+      "sha256": "694261e4ecee54af37ca0faf1f146e3e5c45b5274bfc951aa179e34d189e36d6"
+    },
+    {
+      "path": "fixture-03/storagecleaner-cocoa-external-sab4nabn/input/cleanup-qa-ba843a30-ZIP-03.zip",
+      "sha256": "694261e4ecee54af37ca0faf1f146e3e5c45b5274bfc951aa179e34d189e36d6"
+    },
+    {
+      "path": "fixture-03/storagecleaner-cocoa-external-sab4nabn/input/cleanup-qa-ba843a30-unique-00.txt",
+      "sha256": "e10032ce8e6d42b9b2a7b448dd8fcf07d52814c4f4eec7949bc997c115926e54"
+    },
+    {
+      "path": "fixture-03/storagecleaner-cocoa-external-sab4nabn/input/cleanup-qa-ba843a30-unique-01.txt",
+      "sha256": "2eac68b1aa4d717cfa076e41ab9703d4d4dfd110d9a2f6a7cb665425f4e71f0a"
+    },
+    {
+      "path": "fixture-03/storagecleaner-cocoa-external-sab4nabn/input/cleanup-qa-ba843a30-unique-02.txt",
+      "sha256": "82e112b0e06eb4f5f50dfe9810c24b43c8dd507e48f3f8bdd61845369d73a16a"
+    }
+  ]
+}

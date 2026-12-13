@@ -1,0 +1,308 @@
+[
+  {
+    "volume": "internal",
+    "first_cycle": [
+      {
+        "path": "fixture-02/fresh-cycles-internal-313/group-jpg/storagecleaner-cycles-b61084d16581-jpg-0.jpg",
+        "inode": "inode-14",
+        "sha256": "06280c86643d67868e3c397972bc55ebef566043e4adeebffd8277430764b3f1",
+        "attributes_before": {
+          "com.apple.provenance": "attribute-value-01"
+        },
+        "attributes_after": {
+          "com.apple.provenance": "attribute-value-01"
+        }
+      },
+      {
+        "path": "fixture-02/fresh-cycles-internal-313/group-jpg/storagecleaner-cycles-b61084d16581-jpg-1.jpg",
+        "inode": "inode-15",
+        "sha256": "06280c86643d67868e3c397972bc55ebef566043e4adeebffd8277430764b3f1",
+        "attributes_before": {
+          "com.apple.provenance": "attribute-value-01"
+        },
+        "attributes_after": {
+          "com.apple.macl": "attribute-value-02",
+          "com.apple.provenance": "attribute-value-01"
+        }
+      },
+      {
+        "path": "fixture-02/fresh-cycles-internal-313/group-jpg/storagecleaner-cycles-b61084d16581-jpg-2.jpg",
+        "inode": "inode-16",
+        "sha256": "06280c86643d67868e3c397972bc55ebef566043e4adeebffd8277430764b3f1",
+        "attributes_before": {
+          "com.apple.provenance": "attribute-value-01"
+        },
+        "attributes_after": {
+          "com.apple.macl": "attribute-value-02",
+          "com.apple.provenance": "attribute-value-01"
+        }
+      },
+      {
+        "path": "fixture-02/fresh-cycles-internal-313/group-jpg/storagecleaner-cycles-b61084d16581-jpg-3.jpg",
+        "inode": "inode-17",
+        "sha256": "06280c86643d67868e3c397972bc55ebef566043e4adeebffd8277430764b3f1",
+        "attributes_before": {
+          "com.apple.lastuseddate#PS": "attribute-value-03",
+          "com.apple.provenance": "attribute-value-01"
+        },
+        "attributes_after": {
+          "com.apple.lastuseddate#PS": "attribute-value-03",
+          "com.apple.provenance": "attribute-value-01"
+        }
+      },
+      {
+        "path": "fixture-02/fresh-cycles-internal-313/group-jpg/storagecleaner-cycles-b61084d16581-jpg-4.jpg",
+        "inode": "inode-18",
+        "sha256": "06280c86643d67868e3c397972bc55ebef566043e4adeebffd8277430764b3f1",
+        "attributes_before": {
+          "com.apple.provenance": "attribute-value-01",
+          "org.storagecleaner.qa.variant": "attribute-value-04"
+        },
+        "attributes_after": {
+          "com.apple.provenance": "attribute-value-01",
+          "org.storagecleaner.qa.variant": "attribute-value-04"
+        }
+      },
+      {
+        "path": "fixture-02/fresh-cycles-internal-313/group-jpg/storagecleaner-cycles-b61084d16581-jpg-5.jpg",
+        "inode": "inode-19",
+        "sha256": "06280c86643d67868e3c397972bc55ebef566043e4adeebffd8277430764b3f1",
+        "attributes_before": {
+          "com.apple.provenance": "attribute-value-01",
+          "org.storagecleaner.qa.variant": "attribute-value-05"
+        },
+        "attributes_after": {
+          "com.apple.provenance": "attribute-value-01",
+          "org.storagecleaner.qa.variant": "attribute-value-05"
+        }
+      },
+      {
+        "path": "fixture-02/fresh-cycles-internal-313/group-zip/storagecleaner-cycles-b61084d16581-zip-0.zip",
+        "inode": "inode-20",
+        "sha256": "bc2b0a0ce4a728830322228ab271e446832fef622998a65b971304e54a863283",
+        "attributes_before": {
+          "com.apple.provenance": "attribute-value-01"
+        },
+        "attributes_after": {
+          "com.apple.provenance": "attribute-value-01"
+        }
+      },
+      {
+        "path": "fixture-02/fresh-cycles-internal-313/group-zip/storagecleaner-cycles-b61084d16581-zip-1.zip",
+        "inode": "inode-21",
+        "sha256": "bc2b0a0ce4a728830322228ab271e446832fef622998a65b971304e54a863283",
+        "attributes_before": {
+          "com.apple.provenance": "attribute-value-01"
+        },
+        "attributes_after": {
+          "com.apple.macl": "attribute-value-02",
+          "com.apple.provenance": "attribute-value-01"
+        }
+      },
+      {
+        "path": "fixture-02/fresh-cycles-internal-313/group-zip/storagecleaner-cycles-b61084d16581-zip-2.zip",
+        "inode": "inode-22",
+        "sha256": "bc2b0a0ce4a728830322228ab271e446832fef622998a65b971304e54a863283",
+        "attributes_before": {
+          "com.apple.provenance": "attribute-value-01"
+        },
+        "attributes_after": {
+          "com.apple.macl": "attribute-value-02",
+          "com.apple.provenance": "attribute-value-01"
+        }
+      },
+      {
+        "path": "fixture-02/fresh-cycles-internal-313/group-zip/storagecleaner-cycles-b61084d16581-zip-3.zip",
+        "inode": "inode-23",
+        "sha256": "bc2b0a0ce4a728830322228ab271e446832fef622998a65b971304e54a863283",
+        "attributes_before": {
+          "com.apple.lastuseddate#PS": "attribute-value-03",
+          "com.apple.provenance": "attribute-value-01"
+        },
+        "attributes_after": {
+          "com.apple.lastuseddate#PS": "attribute-value-03",
+          "com.apple.provenance": "attribute-value-01"
+        }
+      },
+      {
+        "path": "fixture-02/fresh-cycles-internal-313/group-zip/storagecleaner-cycles-b61084d16581-zip-4.zip",
+        "inode": "inode-24",
+        "sha256": "bc2b0a0ce4a728830322228ab271e446832fef622998a65b971304e54a863283",
+        "attributes_before": {
+          "com.apple.provenance": "attribute-value-01",
+          "org.storagecleaner.qa.variant": "attribute-value-04"
+        },
+        "attributes_after": {
+          "com.apple.provenance": "attribute-value-01",
+          "org.storagecleaner.qa.variant": "attribute-value-04"
+        }
+      },
+      {
+        "path": "fixture-02/fresh-cycles-internal-313/group-zip/storagecleaner-cycles-b61084d16581-zip-5.zip",
+        "inode": "inode-25",
+        "sha256": "bc2b0a0ce4a728830322228ab271e446832fef622998a65b971304e54a863283",
+        "attributes_before": {
+          "com.apple.provenance": "attribute-value-01",
+          "org.storagecleaner.qa.variant": "attribute-value-05"
+        },
+        "attributes_after": {
+          "com.apple.provenance": "attribute-value-01",
+          "org.storagecleaner.qa.variant": "attribute-value-05"
+        }
+      }
+    ]
+  },
+  {
+    "volume": "external",
+    "first_cycle": [
+      {
+        "path": "fixture-04/fresh-cycles-external-313/group-jpg/storagecleaner-cycles-ef633718efcd-jpg-0.jpg",
+        "inode": "inode-26",
+        "sha256": "06280c86643d67868e3c397972bc55ebef566043e4adeebffd8277430764b3f1",
+        "attributes_before": {
+          "com.apple.provenance": "attribute-value-01"
+        },
+        "attributes_after": {
+          "com.apple.provenance": "attribute-value-01"
+        }
+      },
+      {
+        "path": "fixture-04/fresh-cycles-external-313/group-jpg/storagecleaner-cycles-ef633718efcd-jpg-1.jpg",
+        "inode": "inode-27",
+        "sha256": "06280c86643d67868e3c397972bc55ebef566043e4adeebffd8277430764b3f1",
+        "attributes_before": {
+          "com.apple.provenance": "attribute-value-01"
+        },
+        "attributes_after": {
+          "com.apple.macl": "attribute-value-02",
+          "com.apple.provenance": "attribute-value-01"
+        }
+      },
+      {
+        "path": "fixture-04/fresh-cycles-external-313/group-jpg/storagecleaner-cycles-ef633718efcd-jpg-2.jpg",
+        "inode": "inode-28",
+        "sha256": "06280c86643d67868e3c397972bc55ebef566043e4adeebffd8277430764b3f1",
+        "attributes_before": {
+          "com.apple.provenance": "attribute-value-01"
+        },
+        "attributes_after": {
+          "com.apple.macl": "attribute-value-02",
+          "com.apple.provenance": "attribute-value-01"
+        }
+      },
+      {
+        "path": "fixture-04/fresh-cycles-external-313/group-jpg/storagecleaner-cycles-ef633718efcd-jpg-3.jpg",
+        "inode": "inode-29",
+        "sha256": "06280c86643d67868e3c397972bc55ebef566043e4adeebffd8277430764b3f1",
+        "attributes_before": {
+          "com.apple.lastuseddate#PS": "attribute-value-03",
+          "com.apple.provenance": "attribute-value-01"
+        },
+        "attributes_after": {
+          "com.apple.lastuseddate#PS": "attribute-value-03",
+          "com.apple.provenance": "attribute-value-01"
+        }
+      },
+      {
+        "path": "fixture-04/fresh-cycles-external-313/group-jpg/storagecleaner-cycles-ef633718efcd-jpg-4.jpg",
+        "inode": "inode-30",
+        "sha256": "06280c86643d67868e3c397972bc55ebef566043e4adeebffd8277430764b3f1",
+        "attributes_before": {
+          "com.apple.provenance": "attribute-value-01",
+          "org.storagecleaner.qa.variant": "attribute-value-04"
+        },
+        "attributes_after": {
+          "com.apple.provenance": "attribute-value-01",
+          "org.storagecleaner.qa.variant": "attribute-value-04"
+        }
+      },
+      {
+        "path": "fixture-04/fresh-cycles-external-313/group-jpg/storagecleaner-cycles-ef633718efcd-jpg-5.jpg",
+        "inode": "inode-31",
+        "sha256": "06280c86643d67868e3c397972bc55ebef566043e4adeebffd8277430764b3f1",
+        "attributes_before": {
+          "com.apple.provenance": "attribute-value-01",
+          "org.storagecleaner.qa.variant": "attribute-value-05"
+        },
+        "attributes_after": {
+          "com.apple.provenance": "attribute-value-01",
+          "org.storagecleaner.qa.variant": "attribute-value-05"
+        }
+      },
+      {
+        "path": "fixture-04/fresh-cycles-external-313/group-zip/storagecleaner-cycles-ef633718efcd-zip-0.zip",
+        "inode": "inode-32",
+        "sha256": "870f805799bea629d38cb66d97c61650aa3b189197f13ade82f160663e407bfa",
+        "attributes_before": {
+          "com.apple.provenance": "attribute-value-01"
+        },
+        "attributes_after": {
+          "com.apple.provenance": "attribute-value-01"
+        }
+      },
+      {
+        "path": "fixture-04/fresh-cycles-external-313/group-zip/storagecleaner-cycles-ef633718efcd-zip-1.zip",
+        "inode": "inode-33",
+        "sha256": "870f805799bea629d38cb66d97c61650aa3b189197f13ade82f160663e407bfa",
+        "attributes_before": {
+          "com.apple.provenance": "attribute-value-01"
+        },
+        "attributes_after": {
+          "com.apple.macl": "attribute-value-02",
+          "com.apple.provenance": "attribute-value-01"
+        }
+      },
+      {
+        "path": "fixture-04/fresh-cycles-external-313/group-zip/storagecleaner-cycles-ef633718efcd-zip-2.zip",
+        "inode": "inode-34",
+        "sha256": "870f805799bea629d38cb66d97c61650aa3b189197f13ade82f160663e407bfa",
+        "attributes_before": {
+          "com.apple.provenance": "attribute-value-01"
+        },
+        "attributes_after": {
+          "com.apple.macl": "attribute-value-02",
+          "com.apple.provenance": "attribute-value-01"
+        }
+      },
+      {
+        "path": "fixture-04/fresh-cycles-external-313/group-zip/storagecleaner-cycles-ef633718efcd-zip-3.zip",
+        "inode": "inode-35",
+        "sha256": "870f805799bea629d38cb66d97c61650aa3b189197f13ade82f160663e407bfa",
+        "attributes_before": {
+          "com.apple.lastuseddate#PS": "attribute-value-03",
+          "com.apple.provenance": "attribute-value-01"
+        },
+        "attributes_after": {
+          "com.apple.lastuseddate#PS": "attribute-value-03",
+          "com.apple.provenance": "attribute-value-01"
+        }
+      },
+      {
+        "path": "fixture-04/fresh-cycles-external-313/group-zip/storagecleaner-cycles-ef633718efcd-zip-4.zip",
+        "inode": "inode-36",
+        "sha256": "870f805799bea629d38cb66d97c61650aa3b189197f13ade82f160663e407bfa",
+        "attributes_before": {
+          "com.apple.provenance": "attribute-value-01",
+          "org.storagecleaner.qa.variant": "attribute-value-04"
+        },
+        "attributes_after": {
+          "com.apple.provenance": "attribute-value-01",
+          "org.storagecleaner.qa.variant": "attribute-value-04"
+        }
+      },
+      {
+        "path": "fixture-04/fresh-cycles-external-313/group-zip/storagecleaner-cycles-ef633718efcd-zip-5.zip",
+        "inode": "inode-37",
+        "sha256": "870f805799bea629d38cb66d97c61650aa3b189197f13ade82f160663e407bfa",
+        "attributes_before": {
+          "com.apple.provenance": "attribute-value-01",
+          "org.storagecleaner.qa.variant": "attribute-value-05"
+        },
+        "attributes_after": {
+          "com.apple.provenance": "attribute-value-01",
+          "org.storagecleaner.qa.variant": "attribute-value-05"
+        }
+      }
+    ]
+  }
+]

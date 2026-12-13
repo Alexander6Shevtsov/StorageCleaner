@@ -1,0 +1,48 @@
+{
+  "scanned": 5,
+  "kept_after_cleanup": 3,
+  "restored": {
+    "fixture-03/Поездки — café/SCQA-Éлектронный-чай-931cf9-1.txt": {
+      "trash_receipt": "volume-trash/SCQA-Éлектронный-чай-931cf9-1.txt",
+      "phase": "finished",
+      "status": "Восстановлен"
+    },
+    "fixture-03/Поездки — café/SCQA-Éлектронный-чай-931cf9-2.txt": {
+      "trash_receipt": "volume-trash/SCQA-Éлектронный-чай-931cf9-2.txt",
+      "phase": "finished",
+      "status": "Восстановлен"
+    }
+  },
+  "confirmed_original_fingerprints": {
+    "fixture-03/Поездки — café/Материалы.zip": {
+      "inode": "inode-04",
+      "device": "device-02",
+      "size": 710,
+      "sha256": "64177dda653f7bc1afa5152ddb2717b1a538650ad8bdd74ecb502801dc520ec5"
+    },
+    "fixture-03/Поездки — café/SCQA-Éлектронный-чай-931cf9-1.txt": {
+      "inode": "inode-05",
+      "device": "device-02",
+      "size": 1173,
+      "sha256": "e62a37af6772f5a696da4db3cbcbff7ccec9ef86303513ec7a16e03dc197a889"
+    },
+    "fixture-03/Поездки — café/SCQA-Éлектронный-чай-931cf9-0.txt": {
+      "inode": "inode-06",
+      "device": "device-02",
+      "size": 1173,
+      "sha256": "e62a37af6772f5a696da4db3cbcbff7ccec9ef86303513ec7a16e03dc197a889"
+    },
+    "fixture-03/Поездки — café/SCQA-Éлектронный-чай-931cf9-2.txt": {
+      "inode": "inode-07",
+      "device": "device-02",
+      "size": 1173,
+      "sha256": "e62a37af6772f5a696da4db3cbcbff7ccec9ef86303513ec7a16e03dc197a889"
+    },
+    "fixture-03/Поездки — café/Материалы — сжатый.zip": {
+      "inode": "inode-08",
+      "device": "device-02",
+      "size": 161,
+      "sha256": "1eb2e3f60856fa825121fa30ccf6115bcd90e6a65bd16f05eb35408345820eb8"
+    }
+  }
+}

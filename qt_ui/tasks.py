@@ -6,6 +6,8 @@ from threading import Event, Lock
 from PySide6.QtCore import QObject, QThread
 
 from core.errors import ScanCancelled
+from models.cleanup import CleanupResult
+from models.recovery import RecoveryItem
 from qt_ui.presentation import PreparedReport
 
 
@@ -15,17 +17,35 @@ class TaskProgress:
     processed: int = 0
     total: int = 0
     filename: str = ""
+    cancellable: bool = True
+
+
+@dataclass(frozen=True, slots=True)
+class CleanupOutcome:
+    result: CleanupResult
+    snapshot: PreparedReport | None
+    refresh_error: str = ""
+    recovery: tuple[RecoveryItem, ...] | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class RecoveryOutcome:
+    items: tuple[RecoveryItem, ...]
+    restored: tuple[Path, ...] = ()
+    errors: tuple[str, ...] = ()
+    snapshot: PreparedReport | None = None
+    refresh_error: str = ""
 
 
 @dataclass(frozen=True, slots=True)
 class TaskOutcome:
-    value: PreparedReport | Path | None = None
+    value: PreparedReport | CleanupOutcome | RecoveryOutcome | Path | None = None
     error: str = ""
     cancelled: bool = False
 
 
 type ProgressSink = Callable[[TaskProgress], None]
-type TaskOperation = Callable[[Event, ProgressSink], PreparedReport | Path]
+type TaskOperation = Callable[[Event, ProgressSink], PreparedReport | CleanupOutcome | RecoveryOutcome | Path]
 
 
 class TaskThread(QThread):

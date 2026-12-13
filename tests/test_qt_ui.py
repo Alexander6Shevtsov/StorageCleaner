@@ -4,6 +4,7 @@ import os
 import sys
 import traceback
 import unittest
+import zipfile
 from collections.abc import Iterable
 from pathlib import Path
 from threading import Event
@@ -35,7 +36,8 @@ try:
     from PySide6.QtGui import QDropEvent, QFontDatabase, QFontMetricsF
     from PySide6.QtTest import QAbstractItemModelTester, QSignalSpy, QTest
     from PySide6.QtWidgets import (
-        QComboBox, QLabel, QLineEdit, QMenu, QPlainTextEdit, QStyleOptionViewItem,
+        QComboBox, QDialog, QDialogButtonBox, QLabel, QLineEdit, QMenu, QPlainTextEdit,
+        QStyleOptionViewItem,
     )
 except ModuleNotFoundError as failure:
     if failure.name == "PySide6":
@@ -43,9 +45,12 @@ except ModuleNotFoundError as failure:
     raise
 
 from app_version import __version__
+from core.cleanup_safety import STAGING_PREFIX
 from core.errors import ScanCancelled
 from core.scanner import ProgressCallback, scan_folders
-from models.scan_result import ScanProgress, ScanResult
+from models.cleanup import CleanupStatus
+from models.recovery import CleanupPhase, RecoveryState
+from models.scan_result import DirectoryIdentity, ScanProgress, ScanResult
 from qt_ui.application import create_application
 from qt_ui.main_window import MainWindow
 from qt_ui.archive_view import ArchiveDialog, ArchiveRows
@@ -53,10 +58,13 @@ from qt_ui.presentation import (
     PREVIEW_LIMIT, PreparedReport, RowGroup, TableRow, local_number, prepare_report,
     savings_share,
 )
+from qt_ui.recovery_view import RecoveryDialog
 from qt_ui.table_models import SORT_ROLE, ResultFilterModel
 from qt_ui.tasks import ProgressSink, TaskProgress, TaskThread
 from qt_ui.theme import DARK, LIGHT, fixed_font
 from qt_ui.widgets import MatchDelegate, fit_chart_font
+from services.cleanup_journal import CleanupJournal
+from services.cleanup_plan import CleanupSelection
 from tests.support import FilesystemTestCase
 from tools.generate_test_data import DatasetManifest, Profile, generate_dataset
 
@@ -563,6 +571,235 @@ class QtInterfaceTests(FilesystemTestCase):
             qInstallMessageHandler(previous)
         self.assertEqual(messages, [])
 
+    def scan_cleanup_files(self) -> tuple[Path, Path, Path]:
+        paths = tuple(self.write_file(f"source/{name}", b"identical") for name in ("a", "b", "c"))
+        for index, path in enumerate(paths, 100):
+            os.utime(path, (index, index))
+        self.model.add_roots((self.root / "source",))
+        self.model.start_scan()
+        self.wait_idle()
+        self.window.navigate(2)
+        return paths
+
+    @unittest.skipUnless(sys.platform == "darwin", "Очистка работает в macOS")
+    def test_changing_scan_folders_disarms_cleanup_but_keeps_previous_report(self) -> None:
+        paths = self.scan_cleanup_files()
+        page = self.window.duplicates
+        page.all_button.click()
+        self.assertTrue(page.move_button.isEnabled())
+        plan = page.model.selection.plan()
+        previous = self.model.snapshot
+        self.model.remove_roots((0,))
+        self.assertIs(self.model.snapshot, previous)
+        self.assertFalse(page.move_button.isEnabled())
+        self.assertFalse(page.all_button.isEnabled())
+        self.assertIn("Запустите новое сканирование", page.summary.text())
+        with patch("qt_ui.view_model.run_cleanup") as cleanup:
+            self.model.start_cleanup(plan)
+            self.assertFalse(self.model.busy)
+            cleanup.assert_not_called()
+        self.assertTrue(all(path.read_bytes() == b"identical" for path in paths))
+        self.model.add_roots((paths[0].parent,))
+        self.model.start_scan()
+        self.wait_idle()
+        self.assertTrue(page.all_button.isEnabled())
+
+    @unittest.skipUnless(sys.platform == "darwin", "Очистка работает в macOS")
+    def test_cleanup_checkbox_keeper_and_group_selection_in_qt(self) -> None:
+        keeper, target, other = self.scan_cleanup_files()
+        page = self.window.duplicates
+        table = page.table
+        source = page.model
+        group = source.index(0, 0)
+        children = {
+            source.row_record(source.index(row, 0, group)).path: source.index(row, 0, group)
+            for row in range(source.rowCount(group))
+        }
+        table.tree.expand(table.proxy.mapFromSource(group))
+        self.assertIn("Сохраняется", source.data(children[keeper]))
+        self.assertFalse(source.flags(children[keeper]) & Qt.ItemFlag.ItemIsUserCheckable)
+        table.tree.setCurrentIndex(table.proxy.mapFromSource(children[target]))
+        table.tree.setFocus()
+        QTest.keyClick(table.tree, Qt.Key.Key_Space)
+        self.assertEqual(source.data(children[target], Qt.ItemDataRole.CheckStateRole), Qt.CheckState.Checked)
+        self.assertIn("Выбрано  1", page.count.text())
+        page.keep_button.click()
+        self.assertIn("Сохраняется", source.data(children[target]))
+        self.assertFalse(page.move_button.isEnabled())
+        page.group_button.click()
+        self.assertEqual(set(source.selection.selected), {keeper, other})
+        page.clear_button.click()
+        self.assertIn("Выбрано  0", page.count.text())
+        self.assertFalse(page.move_button.isEnabled())
+
+    @unittest.skipUnless(sys.platform == "darwin", "Очистка работает в macOS")
+    def test_cleanup_preview_cancel_then_confirmation_refreshes_and_logs_result(self) -> None:
+        keeper, target, other = self.scan_cleanup_files()
+        page = self.window.duplicates
+        page.all_button.click()
+        approved = []
+
+        def verify_dialog(dialog: QDialog) -> int:
+            button_box = dialog.findChild(QDialogButtonBox)
+            viewer = dialog.findChild(QPlainTextEdit)
+            self.assertTrue(any(button.text() == "Отмена" and button.isDefault() for button in button_box.buttons()))
+            preview = viewer.toPlainText()
+            for path in (keeper, target, other):
+                self.assertIn(str(path), preview)
+            return dialog.DialogCode.Accepted if approved else dialog.DialogCode.Rejected
+
+        def move(path: Path) -> Path:
+            destination = self.root / ("fake-trash-" + path.name)
+            path.rename(destination)
+            return destination
+
+        with (
+            patch("qt_ui.duplicates_page.QDialog.exec", new=verify_dialog),
+            patch("qt_ui.view_model.move_to_system_trash", side_effect=move) as trash,
+        ):
+            page.move_button.click()
+            trash.assert_not_called()
+            self.assertFalse(self.model.busy)
+            self.assertTrue(target.exists())
+            approved.append(True)
+            page.move_button.click()
+            self.assertTrue(self.model.busy)
+            self.assertFalse(self.window.scan.start_button.isEnabled())
+            self.assertFalse(page.move_button.isEnabled())
+            self.wait_idle()
+            self.assertEqual(trash.call_count, 2)
+
+        self.assertTrue(keeper.exists())
+        self.assertFalse(target.exists())
+        self.assertFalse(other.exists())
+        self.assertEqual(page.table.model.rowCount(), 0)
+        self.assertEqual(self.model.snapshot.stats.files, 1)
+        self.assertTrue(page.log_button.isEnabled())
+        self.assertEqual([entry.status for entry in page.logs[0].entries], [CleanupStatus.MOVED] * 2)
+
+        def verify_log(dialog: QDialog) -> int:
+            text = dialog.findChild(QPlainTextEdit).toPlainText()
+            self.assertIn("Перемещено  2", text)
+            self.assertIn("Логический объём", text)
+            self.assertIn(str(target), text)
+            return dialog.DialogCode.Rejected
+
+        with patch("qt_ui.duplicates_page.QDialog.exec", new=verify_log):
+            page.log_button.click()
+
+    @unittest.skipUnless(sys.platform == "darwin", "Очистка работает в macOS")
+    def test_cleanup_cancel_from_page_keeps_log_and_rescans(self) -> None:
+        _, target, other = self.scan_cleanup_files()
+        page = self.window.duplicates
+        page.all_button.click()
+        started = Event()
+        resume = Event()
+
+        def move(path: Path) -> Path:
+            started.set()
+            if not resume.wait(3):
+                raise TimeoutError("Test did not release move")
+            destination = self.root / "fake-trash"
+            path.rename(destination)
+            return destination
+
+        with (
+            patch("qt_ui.duplicates_page.confirm_cleanup", return_value=True),
+            patch("qt_ui.view_model.move_to_system_trash", side_effect=move) as trash,
+        ):
+            page.move_button.click()
+            try:
+                self.assertTrue(started.wait(3))
+                self.assertTrue(page.progress_area.isVisible())
+                page.cancel_button.click()
+                self.assertFalse(page.cancel_button.isEnabled())
+                self.model.start_scan()
+                self.assertEqual(self.model.task_kind, "cleanup")
+            finally:
+                resume.set()
+                self.wait_idle()
+            self.assertEqual(trash.call_count, 1)
+        self.assertFalse(target.exists())
+        self.assertTrue(other.exists())
+        self.assertTrue(page.logs[-1].cancelled)
+        self.assertEqual(
+            [entry.status for entry in page.logs[-1].entries],
+            [CleanupStatus.MOVED, CleanupStatus.SKIPPED],
+        )
+        self.assertEqual(self.model.snapshot.stats.files, 2)
+        self.assertFalse(page.progress_area.isVisible())
+        self.assertFalse(page.move_button.isEnabled())
+
+    @unittest.skipUnless(sys.platform == "darwin", "Очистка работает в macOS")
+    def test_cleanup_refresh_failure_keeps_journal_and_disables_stale_plan(self) -> None:
+        self.scan_cleanup_files()
+        page = self.window.duplicates
+        page.all_button.click()
+
+        with (
+            patch("qt_ui.duplicates_page.confirm_cleanup", return_value=True),
+            patch("qt_ui.view_model.move_to_system_trash", side_effect=PermissionError("blocked")),
+            patch("qt_ui.view_model.scan_folders", side_effect=OSError("refresh failed")),
+        ):
+            page.move_button.click()
+            self.wait_idle()
+        self.assertIsNone(self.model.snapshot)
+        self.assertTrue(page.log_button.isEnabled())
+        self.assertFalse(page.move_button.isEnabled())
+        self.assertFalse(page.all_button.isEnabled())
+        self.assertFalse(self.window.reports.json_button.isEnabled())
+        self.assertIn("устарели", page.summary.text())
+        self.assertEqual([entry.status for entry in page.logs[0].entries], [CleanupStatus.FAILED] * 2)
+
+    @unittest.skipUnless(sys.platform == "darwin", "Восстановление работает в macOS")
+    def test_journal_on_next_window_discloses_staged_file_and_restores_by_explicit_action(self) -> None:
+        keeper, target, _ = self.scan_cleanup_files()
+        selection = CleanupSelection(self.model.snapshot.report)
+        record = next(record for record in self.model.snapshot.report.inventory if record.path == target)
+        self.assertTrue(selection.set_selected(record, True))
+        journal = CleanupJournal(self.root / "journal")
+        with journal.open() as session:
+            operation, = session.begin(selection.plan())
+            operation.mark(CleanupPhase.PREPARING)
+            stage = target.parent / (STAGING_PREFIX + operation.id)
+            stage.mkdir(mode=0o700)
+            operation.mark(CleanupPhase.STAGING, identity=DirectoryIdentity.from_stat(stage.stat()))
+            target.rename(stage / target.name)
+
+        settings = QSettings(str(self.root / "recovery.ini"), QSettings.Format.IniFormat)
+        window = MainWindow(self.application, settings, journal)
+        window.show()
+        try:
+            window.navigate(2)
+            original_window, original_model = self.window, self.model
+            self.window, self.model = window, window.view_model
+            try:
+                self.model.start_recovery(quiet=True)
+                self.wait_idle()
+                self.assertIn("незавершённые операции: 1", window.notice_label.text())
+                self.assertEqual(window.recovery[0].state, RecoveryState.READY)
+                self.assertFalse(target.exists())
+
+                def choose_restore(dialog: RecoveryDialog) -> int:
+                    self.assertIn(str(target), dialog.detail.toPlainText())
+                    self.assertTrue(dialog.restore_button.isEnabled())
+                    dialog.restore_button.click()
+                    return QDialog.DialogCode.Accepted
+
+                with patch.object(RecoveryDialog, "exec", choose_restore):
+                    window.duplicates.log_button.click()
+                    self.wait_idle()
+                    self.application.processEvents()
+                    self.wait_idle()
+                self.assertEqual(target.read_bytes(), keeper.read_bytes())
+                self.assertEqual(window.recovery[0].record.status, CleanupStatus.RESTORED)
+            finally:
+                self.window, self.model = original_window, original_model
+        finally:
+            window.close()
+            window.deleteLater()
+            self.application.processEvents()
+
     def test_search_supports_cyrillic_paths_and_literal_characters(self) -> None:
         self.write_file("Папка/первый.bin", b"same")
         self.write_file("other/second.bin", b"same")
@@ -734,6 +971,13 @@ class QtInterfaceTests(FilesystemTestCase):
         )
         entries = ArchiveRows(record.archive, False, self.window)
         self.assertEqual(entries.rowCount(), len(record.archive.entries))
+
+    def test_zip_summary_uses_correct_russian_count_forms(self) -> None:
+        self.write_zip("first.zip", [("member", b"content")])
+        self.write_zip("second.zip", [("member", b"content")], compression=zipfile.ZIP_DEFLATED)
+        prepared = prepare_report(scan_folders([self.root], self.cancel), self.cancel)
+        (group,) = prepared.zip_sections[1]
+        self.assertEqual(group.summary.location, "2 архива · 1 запись")
 
     def test_checksums_use_installed_fixed_font_in_both_previews_and_archive(self) -> None:
         snapshot, _ = self.scan_dataset()

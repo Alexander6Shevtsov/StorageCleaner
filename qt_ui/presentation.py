@@ -20,6 +20,19 @@ def local_number(value: int | float, decimals: int = 0) -> str:
     return f"{value:,.{decimals}f}".translate(str.maketrans({",": "\u202f", ".": ","}))
 
 
+def count_phrase(count: int, singular: str, few: str, many: str) -> str:
+    ending = count % 10
+    if 11 <= count % 100 <= 14:
+        noun = many
+    elif ending == 1:
+        noun = singular
+    elif 2 <= ending <= 4:
+        noun = few
+    else:
+        noun = many
+    return f"{local_number(count)} {noun}"
+
+
 def share(part: int, total: int) -> str:
     return f"{local_number(part / total * 100, 2)} %" if total else "—"
 
@@ -156,7 +169,7 @@ def prepare_report(report: ScanResult, cancel: Event) -> PreparedReport:
         check_cancel(cancel)
         members = tuple(_file_row(lookup[name]) for name in group.files)
         summary = TableRow(
-            members[0].name, f"{len(members)} путей · раскройте группу",
+            members[0].name, f"{count_phrase(len(members), 'путь', 'пути', 'путей')} · раскройте группу",
             group.size, group.sha256, len(members), group.possible_local_bytes,
             "Точные байтовые дубликаты. Экономия — логическая оценка.",
         )
@@ -169,8 +182,10 @@ def prepare_report(report: ScanResult, cancel: Event) -> PreparedReport:
     for group in report.zip_content_matches:
         check_cancel(cancel)
         members = tuple(_file_row(record) for record in group.files)
+        archives = count_phrase(len(members), "архив", "архива", "архивов")
+        entries = count_phrase(group.entry_count, "запись", "записи", "записей")
         summary = TableRow(
-            members[0].name, f"{len(members)} архивов · {group.entry_count} записей",
+            members[0].name, f"{archives} · {entries}",
             None, group.content_sha256, len(members), None,
             "SHA-256 манифеста содержимого. Совпадение не доказывает "
             "взаимозаменяемость и не прибавляет экономию.",

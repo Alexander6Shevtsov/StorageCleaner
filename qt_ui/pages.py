@@ -367,32 +367,6 @@ class ScanPage(QWidget):
             self.folder_model.appendRow(item)
 
 
-class DuplicatesPage(QWidget):
-    def __init__(self, theme: ThemeManager) -> None:
-        super().__init__()
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(16)
-        layout.addWidget(text_label(
-            "Совпадают размер и SHA-256. Раскройте группу для просмотра файлов. "
-            "Жёсткие ссылки учитываются консервативно; удаление не предлагается.",
-            "muted", True,
-        ))
-        self.summary = text_label("Начните сканирование для поиска групп.", wrap=True)
-        layout.addWidget(self.summary)
-        self.table = ResultTable(theme, filters=True)
-        layout.addWidget(self.table, 1)
-
-    def set_snapshot(self, snapshot: PreparedReport) -> None:
-        stats = snapshot.stats
-        self.summary.setText(
-            f"За всё сканирование · Группы  {local_number(stats.duplicate_groups)}     "
-            f"Пути в группах  {local_number(stats.duplicate_paths)}     "
-            f"Экономия  {compact_size(stats.savings)}"
-        )
-        self.table.set_groups(snapshot.duplicates)
-
-
 class ArchivesPage(QWidget):
     short_titles = ("Байтовые", "Содержимое", "Кодировки", "Проблемы")
     def __init__(self, theme: ThemeManager) -> None:
@@ -589,6 +563,7 @@ class SettingsPage(QWidget):
         safety.content.addWidget(text_label("Локальная обработка", "section"))
         safety.content.addWidget(text_label(
             "Сканирование читает файлы и ZIP без распаковки на диск. "
+            "Перенос дубликатов в корзину требует отдельного подтверждения. "
             "Данные не отправляются по сети. Запись отчёта выполняется "
             "только после выбора нового имени файла.", "muted", True,
         ))

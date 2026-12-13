@@ -83,6 +83,22 @@ class ReportServiceTests(FilesystemTestCase):
             with self.assertRaises(PermissionError):
                 export_report(report, self.root / "report.json")
 
+    def test_failed_json_write_leaves_no_partial_report(self) -> None:
+        destination = self.root / "report.json"
+        report = scan_folders([self.root], self.cancel)
+
+        def disconnected_encoder(*args, **kwargs):
+            yield "{"
+            raise OSError("Искусственное прерывание записи")
+
+        before = set(self.root.iterdir())
+        with patch.object(json.JSONEncoder, "iterencode", disconnected_encoder):
+            with self.assertRaisesRegex(OSError, "прерывание записи"):
+                export_report(report, destination)
+        self.assertEqual(set(self.root.iterdir()), before)
+        export_report(report, destination)
+        self.assertEqual(json.loads(destination.read_text()), report_data(report))
+
     def test_export_does_not_create_parent_directories(self) -> None:
         report = scan_folders([self.root], self.cancel)
         with self.assertRaises(FileNotFoundError):

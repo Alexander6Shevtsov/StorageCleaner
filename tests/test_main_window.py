@@ -66,6 +66,26 @@ class MainWindowTests(FilesystemTestCase):
         self.assertTrue(self.application.updates.empty())
         self.assertTrue(self.application.running)
 
+    def test_remove_without_selection_preserves_completed_report(self) -> None:
+        self.application.roots = [self.root]
+        self.application.remove_button = MagicMock()
+        self.application.export_button = MagicMock()
+        self.application.folder_list.curselection.return_value = ()
+        report = scan_folders([self.root], self.cancel)
+        self.application.handle_event(ScanCompleted(report, "preview"))
+        self.application.remove_button.config.assert_called_with(state="disabled")
+        self.application.remove_folder()
+        self.assertIs(self.application.report, report)
+        self.assertEqual(self.application.roots, [self.root])
+        self.application.export_button.config.assert_called_with(state="normal")
+
+    def test_cancel_stays_disabled_when_controls_refresh(self) -> None:
+        self.application.running = True
+        self.application.cancel_button = MagicMock()
+        self.application.cancel_scan()
+        self.application.refresh_controls()
+        self.application.cancel_button.config.assert_called_with(state="disabled")
+
     def test_scan_start_failure_restores_controls(self) -> None:
         self.application.roots = [self.root]
         with patch("ui.main_window.threading.Thread") as constructor:

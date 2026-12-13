@@ -48,7 +48,7 @@ class StorageCleanerApp:
             frame, text="StorageCleaner", font=("TkDefaultFont", 22, "bold")
         ).pack(anchor="w")
         ttk.Label(
-            frame, text="Локальный аудит • SHA-256 • ZIP • Только чтение"
+            frame, text="Сканирование только для чтения • SHA-256 • ZIP • Очистка недоступна"
         ).pack(anchor="w", pady=(0, 15))
         self.folder_list = tkinter.Listbox(
             frame, height=4, selectmode="extended"
@@ -99,6 +99,8 @@ class StorageCleanerApp:
         scrollbar.config(command=self.output.yview)
         self.poll_identifier = window.after(100, self.poll_events)
         window.protocol("WM_DELETE_WINDOW", self.close_window)
+        self.folder_list.bind("<<ListboxSelect>>", self.refresh_controls)
+        self.refresh_controls()
 
     def add_folder(self) -> None:
         selected = filedialog.askdirectory(title="Выберите папку")
@@ -110,10 +112,14 @@ class StorageCleanerApp:
                 self.invalidate_report()
 
     def remove_folder(self) -> None:
-        for index in reversed(self.folder_list.curselection()):
+        selected = self.folder_list.curselection()
+        if not selected:
+            return
+        for index in reversed(selected):
             self.roots.pop(index)
             self.folder_list.delete(index)
         self.invalidate_report()
+        self.refresh_controls()
 
     def invalidate_report(self) -> None:
         self.report = None
@@ -145,12 +151,14 @@ class StorageCleanerApp:
         if content:
             append_fragment()
 
-    def refresh_controls(self) -> None:
+    def refresh_controls(self, event: tkinter.Event | None = None) -> None:
         busy = self.running or self.exporting
-        for button in (self.add_button, self.remove_button, self.scan_button):
+        for button in (self.add_button, self.scan_button):
             button.config(state="disabled" if busy else "normal")
+        can_remove = not busy and bool(self.folder_list.curselection())
+        self.remove_button.config(state="normal" if can_remove else "disabled")
         self.cancel_button.config(
-            state="normal" if self.running else "disabled"
+            state="normal" if self.running and not self.cancel.is_set() else "disabled"
         )
         can_export = not busy and self.report is not None
         self.export_button.config(state="normal" if can_export else "disabled")

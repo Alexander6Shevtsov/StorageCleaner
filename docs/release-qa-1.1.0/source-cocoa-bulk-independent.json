@@ -1,0 +1,230 @@
+{
+  "moved": [
+    {
+      "source": "fixture-06/bulk/scqa-load-59cf899676a4-0-1-данные🧪.bin",
+      "trash": "user-trash/scqa-load-59cf899676a4-0-1-данные🧪.bin",
+      "device": "device-01",
+      "inode": "inode-69",
+      "size": 4096,
+      "sha256": "cf75133c6f0721677114c82710ac57c5170af4180188c51ef30f06bd16d485a3"
+    },
+    {
+      "source": "fixture-06/bulk/scqa-load-59cf899676a4-0-2-данные🧪.bin",
+      "trash": "user-trash/scqa-load-59cf899676a4-0-2-данные🧪.bin",
+      "device": "device-01",
+      "inode": "inode-70",
+      "size": 4096,
+      "sha256": "cf75133c6f0721677114c82710ac57c5170af4180188c51ef30f06bd16d485a3"
+    },
+    {
+      "source": "fixture-06/bulk/scqa-load-59cf899676a4-0-3-данные🧪.bin",
+      "trash": "user-trash/scqa-load-59cf899676a4-0-3-данные🧪.bin",
+      "device": "device-01",
+      "inode": "inode-71",
+      "size": 4096,
+      "sha256": "cf75133c6f0721677114c82710ac57c5170af4180188c51ef30f06bd16d485a3"
+    },
+    {
+      "source": "fixture-06/bulk/scqa-load-59cf899676a4-0-4-данные🧪.bin",
+      "trash": "user-trash/scqa-load-59cf899676a4-0-4-данные🧪.bin",
+      "device": "device-01",
+      "inode": "inode-72",
+      "size": 4096,
+      "sha256": "cf75133c6f0721677114c82710ac57c5170af4180188c51ef30f06bd16d485a3"
+    },
+    {
+      "source": "fixture-06/bulk/scqa-load-59cf899676a4-1-1-данные🧪.bin",
+      "trash": "user-trash/scqa-load-59cf899676a4-1-1-данные🧪.bin",
+      "device": "device-01",
+      "inode": "inode-73",
+      "size": 16384,
+      "sha256": "a4f9d74d27fc7099cbb6fa20b46b34ebe611cbdef74a9cab0d762d209d90a224"
+    },
+    {
+      "source": "fixture-06/bulk/scqa-load-59cf899676a4-1-2-данные🧪.bin",
+      "trash": "user-trash/scqa-load-59cf899676a4-1-2-данные🧪.bin",
+      "device": "device-01",
+      "inode": "inode-74",
+      "size": 16384,
+      "sha256": "a4f9d74d27fc7099cbb6fa20b46b34ebe611cbdef74a9cab0d762d209d90a224"
+    },
+    {
+      "source": "fixture-06/bulk/scqa-load-59cf899676a4-1-3-данные🧪.bin",
+      "trash": "user-trash/scqa-load-59cf899676a4-1-3-данные🧪.bin",
+      "device": "device-01",
+      "inode": "inode-75",
+      "size": 16384,
+      "sha256": "a4f9d74d27fc7099cbb6fa20b46b34ebe611cbdef74a9cab0d762d209d90a224"
+    },
+    {
+      "source": "fixture-06/bulk/scqa-load-59cf899676a4-1-4-данные🧪.bin",
+      "trash": "user-trash/scqa-load-59cf899676a4-1-4-данные🧪.bin",
+      "device": "device-01",
+      "inode": "inode-76",
+      "size": 16384,
+      "sha256": "a4f9d74d27fc7099cbb6fa20b46b34ebe611cbdef74a9cab0d762d209d90a224"
+    },
+    {
+      "source": "fixture-06/bulk/scqa-load-59cf899676a4-2-1-данные🧪.bin",
+      "trash": "user-trash/scqa-load-59cf899676a4-2-1-данные🧪.bin",
+      "device": "device-01",
+      "inode": "inode-77",
+      "size": 65536,
+      "sha256": "27e301dd93649d514b3fa8276037b8e47411a25278a6c0eb4accd5d143a8ff36"
+    },
+    {
+      "source": "fixture-06/bulk/scqa-load-59cf899676a4-2-2-данные🧪.bin",
+      "trash": "user-trash/scqa-load-59cf899676a4-2-2-данные🧪.bin",
+      "device": "device-01",
+      "inode": "inode-78",
+      "size": 65536,
+      "sha256": "27e301dd93649d514b3fa8276037b8e47411a25278a6c0eb4accd5d143a8ff36"
+    },
+    {
+      "source": "fixture-06/bulk/scqa-load-59cf899676a4-2-3-данные🧪.bin",
+      "trash": "user-trash/scqa-load-59cf899676a4-2-3-данные🧪.bin",
+      "device": "device-01",
+      "inode": "inode-79",
+      "size": 65536,
+      "sha256": "27e301dd93649d514b3fa8276037b8e47411a25278a6c0eb4accd5d143a8ff36"
+    },
+    {
+      "source": "fixture-06/bulk/scqa-load-59cf899676a4-2-4-данные🧪.bin",
+      "trash": "user-trash/scqa-load-59cf899676a4-2-4-данные🧪.bin",
+      "device": "device-01",
+      "inode": "inode-80",
+      "size": 65536,
+      "sha256": "27e301dd93649d514b3fa8276037b8e47411a25278a6c0eb4accd5d143a8ff36"
+    },
+    {
+      "source": "fixture-06/bulk/scqa-load-59cf899676a4-3-1-данные🧪.bin",
+      "trash": "user-trash/scqa-load-59cf899676a4-3-1-данные🧪.bin",
+      "device": "device-01",
+      "inode": "inode-81",
+      "size": 262144,
+      "sha256": "cf5917f400e3cda04fcc21b7ef7b13bb52c08fba13ef3466147a7406514c96b2"
+    },
+    {
+      "source": "fixture-06/bulk/scqa-load-59cf899676a4-3-2-данные🧪.bin",
+      "trash": "user-trash/scqa-load-59cf899676a4-3-2-данные🧪.bin",
+      "device": "device-01",
+      "inode": "inode-82",
+      "size": 262144,
+      "sha256": "cf5917f400e3cda04fcc21b7ef7b13bb52c08fba13ef3466147a7406514c96b2"
+    },
+    {
+      "source": "fixture-06/bulk/scqa-load-59cf899676a4-3-3-данные🧪.bin",
+      "trash": "user-trash/scqa-load-59cf899676a4-3-3-данные🧪.bin",
+      "device": "device-01",
+      "inode": "inode-83",
+      "size": 262144,
+      "sha256": "cf5917f400e3cda04fcc21b7ef7b13bb52c08fba13ef3466147a7406514c96b2"
+    },
+    {
+      "source": "fixture-06/bulk/scqa-load-59cf899676a4-3-4-данные🧪.bin",
+      "trash": "user-trash/scqa-load-59cf899676a4-3-4-данные🧪.bin",
+      "device": "device-01",
+      "inode": "inode-84",
+      "size": 262144,
+      "sha256": "cf5917f400e3cda04fcc21b7ef7b13bb52c08fba13ef3466147a7406514c96b2"
+    },
+    {
+      "source": "fixture-06/bulk/scqa-load-59cf899676a4-4-1-данные🧪.bin",
+      "trash": "user-trash/scqa-load-59cf899676a4-4-1-данные🧪.bin",
+      "device": "device-01",
+      "inode": "inode-85",
+      "size": 1048576,
+      "sha256": "fa010072982e023255ddfbd3413affe34ff9c91726094a2e692771df4ff50de9"
+    },
+    {
+      "source": "fixture-06/bulk/scqa-load-59cf899676a4-4-2-данные🧪.bin",
+      "trash": "user-trash/scqa-load-59cf899676a4-4-2-данные🧪.bin",
+      "device": "device-01",
+      "inode": "inode-86",
+      "size": 1048576,
+      "sha256": "fa010072982e023255ddfbd3413affe34ff9c91726094a2e692771df4ff50de9"
+    },
+    {
+      "source": "fixture-06/bulk/scqa-load-59cf899676a4-4-3-данные🧪.bin",
+      "trash": "user-trash/scqa-load-59cf899676a4-4-3-данные🧪.bin",
+      "device": "device-01",
+      "inode": "inode-87",
+      "size": 1048576,
+      "sha256": "fa010072982e023255ddfbd3413affe34ff9c91726094a2e692771df4ff50de9"
+    },
+    {
+      "source": "fixture-06/bulk/scqa-load-59cf899676a4-4-4-данные🧪.bin",
+      "trash": "user-trash/scqa-load-59cf899676a4-4-4-данные🧪.bin",
+      "device": "device-01",
+      "inode": "inode-88",
+      "size": 1048576,
+      "sha256": "fa010072982e023255ddfbd3413affe34ff9c91726094a2e692771df4ff50de9"
+    },
+    {
+      "source": "fixture-06/bulk/scqa-load-59cf899676a4-5-1-данные🧪.bin",
+      "trash": "user-trash/scqa-load-59cf899676a4-5-1-данные🧪.bin",
+      "device": "device-01",
+      "inode": "inode-89",
+      "size": 4194304,
+      "sha256": "cf78d9603665aca1a287cb560248760b7e769bb901e9c0247e766f254d193371"
+    },
+    {
+      "source": "fixture-06/bulk/scqa-load-59cf899676a4-5-2-данные🧪.bin",
+      "trash": "user-trash/scqa-load-59cf899676a4-5-2-данные🧪.bin",
+      "device": "device-01",
+      "inode": "inode-90",
+      "size": 4194304,
+      "sha256": "cf78d9603665aca1a287cb560248760b7e769bb901e9c0247e766f254d193371"
+    },
+    {
+      "source": "fixture-06/bulk/scqa-load-59cf899676a4-5-3-данные🧪.bin",
+      "trash": "user-trash/scqa-load-59cf899676a4-5-3-данные🧪.bin",
+      "device": "device-01",
+      "inode": "inode-91",
+      "size": 4194304,
+      "sha256": "cf78d9603665aca1a287cb560248760b7e769bb901e9c0247e766f254d193371"
+    },
+    {
+      "source": "fixture-06/bulk/scqa-load-59cf899676a4-5-4-данные🧪.bin",
+      "trash": "user-trash/scqa-load-59cf899676a4-5-4-данные🧪.bin",
+      "device": "device-01",
+      "inode": "inode-92",
+      "size": 4194304,
+      "sha256": "cf78d9603665aca1a287cb560248760b7e769bb901e9c0247e766f254d193371"
+    }
+  ],
+  "unchanged": [
+    {
+      "path": "fixture-06/bulk/scqa-load-59cf899676a4-0-0-данные🧪.bin",
+      "sha256": "cf75133c6f0721677114c82710ac57c5170af4180188c51ef30f06bd16d485a3"
+    },
+    {
+      "path": "fixture-06/bulk/scqa-load-59cf899676a4-1-0-данные🧪.bin",
+      "sha256": "a4f9d74d27fc7099cbb6fa20b46b34ebe611cbdef74a9cab0d762d209d90a224"
+    },
+    {
+      "path": "fixture-06/bulk/scqa-load-59cf899676a4-2-0-данные🧪.bin",
+      "sha256": "27e301dd93649d514b3fa8276037b8e47411a25278a6c0eb4accd5d143a8ff36"
+    },
+    {
+      "path": "fixture-06/bulk/scqa-load-59cf899676a4-3-0-данные🧪.bin",
+      "sha256": "cf5917f400e3cda04fcc21b7ef7b13bb52c08fba13ef3466147a7406514c96b2"
+    },
+    {
+      "path": "fixture-06/bulk/scqa-load-59cf899676a4-4-0-данные🧪.bin",
+      "sha256": "fa010072982e023255ddfbd3413affe34ff9c91726094a2e692771df4ff50de9"
+    },
+    {
+      "path": "fixture-06/bulk/scqa-load-59cf899676a4-5-0-данные🧪.bin",
+      "sha256": "cf78d9603665aca1a287cb560248760b7e769bb901e9c0247e766f254d193371"
+    },
+    {
+      "path": "fixture-06/bulk/scqa-load-59cf899676a4-unique-0",
+      "sha256": "8636e5a2f979e8807381dbc9c98f6581b417eb97df2d0f5791c1e7922b857bd5"
+    },
+    {
+      "path": "fixture-06/bulk/scqa-load-59cf899676a4-unique-1",
+      "sha256": "d510e286f88b003e964460f3a6b1cdcc176dcb8e8f03d7707cc9a512e654f93b"
+    }
+  ]
+}

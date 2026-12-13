@@ -14,23 +14,27 @@ from PySide6.QtWidgets import (
 )
 
 from app_version import __version__
+from models.cleanup import CleanupPlan
+from models.recovery import RecoveryItem
 from models.scan_result import FileRecord
 from qt_ui.archive_view import ArchiveDialog
+from qt_ui.duplicates_page import DuplicatesPage
 from qt_ui.icons import icon
 from qt_ui.navigation import SECTIONS, PageStack, Sidebar
 from qt_ui.pages import (
     ArchivesPage,
-    DuplicatesPage,
     OverviewPage,
     ReportsPage,
     ScanPage,
     SettingsPage,
 )
 from qt_ui.presentation import PreparedReport, local_number
+from qt_ui.recovery_view import RecoveryDialog
 from qt_ui.tasks import TaskProgress
 from qt_ui.theme import ThemeManager
 from qt_ui.view_model import CleanerViewModel
 from qt_ui.widgets import action_button, text_label
+from services.cleanup_journal import CleanupJournal
 
 DESCRIPTIONS = (
     "Фактические результаты последней завершённой проверки",
@@ -45,6 +49,7 @@ DESCRIPTIONS = (
 class MainWindow(QMainWindow):
     def __init__(
         self, application: QApplication, settings: QSettings | None = None,
+        journal: CleanupJournal | None = None,
     ) -> None:
         super().__init__()
         self.setWindowTitle(f"StorageCleaner {__version__}")
@@ -52,7 +57,12 @@ class MainWindow(QMainWindow):
         self.resize(1280, 860)
         self.setMinimumSize(980, 680)
         self.theme = ThemeManager(application, self, settings)
-        self.view_model = CleanerViewModel(self)
+        self.view_model = CleanerViewModel(self, journal)
+        self.recovery: tuple[RecoveryItem, ...] = ()
+        self.recovery_dialog: RecoveryDialog | None = None
+        self.pending_recovery: tuple[str, ...] | Path | None = None
+        self.opening_journal = False
+        self.journal_loaded_for_open = False
         self.active_kind = ""
         central = QWidget()
         self.setCentralWidget(central)
@@ -85,7 +95,7 @@ class MainWindow(QMainWindow):
         self.stack = PageStack(self.theme, self.heading)
         self.overview = OverviewPage(self.theme)
         self.scan = ScanPage()
-        self.duplicates = DuplicatesPage(self.theme)
+        self.duplicates = DuplicatesPage(self.theme, journal is not None)
         self.archives = ArchivesPage(self.theme)
         self.reports = ReportsPage(self.theme)
         self.settings = SettingsPage(self.theme)
@@ -130,11 +140,18 @@ class MainWindow(QMainWindow):
         )
         self.scan.start_button.clicked.connect(self.view_model.start_scan)
         self.scan.cancel_button.clicked.connect(self.cancel_scan)
+        self.duplicates.cleanup_requested.connect(self.start_cleanup)
+        self.duplicates.cancel_requested.connect(self.cancel_cleanup)
+        self.duplicates.recovery_requested.connect(self.open_recovery)
         self.reports.export_json.connect(self.export_json)
         self.reports.export_markdown.connect(self.export_markdown)
         self.view_model.roots_changed.connect(self.update_roots)
         self.view_model.busy_changed.connect(self.set_busy)
         self.view_model.report_ready.connect(self.show_report)
+        self.view_model.report_invalid.connect(self.duplicates.invalidate)
+        self.view_model.cleanup_ready.connect(self.duplicates.add_log)
+        self.view_model.recovery_ready.connect(self.show_recovery)
+        self.view_model.recovery_unavailable.connect(self.recovery_unavailable)
         self.view_model.progress_changed.connect(self.show_progress)
         self.view_model.elapsed_changed.connect(self.show_elapsed)
         self.view_model.notice.connect(self.show_notice)
@@ -277,9 +294,16 @@ class MainWindow(QMainWindow):
         elif self.active_kind == "scan":
             self.scan.progress.setRange(0, 1)
             self.scan.progress.setValue(int(bool(self.scan.progress.property("complete"))))
+        self.duplicates.set_busy(busy, busy and self.active_kind == "cleanup")
         if not busy:
             self.active_kind = ""
         self.update_controls()
+        if not busy and self.opening_journal:
+            self.opening_journal = False
+            if self.journal_loaded_for_open:
+                QTimer.singleShot(0, self.show_recovery_dialog)
+        if not busy and self.pending_recovery is not None:
+            QTimer.singleShot(0, self.start_pending_recovery)
 
     def set_scan_complete(self, complete: bool) -> None:
         for widget in (self.scan.progress, self.scan.stage):
@@ -294,8 +318,70 @@ class MainWindow(QMainWindow):
         self.update_controls()
 
     @Slot(object)
+    def start_cleanup(self, plan: object) -> None:
+        if isinstance(plan, CleanupPlan):
+            self.view_model.start_cleanup(plan)
+
+    @Slot()
+    def open_recovery(self) -> None:
+        if self.view_model.busy or self.view_model.closing:
+            return
+        self.opening_journal = True
+        self.journal_loaded_for_open = False
+        self.view_model.start_recovery(quiet=True)
+
+    @Slot(object)
+    def show_recovery(self, items: tuple[RecoveryItem, ...]) -> None:
+        self.recovery = items
+        if self.opening_journal:
+            self.journal_loaded_for_open = True
+        if self.recovery_dialog is not None:
+            self.recovery_dialog.set_items(items)
+
+    @Slot(str)
+    def recovery_unavailable(self, reason: str) -> None:
+        if self.recovery_dialog is not None:
+            self.recovery_dialog.set_refresh_error(reason)
+
+    @Slot()
+    def show_recovery_dialog(self) -> None:
+        if self.view_model.busy or self.view_model.closing or self.recovery_dialog is not None:
+            return
+        dialog = RecoveryDialog(self.recovery, self)
+        self.recovery_dialog = dialog
+        refresh = QTimer(dialog)
+        refresh.setInterval(2500)
+        refresh.timeout.connect(lambda: self.view_model.start_recovery(quiet=True))
+        refresh.start()
+        dialog.exec()
+        refresh.stop()
+        self.recovery_dialog = None
+        self.pending_recovery = dialog.request
+        dialog.deleteLater()
+        self.start_pending_recovery()
+
+    @Slot()
+    def start_pending_recovery(self) -> None:
+        if self.pending_recovery is not None and not self.view_model.busy and not self.view_model.closing:
+            operation = self.pending_recovery
+            self.pending_recovery = None
+            self.view_model.start_recovery(operation)
+
+    @Slot()
+    def cancel_cleanup(self) -> None:
+        self.view_model.cancel_cleanup()
+        self.duplicates.cancel_button.setEnabled(False)
+
+    @Slot(object)
     def show_progress(self, progress: object) -> None:
         if not isinstance(progress, TaskProgress):
+            return
+        if self.view_model.task_kind == "cleanup":
+            worker = self.view_model.worker
+            self.duplicates.set_progress(
+                progress.stage, progress.processed, progress.total, progress.filename,
+                progress.cancellable and worker is not None and not worker.cancel.is_set(),
+            )
             return
         if self.view_model.task_kind != "scan":
             return
@@ -381,7 +467,7 @@ class MainWindow(QMainWindow):
         if not isinstance(prepared, PreparedReport):
             return
         self.overview.set_snapshot(prepared)
-        self.duplicates.set_snapshot(prepared)
+        self.duplicates.set_snapshot(prepared, cleanup_enabled=self.view_model.cleanup_current)
         self.archives.set_snapshot(prepared)
         self.reports.set_snapshot(prepared)
         self.scan.processed.setText(

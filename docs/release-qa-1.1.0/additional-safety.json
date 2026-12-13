@@ -1,0 +1,18 @@
+{
+  "frozen_apfs_fixture": {
+    "fixture-01/finder-recovery/scqa-finder-return-da14a6-keep.bin": {
+      "inode": "inode-01",
+      "size": 4130,
+      "sha256": "33d80ff0c6eff8d85d85d2438f17cc28415bec7c480240f14d21e1eafe3b5a06"
+    },
+    "fixture-01/finder-recovery/scqa-finder-return-da14a6-target.bin": {
+      "inode": "inode-02",
+      "size": 4130,
+      "sha256": "33d80ff0c6eff8d85d85d2438f17cc28415bec7c480240f14d21e1eafe3b5a06"
+    }
+  },
+  "external_recovery_status": "Восстановлен",
+  "external_trash_path_after_restore_absent": true,
+  "damaged_sqlite_copy_rejected": "Журнал недоступен. file is not a database",
+  "original_test_journal_unchanged": true
+}

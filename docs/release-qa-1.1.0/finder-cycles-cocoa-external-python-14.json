@@ -1,0 +1,222 @@
+[
+  {
+    "cycle": 1,
+    "mode": "STRICT",
+    "selected": 4,
+    "moved": 4,
+    "restored": 4,
+    "skipped": [],
+    "excluded": {
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-3.zip": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'com.apple.lastuseddate#PS'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-zip/storagecleaner-cycles-91c91eeacf0f-zip-0.zip'.",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-4.zip": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-zip/storagecleaner-cycles-91c91eeacf0f-zip-0.zip'.",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-5.zip": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-zip/storagecleaner-cycles-91c91eeacf0f-zip-0.zip'.",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-3.jpg": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'com.apple.lastuseddate#PS'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-0.jpg'.",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-4.jpg": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-0.jpg'.",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-5.jpg": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-0.jpg'."
+    },
+    "trash_receipts": {
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-1.jpg": "volume-trash/storagecleaner-cycles-91c91eeacf0f-jpg-1.jpg",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-2.jpg": "volume-trash/storagecleaner-cycles-91c91eeacf0f-jpg-2.jpg",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-1.zip": "volume-trash/storagecleaner-cycles-91c91eeacf0f-zip-1.zip",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-2.zip": "volume-trash/storagecleaner-cycles-91c91eeacf0f-zip-2.zip"
+    }
+  },
+  {
+    "cycle": 2,
+    "mode": "STRICT",
+    "selected": 4,
+    "moved": 4,
+    "restored": 4,
+    "skipped": [],
+    "excluded": {
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-3.zip": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'com.apple.lastuseddate#PS'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-zip/storagecleaner-cycles-91c91eeacf0f-zip-0.zip'.",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-4.zip": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-zip/storagecleaner-cycles-91c91eeacf0f-zip-0.zip'.",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-5.zip": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-zip/storagecleaner-cycles-91c91eeacf0f-zip-0.zip'.",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-3.jpg": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'com.apple.lastuseddate#PS'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-0.jpg'.",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-4.jpg": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-0.jpg'.",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-5.jpg": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-0.jpg'."
+    },
+    "trash_receipts": {
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-1.jpg": "volume-trash/storagecleaner-cycles-91c91eeacf0f-jpg-1.jpg",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-2.jpg": "volume-trash/storagecleaner-cycles-91c91eeacf0f-jpg-2.jpg",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-1.zip": "volume-trash/storagecleaner-cycles-91c91eeacf0f-zip-1.zip",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-2.zip": "volume-trash/storagecleaner-cycles-91c91eeacf0f-zip-2.zip"
+    }
+  },
+  {
+    "cycle": 3,
+    "mode": "STRICT",
+    "selected": 4,
+    "moved": 4,
+    "restored": 4,
+    "skipped": [],
+    "excluded": {
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-3.zip": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'com.apple.lastuseddate#PS'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-zip/storagecleaner-cycles-91c91eeacf0f-zip-0.zip'.",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-4.zip": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-zip/storagecleaner-cycles-91c91eeacf0f-zip-0.zip'.",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-5.zip": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-zip/storagecleaner-cycles-91c91eeacf0f-zip-0.zip'.",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-3.jpg": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'com.apple.lastuseddate#PS'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-0.jpg'.",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-4.jpg": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-0.jpg'.",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-5.jpg": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-0.jpg'."
+    },
+    "trash_receipts": {
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-1.jpg": "volume-trash/storagecleaner-cycles-91c91eeacf0f-jpg-1.jpg",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-2.jpg": "volume-trash/storagecleaner-cycles-91c91eeacf0f-jpg-2.jpg",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-1.zip": "volume-trash/storagecleaner-cycles-91c91eeacf0f-zip-1.zip",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-2.zip": "volume-trash/storagecleaner-cycles-91c91eeacf0f-zip-2.zip"
+    }
+  },
+  {
+    "cycle": 4,
+    "mode": "STRICT",
+    "selected": 4,
+    "moved": 4,
+    "restored": 4,
+    "skipped": [],
+    "excluded": {
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-3.zip": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'com.apple.lastuseddate#PS'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-zip/storagecleaner-cycles-91c91eeacf0f-zip-0.zip'.",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-4.zip": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-zip/storagecleaner-cycles-91c91eeacf0f-zip-0.zip'.",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-5.zip": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-zip/storagecleaner-cycles-91c91eeacf0f-zip-0.zip'.",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-3.jpg": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'com.apple.lastuseddate#PS'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-0.jpg'.",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-4.jpg": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-0.jpg'.",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-5.jpg": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-0.jpg'."
+    },
+    "trash_receipts": {
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-1.jpg": "volume-trash/storagecleaner-cycles-91c91eeacf0f-jpg-1.jpg",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-2.jpg": "volume-trash/storagecleaner-cycles-91c91eeacf0f-jpg-2.jpg",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-1.zip": "volume-trash/storagecleaner-cycles-91c91eeacf0f-zip-1.zip",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-2.zip": "volume-trash/storagecleaner-cycles-91c91eeacf0f-zip-2.zip"
+    }
+  },
+  {
+    "cycle": 5,
+    "mode": "STRICT",
+    "selected": 4,
+    "moved": 4,
+    "restored": 4,
+    "skipped": [],
+    "excluded": {
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-3.zip": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'com.apple.lastuseddate#PS'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-zip/storagecleaner-cycles-91c91eeacf0f-zip-0.zip'.",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-4.zip": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-zip/storagecleaner-cycles-91c91eeacf0f-zip-0.zip'.",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-5.zip": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-zip/storagecleaner-cycles-91c91eeacf0f-zip-0.zip'.",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-3.jpg": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'com.apple.lastuseddate#PS'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-0.jpg'.",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-4.jpg": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-0.jpg'.",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-5.jpg": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-0.jpg'."
+    },
+    "trash_receipts": {
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-1.jpg": "volume-trash/storagecleaner-cycles-91c91eeacf0f-jpg-1.jpg",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-2.jpg": "volume-trash/storagecleaner-cycles-91c91eeacf0f-jpg-2.jpg",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-1.zip": "volume-trash/storagecleaner-cycles-91c91eeacf0f-zip-1.zip",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-2.zip": "volume-trash/storagecleaner-cycles-91c91eeacf0f-zip-2.zip"
+    }
+  },
+  {
+    "cycle": 6,
+    "mode": "CONTENT",
+    "selected": 6,
+    "moved": 6,
+    "restored": 6,
+    "skipped": [],
+    "excluded": {
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-4.zip": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-zip/storagecleaner-cycles-91c91eeacf0f-zip-0.zip'.",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-5.zip": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-zip/storagecleaner-cycles-91c91eeacf0f-zip-0.zip'.",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-4.jpg": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-0.jpg'.",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-5.jpg": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-0.jpg'."
+    },
+    "trash_receipts": {
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-1.jpg": "volume-trash/storagecleaner-cycles-91c91eeacf0f-jpg-1.jpg",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-2.jpg": "volume-trash/storagecleaner-cycles-91c91eeacf0f-jpg-2.jpg",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-3.jpg": "volume-trash/storagecleaner-cycles-91c91eeacf0f-jpg-3.jpg",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-1.zip": "volume-trash/storagecleaner-cycles-91c91eeacf0f-zip-1.zip",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-2.zip": "volume-trash/storagecleaner-cycles-91c91eeacf0f-zip-2.zip",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-3.zip": "volume-trash/storagecleaner-cycles-91c91eeacf0f-zip-3.zip"
+    }
+  },
+  {
+    "cycle": 7,
+    "mode": "CONTENT",
+    "selected": 6,
+    "moved": 6,
+    "restored": 6,
+    "skipped": [],
+    "excluded": {
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-4.zip": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-zip/storagecleaner-cycles-91c91eeacf0f-zip-0.zip'.",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-5.zip": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-zip/storagecleaner-cycles-91c91eeacf0f-zip-0.zip'.",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-4.jpg": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-0.jpg'.",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-5.jpg": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-0.jpg'."
+    },
+    "trash_receipts": {
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-1.jpg": "volume-trash/storagecleaner-cycles-91c91eeacf0f-jpg-1.jpg",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-2.jpg": "volume-trash/storagecleaner-cycles-91c91eeacf0f-jpg-2.jpg",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-3.jpg": "volume-trash/storagecleaner-cycles-91c91eeacf0f-jpg-3.jpg",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-1.zip": "volume-trash/storagecleaner-cycles-91c91eeacf0f-zip-1.zip",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-2.zip": "volume-trash/storagecleaner-cycles-91c91eeacf0f-zip-2.zip",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-3.zip": "volume-trash/storagecleaner-cycles-91c91eeacf0f-zip-3.zip"
+    }
+  },
+  {
+    "cycle": 8,
+    "mode": "CONTENT",
+    "selected": 6,
+    "moved": 6,
+    "restored": 6,
+    "skipped": [],
+    "excluded": {
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-4.zip": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-zip/storagecleaner-cycles-91c91eeacf0f-zip-0.zip'.",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-5.zip": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-zip/storagecleaner-cycles-91c91eeacf0f-zip-0.zip'.",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-4.jpg": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-0.jpg'.",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-5.jpg": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-0.jpg'."
+    },
+    "trash_receipts": {
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-1.jpg": "volume-trash/storagecleaner-cycles-91c91eeacf0f-jpg-1.jpg",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-2.jpg": "volume-trash/storagecleaner-cycles-91c91eeacf0f-jpg-2.jpg",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-3.jpg": "volume-trash/storagecleaner-cycles-91c91eeacf0f-jpg-3.jpg",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-1.zip": "volume-trash/storagecleaner-cycles-91c91eeacf0f-zip-1.zip",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-2.zip": "volume-trash/storagecleaner-cycles-91c91eeacf0f-zip-2.zip",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-3.zip": "volume-trash/storagecleaner-cycles-91c91eeacf0f-zip-3.zip"
+    }
+  },
+  {
+    "cycle": 9,
+    "mode": "CONTENT",
+    "selected": 6,
+    "moved": 6,
+    "restored": 6,
+    "skipped": [],
+    "excluded": {
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-4.zip": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-zip/storagecleaner-cycles-91c91eeacf0f-zip-0.zip'.",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-5.zip": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-zip/storagecleaner-cycles-91c91eeacf0f-zip-0.zip'.",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-4.jpg": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-0.jpg'.",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-5.jpg": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-0.jpg'."
+    },
+    "trash_receipts": {
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-1.jpg": "volume-trash/storagecleaner-cycles-91c91eeacf0f-jpg-1.jpg",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-2.jpg": "volume-trash/storagecleaner-cycles-91c91eeacf0f-jpg-2.jpg",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-3.jpg": "volume-trash/storagecleaner-cycles-91c91eeacf0f-jpg-3.jpg",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-1.zip": "volume-trash/storagecleaner-cycles-91c91eeacf0f-zip-1.zip",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-2.zip": "volume-trash/storagecleaner-cycles-91c91eeacf0f-zip-2.zip",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-3.zip": "volume-trash/storagecleaner-cycles-91c91eeacf0f-zip-3.zip"
+    }
+  },
+  {
+    "cycle": 10,
+    "mode": "CONTENT",
+    "selected": 6,
+    "moved": 6,
+    "restored": 6,
+    "skipped": [],
+    "excluded": {
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-4.zip": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-zip/storagecleaner-cycles-91c91eeacf0f-zip-0.zip'.",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-5.zip": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-zip/storagecleaner-cycles-91c91eeacf0f-zip-0.zip'.",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-4.jpg": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-0.jpg'.",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-5.jpg": "Сохраняется единственный экземпляр этой разновидности. Отличаются расширенные атрибуты. Атрибуты с различиями: 'org.storagecleaner.qa.variant'. Сравнение с 'fixture-04/fresh-cycles-external-314/group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-0.jpg'."
+    },
+    "trash_receipts": {
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-1.jpg": "volume-trash/storagecleaner-cycles-91c91eeacf0f-jpg-1.jpg",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-2.jpg": "volume-trash/storagecleaner-cycles-91c91eeacf0f-jpg-2.jpg",
+      "group-jpg/storagecleaner-cycles-91c91eeacf0f-jpg-3.jpg": "volume-trash/storagecleaner-cycles-91c91eeacf0f-jpg-3.jpg",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-1.zip": "volume-trash/storagecleaner-cycles-91c91eeacf0f-zip-1.zip",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-2.zip": "volume-trash/storagecleaner-cycles-91c91eeacf0f-zip-2.zip",
+      "group-zip/storagecleaner-cycles-91c91eeacf0f-zip-3.zip": "volume-trash/storagecleaner-cycles-91c91eeacf0f-zip-3.zip"
+    }
+  }
+]
