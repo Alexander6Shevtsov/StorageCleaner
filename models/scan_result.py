@@ -1,8 +1,14 @@
 from dataclasses import dataclass
 from datetime import datetime
+from enum import StrEnum
 from os import stat_result
 from pathlib import Path
 from typing import Literal, Self
+
+
+class ScanMode(StrEnum):
+    FAST = "fast"
+    FULL = "full"
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,7 +104,7 @@ class ZipManifest:
 class FileRecord:
     path: Path
     file: str
-    sha256: str
+    sha256: str | None
     fingerprint: FileFingerprint
     archive: ZipManifest | None = None
     cleanup: CleanupEvidence | None = None
@@ -120,6 +126,7 @@ class ScanProgress:
     current: int
     total: int
     file: str
+    sampling: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -148,6 +155,8 @@ class ScanResult:
     issues: tuple[ScanIssue, ...]
     version: str = "2.0"
     scan_roots: tuple[Path, ...] = ()
+    mode: ScanMode = ScanMode.FULL
+    zip_analyzed: bool = True
 
     @property
     def file_count(self) -> int:

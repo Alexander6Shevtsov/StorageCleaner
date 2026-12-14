@@ -13,7 +13,7 @@ from core.macos_trash import move_reference_to_trash
 from core.scanner import scan_folders
 from models.cleanup import CleanupPlan, CleanupStatus
 from models.recovery import CleanupPhase, RecoveryState
-from models.scan_result import FileRecord, ScanProgress
+from models.scan_result import FileRecord, ScanMode, ScanProgress
 from qt_ui.presentation import PreparedReport, prepare_report
 from qt_ui.system_trash import move_to_system_trash, supports_trash
 from qt_ui.tasks import CleanupOutcome, RecoveryOutcome, ProgressSink, TaskOperation, TaskProgress, TaskThread
@@ -40,6 +40,8 @@ class CleanerViewModel(QObject):
     def __init__(self, parent: QObject | None = None, journal: CleanupJournal | None = None) -> None:
         super().__init__(parent)
         self.roots: tuple[Path, ...] = ()
+        self.scan_mode = ScanMode.FAST
+        self.analyze_zip = False
         self.journal = journal
         self.snapshot: PreparedReport | None = None
         self.cleanup_current = False
@@ -89,17 +91,20 @@ class CleanerViewModel(QObject):
             self.notice.emit("Добавьте хотя бы одну папку для сканирования.", True)
             return
         roots = self.roots
+        mode = self.scan_mode
+        analyze_zip = self.analyze_zip
 
         def operation(cancel: Event, publish: ProgressSink) -> PreparedReport:
             publish(TaskProgress("Сбор списка файлов"))
 
             def notify(update: ScanProgress) -> None:
+                stage = "Выборочное чтение крупных файлов" if update.sampling else "Проверка файлов"
                 publish(TaskProgress(
-                    "Чтение файлов и проверка SHA-256 / ZIP",
+                    stage,
                     max(update.current - 1, 0), update.total, update.file,
                 ))
 
-            report = scan_folders(roots, cancel, notify)
+            report = scan_folders(roots, cancel, notify, mode=mode, analyze_zip=analyze_zip)
             publish(TaskProgress("Подготовка таблиц и отчёта"))
             prepared = prepare_report(report, cancel)
             check_cancel(cancel)
@@ -150,7 +155,10 @@ class CleanerViewModel(QObject):
             publish(TaskProgress("Обновление результатов сканирования", cancellable=False))
             refresh = Event()
             try:
-                prepared = prepare_report(scan_folders(report.scan_roots, refresh), refresh)
+                result_report = scan_folders(
+                    report.scan_roots, refresh, mode=report.mode, analyze_zip=report.zip_analyzed,
+                )
+                prepared = prepare_report(result_report, refresh)
             except Exception as failure:
                 return CleanupOutcome(result, None, str(failure), recovery)
             return CleanupOutcome(result, prepared, recovery=recovery)
@@ -164,6 +172,8 @@ class CleanerViewModel(QObject):
         if journal is None or self.busy or self.closing:
             return
         previous = self.snapshot
+        mode = previous.report.mode if previous is not None else self.scan_mode
+        analyze_zip = previous.report.zip_analyzed if previous is not None else self.analyze_zip
 
         def operation(cancel: Event, publish: ProgressSink) -> RecoveryOutcome:
             restored: list[Path] = []
@@ -218,7 +228,9 @@ class CleanerViewModel(QObject):
             scan_roots = previous.report.scan_roots if previous is not None else ()
             roots = tuple(dict.fromkeys((*scan_roots, *restored_roots)))
             try:
-                refreshed = prepare_report(scan_folders(roots, cancel), cancel)
+                refreshed = prepare_report(
+                    scan_folders(roots, cancel, mode=mode, analyze_zip=analyze_zip), cancel,
+                )
             except Exception as failure:
                 return RecoveryOutcome(items, tuple(restored), tuple(errors), refresh_error=str(failure))
             return RecoveryOutcome(items, tuple(restored), tuple(errors), snapshot=refreshed)

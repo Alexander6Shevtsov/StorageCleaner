@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
 from app_version import __version__
 from models.cleanup import CleanupPlan
 from models.recovery import RecoveryItem
-from models.scan_result import FileRecord
+from models.scan_result import FileRecord, ScanMode
 from qt_ui.archive_view import ArchiveDialog
 from qt_ui.duplicates_page import DuplicatesPage
 from qt_ui.icons import icon
@@ -139,6 +139,8 @@ class MainWindow(QMainWindow):
             self.update_controls
         )
         self.scan.start_button.clicked.connect(self.view_model.start_scan)
+        self.scan.mode_selector.currentIndexChanged.connect(self.update_scan_options)
+        self.scan.zip_checkbox.toggled.connect(self.update_scan_options)
         self.scan.cancel_button.clicked.connect(self.cancel_scan)
         self.duplicates.cleanup_requested.connect(self.start_cleanup)
         self.duplicates.cancel_requested.connect(self.cancel_cleanup)
@@ -258,11 +260,18 @@ class MainWindow(QMainWindow):
         self.update_controls()
 
     @Slot()
+    def update_scan_options(self) -> None:
+        self.view_model.scan_mode = ScanMode(self.scan.mode_selector.currentData())
+        self.view_model.analyze_zip = self.scan.zip_checkbox.isChecked()
+
+    @Slot()
     def update_controls(self) -> None:
         model = self.view_model
         enabled = not model.busy and not model.closing
         self.scan.add_button.setEnabled(enabled)
         self.scan.folders.setEnabled(enabled)
+        self.scan.mode_selector.setEnabled(enabled)
+        self.scan.zip_checkbox.setEnabled(enabled)
         selected = bool(self.scan.folders.selectionModel().selectedRows())
         self.scan.remove_button.setEnabled(enabled and selected)
         self.scan.start_button.setEnabled(enabled and bool(model.roots))

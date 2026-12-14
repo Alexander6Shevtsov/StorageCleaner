@@ -6,9 +6,9 @@ from threading import Event
 
 from core.errors import check_cancel
 from models.scan_result import FileRecord, ScanResult
-from services.report_service import markdown_report
+from services.report_service import MARKDOWN_PREVIEW_LIMIT, markdown_preview
 
-PREVIEW_LIMIT = 120_000
+PREVIEW_LIMIT = MARKDOWN_PREVIEW_LIMIT
 CATEGORY_NAMES = (
     "Изображения", "Документы", "ZIP-архивы", "Аудио и видео", "Прочие файлы",
 )
@@ -129,7 +129,7 @@ class PreparedReport:
 def _file_row(record: FileRecord, note: str = "", warning: bool = False) -> TableRow:
     return TableRow(
         record.path.name, record.path.parent.name or record.path.anchor, record.size,
-        record.sha256, note=note, record=record, warning=warning,
+        record.sha256 or "", note=note, record=record, warning=warning,
     )
 
 
@@ -156,9 +156,18 @@ def prepare_report(report: ScanResult, cancel: Event) -> PreparedReport:
     categories: Counter[str] = Counter()
     category_bytes: Counter[str] = Counter()
     logical_bytes = 0
+    known_names: set[str] = set()
+    for group in report.exact_duplicates:
+        for name in group.files:
+            check_cancel(cancel)
+            known_names.add(name)
+    for issue in report.issues:
+        check_cancel(cancel)
+        known_names.add(issue.file)
     for record in report.inventory:
         check_cancel(cancel)
-        lookup[record.file] = record
+        if record.file in known_names:
+            lookup[record.file] = record
         category = _category(record.path)
         categories[category] += 1
         category_bytes[category] += record.size
@@ -244,10 +253,10 @@ def prepare_report(report: ScanResult, cancel: Event) -> PreparedReport:
         tuple((name, category_bytes[name]) for name in CATEGORY_NAMES),
         limitations, sum(len(group.files) for group in report.exact_duplicates),
     )
-    preview = markdown_report(report, cancel)
+    preview, truncated = markdown_preview(report, PREVIEW_LIMIT, cancel)
     check_cancel(cancel)
     return PreparedReport(
         report, stats, tuple(duplicates),
         (tuple(zip_exact), tuple(zip_content), tuple(ambiguous), tuple(zip_issues)),
-        tuple(issues), preview[:PREVIEW_LIMIT], len(preview) > PREVIEW_LIMIT,
+        tuple(issues), preview, truncated,
     )

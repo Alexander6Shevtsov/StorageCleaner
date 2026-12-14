@@ -45,6 +45,7 @@ from PySide6.QtWidgets import (
 
 from app_resources import license_documents
 from app_version import __version__
+from models.scan_result import ScanMode
 from qt_ui.presentation import (
     CATEGORY_NAMES, PreparedReport, compact_size, local_date, local_number,
     savings_share, share,
@@ -310,6 +311,19 @@ class ScanPage(QWidget):
         controls.addWidget(self.remove_button)
         controls.addStretch()
         folders_panel.content.addLayout(controls)
+        options = QHBoxLayout()
+        mode_label = text_label("Режим сканирования")
+        self.mode_selector = QComboBox()
+        self.mode_selector.addItem("Быстрый поиск дубликатов", ScanMode.FAST.value)
+        self.mode_selector.addItem("Полная инвентаризация с SHA-256", ScanMode.FULL.value)
+        self.mode_selector.setAccessibleName("Режим сканирования")
+        mode_label.setBuddy(self.mode_selector)
+        self.zip_checkbox = QCheckBox("Анализировать содержимое ZIP")
+        options.addWidget(mode_label)
+        options.addWidget(self.mode_selector)
+        options.addStretch()
+        folders_panel.content.addLayout(options)
+        folders_panel.content.addWidget(self.zip_checkbox)
         layout.addWidget(folders_panel)
         progress_panel = Panel()
         self.stage = text_label("Готово к сканированию", "section")
@@ -424,7 +438,12 @@ class ArchivesPage(QWidget):
                 self.snapshot.zip_sections[position]
             )
             if not self.table.model.groups:
-                self.table.empty.setText(f"Нет результатов · {self.titles[position]}")
+                text = (
+                    "Анализ содержимого ZIP был выключен при сканировании."
+                    if position > 0 and not self.snapshot.report.zip_analyzed
+                    else f"Нет результатов · {self.titles[position]}"
+                )
+                self.table.empty.setText(text)
 
 
 class ReportsPage(QWidget):

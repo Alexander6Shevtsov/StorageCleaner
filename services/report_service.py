@@ -2,17 +2,20 @@ import html
 import json
 import os
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event
 
 from core import macos_files
 from core.errors import check_cancel
-from models.scan_result import FileRecord, ScanResult, ZipManifest
+from models.scan_result import FileRecord, ScanMode, ScanResult, ZipManifest
 
 type JsonValue = (
     str | int | float | bool | None | list[JsonValue] | dict[str, JsonValue]
 )
+
+MARKDOWN_PREVIEW_LIMIT = 120_000
 
 
 def format_bytes(count: int) -> str:
@@ -51,47 +54,64 @@ def _file_data(record: FileRecord) -> dict[str, JsonValue]:
     return result
 
 
-def report_data(report: ScanResult) -> dict[str, JsonValue]:
-    matches: list[JsonValue] = []
+def _zip_match_data(report: ScanResult) -> Iterator[JsonValue]:
     for match in report.zip_content_matches:
-        files: list[JsonValue] = []
-        for record in match.files:
-            if record.archive is not None:
-                files.append({
-                    "file": record.file,
-                    "sha256": record.sha256,
-                    "metadata_sha256": record.archive.metadata_sha256,
-                })
-        matches.append({
+        files: list[JsonValue] = [
+            {"file": record.file, "sha256": record.sha256,
+             "metadata_sha256": record.archive.metadata_sha256}
+            for record in match.files if record.archive is not None
+        ]
+        yield {
             "content_sha256": match.content_sha256,
             "entry_count": match.entry_count,
             "files": files,
-        })
+        }
+
+
+def _report_fields(report: ScanResult) -> Iterator[tuple[str, JsonValue | Iterator[JsonValue]]]:
+    yield "version", report.version
+    yield "created_utc", report.created_utc.isoformat()
+    yield "mode", report.mode.value
+    yield "zip_analyzed", report.zip_analyzed
+    yield "folders", list(report.folders)
+    yield "file_count", report.file_count
+    yield "total_bytes", report.total_bytes
+    yield "unique_file_bytes", report.unique_file_bytes
+    yield "possible_local_bytes", report.possible_local_bytes
+    yield "exact_duplicates", ({
+        "sha256": duplicate.sha256,
+        "size": duplicate.size,
+        "files": list(duplicate.files),
+        "possible_local_bytes": duplicate.possible_local_bytes,
+        "distinct_file_identities": duplicate.distinct_file_identities,
+    } for duplicate in report.exact_duplicates)
+    yield "zip_content_matches", _zip_match_data(report)
+    yield "issues", ({"file": issue.file, "error": issue.error} for issue in report.issues)
+    yield "inventory", (_file_data(record) for record in report.inventory)
+
+
+def report_data(report: ScanResult) -> dict[str, JsonValue]:
     return {
-        "version": report.version,
-        "created_utc": report.created_utc.isoformat(),
-        "folders": list(report.folders),
-        "file_count": report.file_count,
-        "total_bytes": report.total_bytes,
-        "unique_file_bytes": report.unique_file_bytes,
-        "possible_local_bytes": report.possible_local_bytes,
-        "exact_duplicates": [
-            {
-                "sha256": duplicate.sha256,
-                "size": duplicate.size,
-                "files": list(duplicate.files),
-                "possible_local_bytes": duplicate.possible_local_bytes,
-                "distinct_file_identities": duplicate.distinct_file_identities,
-            }
-            for duplicate in report.exact_duplicates
-        ],
-        "zip_content_matches": matches,
-        "issues": [
-            {"file": issue.file, "error": issue.error}
-            for issue in report.issues
-        ],
-        "inventory": [_file_data(record) for record in report.inventory],
+        name: list(value) if isinstance(value, Iterator) else value
+        for name, value in _report_fields(report)
     }
+
+
+def _json_fragments(report: ScanResult) -> Iterator[str]:
+    encoder = json.JSONEncoder(ensure_ascii=True)
+    yield "{"
+    for index, (name, value) in enumerate(_report_fields(report)):
+        yield (",\n  " if index else "\n  ") + encoder.encode(name) + ": "
+        if isinstance(value, Iterator):
+            yield "["
+            empty = True
+            for item in value:
+                yield (",\n    " if not empty else "\n    ") + encoder.encode(item)
+                empty = False
+            yield "]" if empty else "\n  ]"
+        else:
+            yield from encoder.iterencode(value)
+    yield "\n}\n"
 
 
 def _escape_markdown(value: str) -> str:
@@ -109,16 +129,19 @@ def _escape_markdown(value: str) -> str:
     )
 
 
-def markdown_report(report: ScanResult, cancel: Event | None = None) -> str:
+def _markdown_lines(report: ScanResult, cancel: Event | None) -> Iterator[str]:
     def checkpoint() -> None:
         if cancel is not None:
             check_cancel(cancel)
 
     checkpoint()
-    lines = [
+    scan_mode = "быстрый поиск дубликатов" if report.mode == ScanMode.FAST else "полная инвентаризация"
+    zip_state = "включён" if report.zip_analyzed else "выключен"
+    yield from (
         "# StorageCleaner — локальный аудит",
         "",
         f"Дата UTC: {report.created_utc.isoformat()}",
+        f"Режим: {scan_mode}. Анализ содержимого ZIP: {zip_state}.",
         f"Проверено путей к файлам: {report.file_count}",
         f"Логический объём всех путей: {format_bytes(report.total_bytes)}",
         "Объём уникальных файловых идентификаторов: "
@@ -141,14 +164,14 @@ def markdown_report(report: ScanResult, cancel: Event | None = None) -> str:
         "оценку экономии. Отчёт не подтверждает идентичность облачных копий.",
         "",
         "## Выбранные папки",
-    ]
+    )
     for folder in report.folders:
         checkpoint()
-        lines.append(f"- {_escape_markdown(folder)}")
-    lines.extend(["", "## Точные дубликаты"])
+        yield f"- {_escape_markdown(folder)}"
+    yield from ("", "## Точные дубликаты")
     for index, duplicate in enumerate(report.exact_duplicates, 1):
         checkpoint()
-        lines.extend([
+        yield from (
             "",
             f"### {index}. {format_bytes(duplicate.size)} на файл",
             f"SHA-256: `{duplicate.sha256}`",
@@ -156,43 +179,57 @@ def markdown_report(report: ScanResult, cancel: Event | None = None) -> str:
             f"{duplicate.distinct_file_identities}",
             "Теоретическая экономия локального объёма: "
             f"{format_bytes(duplicate.possible_local_bytes)}",
-        ])
+        )
         for filename in duplicate.files:
             checkpoint()
-            lines.append(f"- {_escape_markdown(filename)}")
-    lines.extend(["", "## ZIP: одинаковые записи, различные исходные байты"])
+            yield f"- {_escape_markdown(filename)}"
+    yield from ("", "## ZIP: одинаковые записи, различные исходные байты")
     for index, match in enumerate(report.zip_content_matches, 1):
         checkpoint()
-        lines.extend([
+        yield from (
             "",
             f"### {index}. Записей: {match.entry_count}",
             f"SHA-256 манифеста: `{match.content_sha256}`",
-        ])
+        )
         for record in match.files:
             checkpoint()
             manifest = record.archive
             if manifest is not None:
-                lines.append(
+                yield (
                     f"- {_escape_markdown(record.file)} — ZIP SHA-256 "
                     f"`{record.sha256}`; метаданные ZIP "
                     f"`{manifest.metadata_sha256}`"
                 )
-    lines.extend(["", "## Ошибки и пропуски"])
+    yield from ("", "## Ошибки и пропуски")
     for issue in report.issues:
         checkpoint()
-        lines.append(
+        yield (
             f"- {_escape_markdown(issue.file)}: "
             f"{_escape_markdown(issue.error)}"
         )
-    lines.extend(["", "## Проверенные файлы"])
+    yield from ("", "## Проверенные файлы" if report.mode == ScanMode.FULL else "## Инвентаризация файлов")
     for record in report.inventory:
         checkpoint()
-        lines.append(
-            f"- {_escape_markdown(record.file)} — {record.size} bytes; "
-            f"SHA-256 `{record.sha256}`"
-        )
+        digest = f"`{record.sha256}`" if record.sha256 is not None else "не вычислялся"
+        yield f"- {_escape_markdown(record.file)} — {record.size} bytes; SHA-256 {digest}"
     checkpoint()
-    return "\n".join(lines) + "\n"
+
+
+def markdown_report(report: ScanResult, cancel: Event | None = None) -> str:
+    return "\n".join(_markdown_lines(report, cancel)) + "\n"
+
+
+def markdown_preview(report: ScanResult, limit: int, cancel: Event) -> tuple[str, bool]:
+    lines: list[str] = []
+    remaining = limit
+    for line in _markdown_lines(report, cancel):
+        fragment = f"{line}\n"
+        if len(fragment) > remaining:
+            lines.append(fragment[:remaining])
+            return "".join(lines), True
+        lines.append(fragment)
+        remaining -= len(fragment)
+    return "".join(lines), False
 
 
 def export_report(report: ScanResult, destination: Path) -> None:
@@ -200,11 +237,8 @@ def export_report(report: ScanResult, destination: Path) -> None:
     if extension not in (".md", ".json"):
         raise ValueError("Выберите расширение .md или .json")
     content = (
-        json.JSONEncoder(ensure_ascii=True, indent=2).iterencode(
-            report_data(report)
-        )
-        if extension == ".json"
-        else (markdown_report(report),)
+        _json_fragments(report) if extension == ".json"
+        else (f"{line}\n" for line in _markdown_lines(report, None))
     )
     with TemporaryDirectory(prefix=".storagecleaner-report-", dir=destination.parent) as directory:
         staged = Path(directory) / destination.name

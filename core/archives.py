@@ -340,8 +340,9 @@ def zip_manifest(
                     member.extra.hex(),
                     member.comment.hex(),
                 )))
+    ordered_entries = tuple(sorted(entries))
     content_digest = hashlib.sha256()
-    for entry in sorted(entries):
+    for entry in ordered_entries:
         check_cancel(cancel)
         content_digest.update(_serialized((
             entry.filename, entry.kind, entry.size, entry.sha256
@@ -359,6 +360,6 @@ def zip_manifest(
     return ZipManifest(
         content_sha256=content_digest.hexdigest(),
         metadata_sha256=metadata_digest.hexdigest(),
-        entries=tuple(sorted(entries)),
+        entries=ordered_entries,
         name_ambiguities=ordered_ambiguities,
     )

@@ -265,7 +265,7 @@ def verify_staged_pair(
 @contextmanager
 def verify_file(record: FileRecord, cancel: Event) -> Iterator[VerifiedFile]:
     evidence = record.cleanup
-    if evidence is None:
+    if evidence is None or record.sha256 is None:
         raise FileChangedError("Нет проверенных данных сканирования")
     check_cancel(cancel)
     require_allowed_path(record.path, evidence.root)
