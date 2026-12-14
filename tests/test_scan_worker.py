@@ -65,15 +65,14 @@ class ScanWorkerTests(FilesystemTestCase):
 
     def test_cancel_after_rendering_discards_report(self) -> None:
         def cancelled_preview(
-            report: ScanResult, cancel: threading.Event | None = None
-        ) -> str:
+            report: ScanResult, limit: int, cancel: threading.Event
+        ) -> tuple[str, bool]:
             preview = markdown_report(report)
-            if cancel is not None:
-                cancel.set()
-            return preview
+            cancel.set()
+            return preview[:limit], len(preview) > limit
 
         with patch(
-            "ui.scan_worker.markdown_report", side_effect=cancelled_preview
+            "ui.scan_worker.markdown_preview", side_effect=cancelled_preview
         ):
             run_scan((self.root,), self.cancel, self.events, self.updates)
         self.assertIsInstance(self.events.get_nowait(), ScanStopped)

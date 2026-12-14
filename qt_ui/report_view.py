@@ -121,7 +121,12 @@ class FormattedReport(QScrollArea):
             for group in snapshot.issues[:SAMPLE_LIMIT]
         )
         files = tuple(
-            (record.file, compact_size(record.size), record.sha256)
+            (
+                record.file,
+                compact_size(record.size) if record.sha256 is not None
+                else f"{compact_size(record.size)} · SHA-256 не вычислялся",
+                record.sha256 or "",
+            )
             for record in snapshot.report.inventory[:SAMPLE_LIMIT]
         )
         counts = (

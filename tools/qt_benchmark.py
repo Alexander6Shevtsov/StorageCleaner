@@ -12,12 +12,12 @@ from PySide6.QtCore import QAbstractAnimation, QEventLoop, QTimer, Qt, Slot, qVe
 from PySide6.QtWidgets import QApplication
 
 from core.scanner import ProgressCallback, scan_folders
-from models.scan_result import ScanResult
+from models.scan_result import ScanMode, ScanResult
 from qt_ui.application import create_application
 from qt_ui.main_window import MainWindow
 from qt_ui.navigation import SECTIONS
 from qt_ui.presentation import PreparedReport, prepare_report
-from services.report_service import JsonValue, export_report, markdown_report, report_data
+from services.report_service import JsonValue, export_report, markdown_preview, markdown_report, report_data
 from tools.benchmark import environment_data, load_dataset, peak_rss_bytes, validate_report
 from tools.generate_test_data import DatasetManifest, new_output_directory
 from tools.gui_probe import delay_summary
@@ -84,10 +84,11 @@ class QtBenchmark:
     def measured_scan(
         self, roots: tuple[Path, ...], cancel: Event,
         notify: ProgressCallback | None = None,
+        *, mode: ScanMode, analyze_zip: bool,
     ) -> ScanResult:
         started = perf_counter()
         try:
-            return scan_folders(roots, cancel, notify)
+            return scan_folders(roots, cancel, notify, mode=mode, analyze_zip=analyze_zip)
         finally:
             self.worker_ms["core_scan_ms"] = (perf_counter() - started) * 1000
 
@@ -96,14 +97,14 @@ class QtBenchmark:
         try:
             return prepare_report(report, cancel)
         finally:
-            self.worker_ms["prepare_ui_and_markdown_ms"] = (perf_counter() - started) * 1000
+            self.worker_ms["prepare_ui_and_preview_ms"] = (perf_counter() - started) * 1000
 
-    def measured_markdown(self, report: ScanResult, cancel: Event) -> str:
+    def measured_markdown(self, report: ScanResult, limit: int, cancel: Event) -> tuple[str, bool]:
         started = perf_counter()
         try:
-            return markdown_report(report, cancel)
+            return markdown_preview(report, limit, cancel)
         finally:
-            self.worker_ms["markdown_build_ms"] = (perf_counter() - started) * 1000
+            self.worker_ms["markdown_preview_ms"] = (perf_counter() - started) * 1000
 
     def measured_export(self, report: ScanResult, path: Path) -> None:
         started = perf_counter()
@@ -223,13 +224,17 @@ class QtBenchmark:
     def run(
         self, data_root: Path, manifest: DatasetManifest, output: Path, delay_ms: int,
     ) -> dict[str, JsonValue]:
+        self.window.scan.mode_selector.setCurrentIndex(
+            self.window.scan.mode_selector.findData(ScanMode.FULL.value)
+        )
+        self.window.scan.zip_checkbox.setChecked(True)
         self.model.add_roots((data_root,))
         self.start_heartbeat()
         started = perf_counter()
         with (
             patch("qt_ui.view_model.scan_folders", self.measured_scan),
             patch("qt_ui.view_model.prepare_report", self.measured_prepare),
-            patch("qt_ui.presentation.markdown_report", self.measured_markdown),
+            patch("qt_ui.presentation.markdown_preview", self.measured_markdown),
         ):
             try:
                 self.wait_for_idle(self.model.start_scan)

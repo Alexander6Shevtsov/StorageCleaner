@@ -5,10 +5,12 @@ from unittest.mock import patch
 
 from core.errors import ScanCancelled
 from core.scanner import scan_folders
-from models.scan_result import ScanIssue
+from models.scan_result import ScanIssue, ScanMode
+from services import report_service
 from services.report_service import (
     export_report,
     format_bytes,
+    markdown_preview,
     markdown_report,
     report_data,
 )
@@ -145,3 +147,33 @@ class ReportServiceTests(FilesystemTestCase):
     def test_byte_formatting_is_numeric(self) -> None:
         self.assertEqual(format_bytes(1_048_576), "1.00 MiB (1,048,576 bytes)")
         self.assertEqual(format_bytes(0), "0.00 MiB (0 bytes)")
+
+    def test_fast_report_distinguishes_unhashed_files_and_disabled_zip(self) -> None:
+        self.write_file("one.bin", b"one")
+        self.write_file("two.zip", b"broken")
+        self.write_file("three.bin", b"three")
+        report = scan_folders([self.root], self.cancel, mode=ScanMode.FAST)
+        data = report_data(report)
+        self.assertEqual(data["mode"], "fast")
+        self.assertEqual(data["version"], "2.1")
+        self.assertFalse(data["zip_analyzed"])
+        self.assertEqual([entry["sha256"] for entry in data["inventory"]], [None, None, None])
+        self.assertIn("SHA-256 не вычислялся", markdown_report(report))
+        destination = self.root / "fast.json"
+        with patch("services.report_service.report_data", side_effect=AssertionError):
+            export_report(report, destination)
+        self.assertEqual(json.loads(destination.read_text()), data)
+
+    def test_bounded_preview_matches_full_prefix_and_skips_late_entries(self) -> None:
+        self.write_file("start.bin")
+        report = scan_folders([self.root], self.cancel)
+        report = replace(report, issues=(
+            ScanIssue("first", "x" * 2048), ScanIssue("late", "leave for export"),
+        ))
+        full = markdown_report(report)
+        with patch.object(report_service, "_escape_markdown", wraps=report_service._escape_markdown) as escape:
+            limit = full.index("first") + 12
+            preview, truncated = markdown_preview(report, limit, self.cancel)
+        self.assertEqual(preview, full[:limit])
+        self.assertTrue(truncated)
+        self.assertFalse(any(call.args == ("late",) for call in escape.call_args_list))

@@ -50,7 +50,7 @@ from core.errors import ScanCancelled
 from core.scanner import ProgressCallback, scan_folders
 from models.cleanup import CleanupStatus
 from models.recovery import CleanupPhase, RecoveryState
-from models.scan_result import DirectoryIdentity, ScanProgress, ScanResult
+from models.scan_result import DirectoryIdentity, ScanMode, ScanProgress, ScanResult
 from qt_ui.application import create_application
 from qt_ui.main_window import MainWindow
 from qt_ui.archive_view import ArchiveDialog, ArchiveRows
@@ -94,6 +94,8 @@ class QtInterfaceTests(FilesystemTestCase):
         self.window = MainWindow(self.application)
         self.window.theme.motion_enabled = False
         self.model = self.window.view_model
+        self.assertEqual(self.model.scan_mode, ScanMode.FAST)
+        self.assertFalse(self.model.analyze_zip)
         self.addCleanup(self.close_window)
         self.window.show()
         self.application.processEvents()
@@ -170,6 +172,10 @@ class QtInterfaceTests(FilesystemTestCase):
         self.assertEqual(dialog_destroyed, [True])
 
     def scan_dataset(self) -> tuple[PreparedReport, DatasetManifest]:
+        self.window.scan.mode_selector.setCurrentIndex(
+            self.window.scan.mode_selector.findData(ScanMode.FULL.value)
+        )
+        self.window.scan.zip_checkbox.setChecked(True)
         destination = self.root / "dataset"
         manifest = generate_dataset(destination, Profile("qt-unit", 128, 0, 100_000))
         self.model.add_roots((destination / "data",))
@@ -184,6 +190,7 @@ class QtInterfaceTests(FilesystemTestCase):
     def slow_scan(
         self, roots: Iterable[Path], cancel: Event,
         notify: ProgressCallback | None = None,
+        *, mode: ScanMode, analyze_zip: bool,
     ) -> ScanResult:
         self.assertEqual(tuple(roots), self.model.roots)
         if notify is not None:
@@ -873,6 +880,41 @@ class QtInterfaceTests(FilesystemTestCase):
         self.assertTrue(any("&lt;q&gt;" in str(value) for value in tooltips))
         self.assertEqual(self.window.notice_label.textFormat(), Qt.TextFormat.PlainText)
         self.assertIn("&lt;q&gt;", self.window.reports.preview.toPlainText())
+
+    def test_scan_mode_and_zip_controls_are_independent(self) -> None:
+        self.write_file("document.txt", b"document")
+        self.write_file("broken.zip", b"invalid ZIP")
+        self.model.add_roots((self.root,))
+
+        self.window.scan.start_button.click()
+        self.wait_idle()
+        fast = self.model.snapshot.report
+        self.assertEqual(fast.mode, ScanMode.FAST)
+        self.assertFalse(fast.zip_analyzed)
+        self.assertTrue(all(record.sha256 is None for record in fast.inventory))
+        self.assertEqual(fast.issues, ())
+
+        self.window.scan.mode_selector.setCurrentIndex(
+            self.window.scan.mode_selector.findData(ScanMode.FULL.value)
+        )
+        self.window.scan.start_button.click()
+        self.wait_idle()
+        full = self.model.snapshot.report
+        self.assertEqual(full.mode, ScanMode.FULL)
+        self.assertFalse(full.zip_analyzed)
+        self.assertTrue(all(record.sha256 for record in full.inventory))
+        self.assertEqual(full.issues, ())
+
+        self.window.scan.zip_checkbox.setChecked(True)
+        self.window.scan.start_button.click()
+        self.wait_idle()
+        deep = self.model.snapshot.report
+        self.assertTrue(deep.zip_analyzed)
+        self.assertEqual([record.sha256 for record in deep.inventory], [
+            record.sha256 for record in full.inventory
+        ])
+        self.assertEqual(len(deep.issues), 1)
+        self.assertTrue(deep.issues[0].error.startswith("ZIP:"))
 
     def test_preview_is_bounded_but_export_is_complete(self) -> None:
         with patch("qt_ui.presentation.PREVIEW_LIMIT", 100):

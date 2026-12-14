@@ -6,7 +6,7 @@ from threading import Event
 from core.errors import ScanCancelled, check_cancel
 from core.scanner import scan_folders
 from models.scan_result import ScanProgress, ScanResult
-from services.report_service import export_report, markdown_report
+from services.report_service import MARKDOWN_PREVIEW_LIMIT, export_report, markdown_preview
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,7 +52,9 @@ def run_scan(
 
     try:
         report = scan_folders(roots, cancel, notify)
-        preview = markdown_report(report, cancel)
+        preview, truncated = markdown_preview(report, MARKDOWN_PREVIEW_LIMIT, cancel)
+        if truncated:
+            preview += "\n\nПоказано начало отчёта. Полные данные доступны в экспорте."
         check_cancel(cancel)
         events.put(ScanCompleted(report, preview))
     except ScanCancelled:

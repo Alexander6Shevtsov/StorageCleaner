@@ -13,7 +13,7 @@ LAST_USED_ATTRIBUTES = frozenset({b"com.apple.lastuseddate", b"com.apple.lastuse
 
 
 def _variant(record: FileRecord, mode: CleanupMode) -> VariantKey | None:
-    if record.cleanup is None or record.fingerprint.links != 1:
+    if record.sha256 is None or record.cleanup is None or record.fingerprint.links != 1:
         return None
     metadata = record.cleanup.metadata
     if mode == CleanupMode.CONTENT:
@@ -67,7 +67,8 @@ def _difference(keeper: FileRecord, record: FileRecord) -> tuple[str, str]:
 
 class CleanupSelection:
     def __init__(self, report: ScanResult, mode: CleanupMode = CleanupMode.STRICT) -> None:
-        records = {record.file: record for record in report.inventory}
+        names = {name for group in report.exact_duplicates for name in group.files}
+        records = {record.file: record for record in report.inventory if record.file in names} if names else {}
         self.mode = mode
         self.groups: dict[GroupKey, tuple[FileRecord, ...]] = {}
         self.variants: dict[Path, VariantKey] = {}
