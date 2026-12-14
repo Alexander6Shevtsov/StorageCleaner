@@ -3,7 +3,7 @@
 Hello Qt for Python and Qt release engineering teams,
 
 We are preparing the LGPLv3 corresponding source for the macOS ARM64
-distribution of StorageCleaner 1.0.0. It uses only these two PyPI wheels.
+distribution of StorageCleaner 1.1.0. It uses only these two PyPI wheels.
 
 | Wheel uploaded on 1 December 2026 | SHA-256 |
 |---|---|
