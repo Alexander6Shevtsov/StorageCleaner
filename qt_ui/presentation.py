@@ -111,7 +111,7 @@ class PreparedReport:
 
 def _file_row(record: FileRecord, note: str = "", warning: bool = False) -> TableRow:
     return TableRow(
-        record.path.name, record.path.parent.name or record.path.anchor, record.size,
+        record.name, record.directory.name or record.directory.anchor, record.size,
         record.sha256 or "", note=note, record=record, warning=warning,
     )
 
@@ -179,7 +179,7 @@ def prepare_report(report: ScanResult, cancel: Event) -> PreparedReport:
         )
         prepared = _row_group(summary, members)
         duplicates.append(prepared)
-        if any(lookup[name].path.suffix.casefold() == ".zip" for name in names):
+        if any(lookup[name].suffix.casefold() == ".zip" for name in names):
             zip_exact.append(prepared)
     zip_content: list[RowGroup] = []
     rows_left = TABLE_ROW_LIMIT

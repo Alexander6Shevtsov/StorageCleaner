@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event
-from time import perf_counter
+from time import perf_counter, process_time
 
 from PySide6.QtCore import QEventLoop, QSettings, QTimer, Qt
 
@@ -24,6 +24,11 @@ def milliseconds(start):
 def peak_mib():
     rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     return round(rss / (1024**2 if sys.platform == "darwin" else 1024), 2)
+
+
+def current_mib():
+    measured = subprocess.check_output(["ps", "-o", "rss=", "-p", str(os.getpid())], text=True)
+    return round(int(measured) / 1024, 2)
 
 
 def wait_for(condition):
@@ -48,6 +53,7 @@ def inventory_fixture(count):
 
     root = Path("/synthetic-storage")
     storage_fields = hasattr(FileRecord, "allocated_blocks")
+    shared_directory = hasattr(FileRecord, "directory")
 
     def records():
         for index in range(count):
@@ -57,15 +63,21 @@ def inventory_fixture(count):
             stem = "capture" if index % 4 == 0 else "asset"
             extension = "mov" if index % 3 == 0 else "bin"
             name = f"{stem}-{index:07d}.{extension}"
-            path = folder / name
-            name = path.name
             size = (index * 104_729) % (8 * 1024**3)
             fingerprint = FileFingerprint(1, index + 1, size, 1_760_000_000 * 10**9, 0, 1)
-            if storage_fields:
+            if shared_directory:
+                blocks = 8 if index % 25 == 0 else (size + 511) // 512
+                yield FileRecord(directory=folder, name=name, file=f"{prefix}/{name}",
+                                 fingerprint=fingerprint, allocated_blocks=blocks, scan_root=root)
+            elif storage_fields:
+                path = folder / name
+                name = path.name
                 blocks = 8 if index % 25 == 0 else (size + 511) // 512
                 yield FileRecord(path, f"{prefix}/{name}", None, fingerprint,
                                  allocated_blocks=blocks, scan_root=root)
             else:
+                path = folder / name
+                name = path.name
                 yield FileRecord(path, f"{prefix}/{name}", None, fingerprint)
 
     return ScanResult(
@@ -86,6 +98,8 @@ def sample(source, count, strategy):
     phase = "fixture"
     pauses = []
     starts = {}
+    cpu_start = process_time()
+    wall_start = perf_counter()
 
     def gc_callback(action, details):
         generation = details["generation"]
@@ -93,13 +107,15 @@ def sample(source, count, strategy):
             starts[generation] = perf_counter()
         else:
             elapsed = milliseconds(starts.pop(generation))
-            if elapsed >= 10:
-                pauses.append({"phase": phase, "generation": generation, "ms": elapsed})
+            if elapsed >= 10 or generation == 2:
+                pauses.append({"phase": phase, "generation": generation, "ms": elapsed,
+                               "collected": details["collected"], "uncollectable": details["uncollectable"]})
 
     gc.callbacks.append(gc_callback)
     try:
         report = inventory_fixture(count)
-        metrics = {"files": count, "fixture_peak_rss_mib": peak_mib()}
+        metrics = {"files": count, "fixture_peak_rss_mib": peak_mib(),
+                   "fixture_duration_ms": milliseconds(wall_start), "gc_thresholds": gc.get_threshold()}
         if strategy:
             phase = strategy
             started = perf_counter()
@@ -139,11 +155,20 @@ def sample(source, count, strategy):
                 application.processEvents()
                 beats.clear()
                 last_beat = started = perf_counter()
+                cpu = process_time()
                 operation()
+                cpu_ms = (process_time() - cpu) * 1000
                 duration = milliseconds(started)
                 received = len(beats)
                 wait_for(lambda: len(beats) > received)
-                metrics[name] = {"duration_ms": duration, "max_heartbeat_ms": max(beats)}
+                ordered = sorted(beats)
+                metrics[name] = {
+                    "duration_ms": duration, "cpu_ms": round(cpu_ms, 3), "heartbeat_samples": len(beats),
+                    "p50_heartbeat_ms": statistics.median(beats),
+                    "p95_heartbeat_ms": ordered[(95 * len(beats) - 1) // 100],
+                    "p99_heartbeat_ms": ordered[(99 * len(beats) - 1) // 100],
+                    "max_heartbeat_ms": max(beats),
+                }
 
             def prepare():
                 worker = TaskThread(lambda cancel, _: prepare_report(report, cancel), window)
@@ -228,6 +253,7 @@ def sample(source, count, strategy):
                     files.name.setText("capture")
                     files.extension.setText("mov")
                     files.path.setText("area")
+                    files.load()
                     wait_for(lambda: files.page is not None)
 
                 run_phase("files_filter", filter_files)
@@ -247,10 +273,15 @@ def sample(source, count, strategy):
                 metrics[phase] = measure_cancel(lambda cancel, _: analyze_folders(report, cancel))
 
             metrics["peak_rss_mib"] = peak_mib()
-            metrics["gc_pauses_ge_10_ms"] = pauses
+            metrics["resident_with_report_mib"] = current_mib()
             heartbeat.stop()
             window.close()
             application.processEvents()
+            del report
+            metrics["resident_after_close_mib"] = current_mib()
+            metrics["gc_pauses"] = pauses
+            metrics["cpu_ms"] = (process_time() - cpu_start) * 1000
+            metrics["wall_ms"] = milliseconds(wall_start)
             return metrics
     finally:
         gc.callbacks.remove(gc_callback)

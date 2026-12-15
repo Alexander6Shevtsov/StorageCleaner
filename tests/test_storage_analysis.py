@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from core.errors import ScanCancelled
 from core.scanner import scan_folders
-from core.storage_analysis import FILE_PAGE_SIZE, FileQuery, analyze_folders, select_files
+from core.storage_analysis import FILE_PAGE_SIZE, FileQuery, analyze_folders, select_file_pages, select_files
 from models.scan_result import FileFingerprint, FileRecord, ScanIssue, ScanMode, ScanResult, ScanRoot, StorageCapacity
 from services.report_service import markdown_report, report_data
 from tests.support import FilesystemTestCase
@@ -61,6 +61,23 @@ class StorageAnalysisTests(unittest.TestCase):
                          [("/", 90), (str(nested), 60)])
         self.assertEqual([child.path for child in total.children[0].children], ["/usr"])
 
+    def test_folder_index_rolls_up_interleaved_branches_and_preserves_ties(self) -> None:
+        root = Path("/data")
+        report = report_with(
+            file_record(root, "first/file.bin", 1, 1, blocks=1),
+            file_record(root, "second/deep/sub/file.bin", 5, 2, blocks=2),
+            file_record(root, "first/deep/sub/file.bin", 4, 3, blocks=1),
+            file_record(root, "second/other.bin", 0, 4, blocks=0),
+        )
+        total = analyze_folders(report, Event()).total
+        top, = total.children
+        first, second = top.children
+        self.assertEqual((first.path, second.path), ("/data/first", "/data/second"))
+        self.assertEqual((first.logical_bytes, second.logical_bytes, total.logical_bytes), (5, 5, 10))
+        self.assertEqual((first.allocated_bytes, second.allocated_bytes, total.allocated_bytes),
+                         (1024, 1024, 2048))
+        self.assertEqual(first.children[-1].children[0].direct_paths, 1)
+
     def test_size_pages_include_all_ties_once_in_either_direction(self) -> None:
         root = Path("/data")
         inventory = tuple(
@@ -80,6 +97,44 @@ class StorageAnalysisTests(unittest.TestCase):
                     found.extend(page.records)
                 order = sorted(enumerate(inventory), key=lambda row: (row[1].size, row[0]), reverse=not ascending)
                 self.assertEqual(found, [record for _, record in order])
+
+    def test_prefetched_pages_preserve_cursors_and_count_across_windows(self) -> None:
+        root = Path("/data")
+        inventory = tuple(
+            file_record(root, f"{position}.bin", position % 3, position)
+            for position in range(FILE_PAGE_SIZE * 5 + 7)
+        )
+        for ascending in (True, False):
+            with self.subTest(ascending=ascending):
+                query = FileQuery(ascending=ascending)
+                cancel = Event()
+                first = select_file_pages(inventory, query, cancel).pages
+                second = select_file_pages(inventory, query, cancel, first[-1].next_cursor).pages
+                self.assertEqual(len(first), 4)
+                self.assertIsNone(second[-1].next_cursor)
+                self.assertTrue(all(page.matches == len(inventory) for page in (*first, *second)))
+                order = sorted(range(len(inventory)), key=lambda index: (inventory[index].size, index),
+                               reverse=not ascending)
+                self.assertEqual([record for page in (*first, *second) for record in page.records],
+                                 [inventory[index] for index in order])
+
+    def test_compact_record_keeps_path_components_after_replacement(self) -> None:
+        root = Path("/data")
+        directory = root / "Поездки"
+        fingerprint = FileFingerprint(1, 2, 3, 4, 5, 1)
+        filename = "Cafe\u0301.tar.gz"
+        compact = FileRecord(directory=directory, name=filename, file=f"Disk/{filename}",
+                             fingerprint=fingerprint, scan_root=root)
+        legacy = FileRecord(directory / filename, compact.file, None, fingerprint, scan_root=root)
+        self.assertEqual(compact, legacy)
+        updated = replace(compact, sha256="test")
+        self.assertIs(updated.directory, directory)
+        self.assertEqual((updated.path, updated.suffix), (directory / filename, ".gz"))
+        moved = replace(updated, path=root / ".profile")
+        self.assertEqual((moved.path, moved.suffix), (root / ".profile", ""))
+        for filename in ("..hidden", "example.", "example..", "....", ".hidden.zip"):
+            path = root / filename
+            self.assertEqual(replace(updated, path=path).suffix, path.suffix)
 
     def test_file_filters_combine_and_respect_exact_extension_and_directory(self) -> None:
         root = Path("/data")

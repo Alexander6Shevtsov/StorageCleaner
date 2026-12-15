@@ -173,6 +173,17 @@ class ResultsPage(QWidget):
         self.folders.deactivate()
         super().hideEvent(event)
 
+    def release_report(self) -> None:
+        self.storage_worker.shutdown()
+        self.snapshot = None
+        self.cleanup_available = False
+        self.large_files.set_report(None)
+        self.folders.set_report(None)
+        self.duplicates.report = None
+        self.duplicates.model.set_selection(None, ())
+        self.issues.set_groups(())
+        self.stack.setCurrentIndex(0)
+
     def open_folder_files(self, directory: Path, root: Path) -> None:
         self.large_files.clear_page()
         self.large_files.set_directory(directory, root)

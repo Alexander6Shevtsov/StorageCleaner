@@ -11,8 +11,8 @@ from PySide6.QtWidgets import (
 )
 
 from core.storage_analysis import (
-    FILE_PAGE_SIZE, FileCursor, FilePage, FileQuery, FolderAnalysis, FolderUsage,
-    analyze_folders, select_files,
+    FILE_PAGE_SIZE, FileCursor, FilePage, FilePages, FileQuery, FolderAnalysis, FolderUsage,
+    analyze_folders, select_file_pages,
 )
 from models.scan_result import FileRecord, ScanResult
 from qt_ui.presentation import compact_size, local_number
@@ -112,14 +112,14 @@ class FileTableModel(StorageTableModel):
             return None
         match column:
             case 0:
-                return record.path.name
+                return record.name
             case 1:
                 return compact_size(record.size)
             case 2:
                 size = record.allocated_bytes
                 return compact_size(size) if size is not None else "Недоступно"
             case 3:
-                return str(record.path.parent)
+                return str(record.directory)
             case 4:
                 try:
                     value = datetime.fromtimestamp(record.fingerprint.modified_ns // 1_000_000_000)
@@ -236,6 +236,7 @@ class LargeFilesPage(QWidget):
         self.worker = worker
         self.report: ScanResult | None = None
         self.page: FilePage | None = None
+        self.cached_pages: dict[FileCursor | None, FilePage] = {}
         self.cursors: list[FileCursor | None] = [None]
         self.directory: Path | None = None
         self.root: Path | None = None
@@ -340,6 +341,7 @@ class LargeFilesPage(QWidget):
     def clear_page(self) -> None:
         self.debounce.stop()
         self.page = None
+        self.cached_pages.clear()
         self.cursors = [None]
         self.model.set_records(())
         self.update_actions()
@@ -394,21 +396,32 @@ class LargeFilesPage(QWidget):
         )
         inventory = self.report.inventory
         cursor = self.cursors[-1]
+        if cursor in self.cached_pages:
+            self.show_page(self.cached_pages[cursor])
+            return
         self.page = None
         self.model.set_records(())
         self.status.setText("Подготовка выборки…")
         self.retry.hide()
         self.cancel_button.show()
         self.update_actions()
-        self.worker.submit(lambda cancel, _: select_files(inventory, query, cancel, cursor), self.loaded)
+        self.worker.submit(lambda cancel, _: select_file_pages(inventory, query, cancel, cursor), self.loaded)
 
     def loaded(self, outcome: TaskOutcome) -> None:
         self.cancel_button.hide()
-        page = outcome.value
-        if not isinstance(page, FilePage):
+        result = outcome.value
+        if not isinstance(result, FilePages):
             self.status.setText(outcome.error or "Выборка отменена.")
             self.retry.show()
             return
+        self.cached_pages.clear()
+        cursor = self.cursors[-1]
+        for page in result.pages:
+            self.cached_pages[cursor] = page
+            cursor = page.next_cursor
+        self.show_page(result.pages[0])
+
+    def show_page(self, page: FilePage) -> None:
         self.page = page
         self.model.set_records(page.records)
         start = (len(self.cursors) - 1) * FILE_PAGE_SIZE + 1

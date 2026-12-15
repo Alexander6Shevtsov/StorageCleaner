@@ -17,7 +17,7 @@ from core.hashing import (
     read_fingerprint_at, stream_hash,
 )
 from core.scanner import scan_folders
-from models.scan_result import FileFingerprint, ScanMode, ScanProgress, ZipManifest
+from models.scan_result import FileFingerprint, ScanMode, ScanProgress, ScanStage, ZipManifest
 from services.report_service import markdown_report
 from tests.support import FilesystemTestCase
 
@@ -364,6 +364,19 @@ class ScannerTests(FilesystemTestCase):
         with patch("core.scanner.read_fingerprint_at", side_effect=interrupt):
             with self.assertRaises(ScanCancelled):
                 scan_folders([self.root], self.cancel, mode=ScanMode.FAST)
+
+    def test_final_validation_keeps_later_batches_after_a_missing_file(self) -> None:
+        files = [self.write_file(f"data/{index:03d}.bin", bytes(index)) for index in range(260)]
+
+        def remove_first_at_verification(update: ScanProgress) -> None:
+            if update.stage is ScanStage.VERIFICATION:
+                files[0].unlink(missing_ok=True)
+
+        report = scan_folders([self.root], self.cancel, remove_first_at_verification,
+                              mode=ScanMode.FAST, detailed_progress=True)
+        self.assertEqual([record.path for record in report.inventory], files[1:])
+        self.assertEqual(len(report.issues), 1)
+        self.assertTrue(report.issues[0].file.endswith("/000.bin"))
 
     @unittest.skipUnless(sys.platform == "darwin", "Флаг dataless доступен в macOS")
     def test_fast_reports_dataless_even_when_file_size_is_unique(self) -> None:

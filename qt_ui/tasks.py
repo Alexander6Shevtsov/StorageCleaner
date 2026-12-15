@@ -6,7 +6,7 @@ from threading import Event, Lock
 from PySide6.QtCore import QObject, QThread
 
 from core.errors import ScanCancelled
-from core.storage_analysis import FilePage, FolderAnalysis
+from core.storage_analysis import FilePages, FolderAnalysis
 from models.cleanup import CleanupResult
 from models.recovery import RecoveryItem
 from models.scan_result import ScanProgress
@@ -49,7 +49,7 @@ class TaskOutcome:
 
 
 type ProgressSink = Callable[[TaskProgress], None]
-type TaskValue = PreparedReport | CleanupOutcome | RecoveryOutcome | Path | FilePage | FolderAnalysis
+type TaskValue = PreparedReport | CleanupOutcome | RecoveryOutcome | Path | FilePages | FolderAnalysis
 type TaskOperation = Callable[[Event, ProgressSink], TaskValue]
 
 

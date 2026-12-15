@@ -49,7 +49,7 @@ from core.cleanup_safety import STAGING_PREFIX
 from core.errors import ScanCancelled
 from core.scan_scope import Volume, VolumeKind
 from core.scanner import ProgressCallback, scan_folders
-from core.storage_analysis import FilePage
+from core.storage_analysis import FILE_PAGE_SIZE, FilePage, FilePages, select_file_pages
 from models.cleanup import CleanupStatus
 from models.recovery import CleanupPhase, RecoveryState
 from models.scan_result import DirectoryIdentity, ScanIssue, ScanMode, ScanProgress, ScanResult, ScanScope
@@ -1369,9 +1369,9 @@ class QtInterfaceTests(FilesystemTestCase):
             started.set()
             if cancel.wait(3):
                 cancelled.set()
-            return FilePage(inventory, len(inventory), None)
+            return FilePages((FilePage(inventory, len(inventory), None),))
 
-        with patch("qt_ui.storage_pages.select_files", side_effect=select):
+        with patch("qt_ui.storage_pages.select_file_pages", side_effect=select):
             results.tabs.setCurrentWidget(files)
             self.wait_started(started)
             results.tabs.setCurrentWidget(results.issues)
@@ -1402,6 +1402,48 @@ class QtInterfaceTests(FilesystemTestCase):
                 self.assertEqual(header.sortIndicatorSection(), 1)
                 expected = Qt.SortOrder.AscendingOrder if column else Qt.SortOrder.DescendingOrder
                 self.assertEqual(header.sortIndicatorOrder(), expected)
+
+    def test_large_files_reuses_pages_until_filter_or_report_changes(self) -> None:
+        self.write_file("sample.bin")
+        report = scan_folders((self.root,), self.cancel, mode=ScanMode.FAST)
+        template, = report.inventory
+        records = tuple(
+            replace(template, path=self.root / f"{index:03d}.bin", file=f"{index:03d}.bin")
+            for index in range(FILE_PAGE_SIZE + 1)
+        )
+        self.window.show_report(prepare_report(replace(report, inventory=records), self.cancel))
+        self.window.navigate(Section.RESULTS)
+        results = self.window.results
+        files = results.large_files
+
+        def wait_for_page() -> FilePage:
+            for _ in range(150):
+                if files.page is not None:
+                    return files.page
+                QTest.qWait(20)
+            self.fail(files.status.text())
+
+        with patch("qt_ui.storage_pages.select_file_pages", wraps=select_file_pages) as select:
+            results.tabs.setCurrentWidget(files)
+            self.assertEqual(wait_for_page().records, tuple(reversed(records[1:])))
+            files.next.click()
+            self.assertEqual(wait_for_page().records, records[:1])
+            files.previous.click()
+            self.assertEqual(wait_for_page().matches, len(records))
+            self.assertEqual(select.call_count, 1)
+
+            files.name.setText("000")
+            self.assertEqual(wait_for_page().records, records[:1])
+            self.assertEqual(select.call_count, 2)
+
+            self.window.show_report(prepare_report(report, self.cancel))
+            self.assertEqual(wait_for_page().matches, 0)
+            self.assertEqual(select.call_count, 3)
+            self.window.close()
+
+        self.assertIsNone(files.report)
+        self.assertFalse(files.cached_pages)
+        self.assertIsNone(results.snapshot)
 
     def test_finder_receives_a_literal_path_and_rejects_moved_files(self) -> None:
         source = self.write_file("a;$(literal).bin", b"data")
