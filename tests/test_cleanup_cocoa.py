@@ -21,10 +21,11 @@ from core.cleanup_safety import STAGING_PREFIX
 from core.hashing import open_directory
 from models.cleanup import CleanupMode, CleanupStatus
 from models.recovery import CleanupPhase, RecoveryState
-from models.scan_result import DirectoryIdentity
+from models.scan_result import DirectoryIdentity, ScanScope
 from qt_ui.application import create_application
 from qt_ui.main_window import MainWindow
-from qt_ui.recovery_view import RecoveryDialog
+from qt_ui.navigation import Section
+from qt_ui.recovery_view import RecoveryPage
 from services.cleanup_journal import CleanupJournal
 from services.cleanup_plan import CleanupSelection
 from tests.cocoa_cleanup_fixtures import create_fixture
@@ -80,6 +81,7 @@ class CleanupCocoaTests(unittest.TestCase):
 
     def click(self, widget) -> None:
         self.assertTrue(widget.isEnabled())
+        self.assertTrue(widget.isVisible())
         QTest.mouseClick(widget, Qt.MouseButton.LeftButton)
 
     def navigate(self, page: int) -> None:
@@ -88,7 +90,9 @@ class CleanupCocoaTests(unittest.TestCase):
         QTest.mouseClick(sidebar.viewport(), Qt.MouseButton.LeftButton, pos=rect.center())
 
     def scan(self, expected: int = 11) -> None:
-        self.navigate(1)
+        self.navigate(Section.SCAN)
+        selector = self.window.scan.scope_selector
+        selector.setCurrentIndex(selector.findData(ScanScope.FOLDERS.value))
         folders = self.window.scan.folders.viewport()
         mime = QMimeData()
         mime.setUrls([QUrl.fromLocalFile(str(self.source))])
@@ -100,7 +104,7 @@ class CleanupCocoaTests(unittest.TestCase):
         self.click(self.window.scan.start_button)
         self.wait_for(lambda: not self.window.view_model.busy)
         self.assertEqual(self.window.view_model.snapshot.report.file_count, expected)
-        self.navigate(2)
+        self.assertEqual(self.window.stack.currentIndex(), Section.RESULTS)
         QTest.qWait(80)
 
     def row(self, ending: str, *, group: bool = False):
@@ -169,6 +173,20 @@ class CleanupCocoaTests(unittest.TestCase):
         if errors:
             raise errors[0]
 
+    def in_recovery(self, action) -> None:
+        if self.window.stack.currentIndex() == Section.RECOVERY:
+            self.window.recovery.refresh_button.click()
+        else:
+            self.navigate(Section.RECOVERY)
+        self.wait_for(lambda: not self.window.view_model.busy)
+        self.assertTrue(self.window.recovery.isVisible())
+        action(self.window.recovery)
+
+    def select_all_copies(self) -> None:
+        if not self.page.selection_button.isChecked():
+            self.click(self.page.selection_button)
+        self.click(self.page.all_button)
+
     def move_selected(self, expected: int, name: str, *, file_count: int = 11, evidence: bool = True) -> None:
         self.assertEqual(len(self.page.model.selection.selected), expected)
 
@@ -234,25 +252,24 @@ class CleanupCocoaTests(unittest.TestCase):
         self.move_selected(1, name)
         self.check_result({target}, name)
 
-        def recover(dialog: RecoveryDialog) -> None:
-            self.assertEqual(dialog.tree.topLevelItem(0).text(3), "Из корзины")
-            self.assertIn("Доступно  1", dialog.count.text())
+        def recover(dialog: RecoveryPage) -> None:
+            self.assertEqual(dialog.tree.topLevelItem(0).text(2), "Корзина")
+            self.assertIn("Доступно 1", dialog.count.text())
             self.assertFalse(target.exists())
             self.capture(dialog, f"source-cocoa-{name}-ready.png")
             self.click(dialog.restore_button)
 
-        self.respond_to_dialog("Журнал и восстановление", recover, self.page.log_button)
+        self.in_recovery(recover)
         self.wait_for(lambda: not self.window.view_model.busy)
         self.check_restored({target}, expected_count=11)
 
-        def inspect_history(dialog: RecoveryDialog) -> None:
-            self.assertIn("Доступно  0", dialog.count.text())
-            self.assertIn("Восстановлено  1", dialog.count.text())
+        def inspect_history(dialog: RecoveryPage) -> None:
+            self.assertIn("Доступно 0", dialog.count.text())
+            self.assertIn("Восстановлено 1", dialog.count.text())
             self.assertFalse(dialog.restore_all_button.isEnabled())
             self.capture(dialog, f"source-cocoa-{name}-restored.png")
-            dialog.reject()
 
-        self.respond_to_dialog("Журнал и восстановление", inspect_history, self.page.log_button)
+        self.in_recovery(inspect_history)
 
     def test_restore_directly_from_internal_trash(self) -> None:
         self.restore_single_from_log("restore-internal-trash")
@@ -303,9 +320,51 @@ class CleanupCocoaTests(unittest.TestCase):
         self.addCleanup(self.restore_test_files)
         self.restore_single_from_log("restore-external-trash")
 
+    def return_copy_from_trash(self) -> Path:
+        target = next(path for path in self.files if path.name.endswith("-JPG-02.jpg"))
+        self.scan()
+        self.check_item(self.row("-JPG-02.jpg"))
+        self.move_selected(1, "manual-return", evidence=False)
+        self.check_result({target}, "manual-return")
+        (self.trash / target.name).rename(target)
+        self.assertEqual(fingerprint(target), self.before[target])
+        return target
+
+    def test_verified_manual_return_invalidates_the_previously_refreshed_plan(self) -> None:
+        target = self.return_copy_from_trash()
+        self.select_all_copies()
+        stale_plan = self.page.model.selection.plan()
+        self.assertTrue(stale_plan.items)
+        model = self.window.view_model
+        previous = model.snapshot
+
+        self.in_recovery(
+            lambda page: self.assertEqual(page.items[0].record.status, CleanupStatus.RESTORED),
+        )
+        self.assertIs(model.snapshot, previous)
+        self.assertFalse(model.cleanup_current)
+        self.assertTrue(self.window.results.export_button.isEnabled())
+        self.assertIsNone(self.page.model.selection)
+        model.start_cleanup(stale_plan)
+        self.assertFalse(model.busy)
+
+        self.scan()
+        self.assertTrue(model.cleanup_current)
+        self.assertEqual(model.snapshot.report.file_count, 11)
+        self.assertEqual(fingerprint(target), self.before[target])
+
+    def test_manual_return_already_in_the_current_scan_keeps_cleanup_available(self) -> None:
+        self.return_copy_from_trash()
+        self.scan()
+        self.in_recovery(
+            lambda page: self.assertEqual(page.items[0].record.status, CleanupStatus.RESTORED),
+        )
+        self.assertTrue(self.window.view_model.cleanup_current)
+        self.assertIsNotNone(self.page.model.selection)
+
     def test_restore_selected_then_all_directly_from_trash(self) -> None:
         self.scan()
-        self.click(self.page.all_button)
+        self.select_all_copies()
         self.move_selected(6, "restore-batch")
         moved = {path for path in self.files if path.suffix in (".jpg", ".zip") and "-01." not in path.name}
         self.check_result(moved, "restore-batch")
@@ -314,7 +373,7 @@ class CleanupCocoaTests(unittest.TestCase):
         def confirm(dialog: QMessageBox) -> None:
             self.click(dialog.button(QMessageBox.StandardButton.Ok))
 
-        def restore_two(dialog: RecoveryDialog) -> None:
+        def restore_two(dialog: RecoveryPage) -> None:
             tree = dialog.tree
             left = Qt.MouseButton.LeftButton
             QTest.mouseClick(tree.viewport(), left, pos=tree.visualItemRect(tree.topLevelItem(0)).center())
@@ -324,20 +383,20 @@ class CleanupCocoaTests(unittest.TestCase):
             )
             self.assertEqual(len(dialog.selected_ready()), 2)
             restored_first.update(item.record.target.path for item in dialog.selected_ready())
-            self.assertIn("Выбрано для восстановления  2", dialog.count.text())
+            self.assertIn("Выбрано 2", dialog.count.text())
             self.respond_to_dialog("Подтверждение восстановления", confirm, dialog.restore_button)
 
-        self.respond_to_dialog("Журнал и восстановление", restore_two, self.page.log_button)
+        self.in_recovery(restore_two)
         self.wait_for(lambda: not self.window.view_model.busy)
         self.check_restored(restored_first, expected_count=7)
         self.assertTrue(all((self.trash / path.name).exists() for path in moved - restored_first))
 
-        def restore_remaining(dialog: RecoveryDialog) -> None:
-            self.assertIn("Доступно  4", dialog.count.text())
-            self.assertIn("Восстановлено  2", dialog.count.text())
+        def restore_remaining(dialog: RecoveryPage) -> None:
+            self.assertIn("Доступно 4", dialog.count.text())
+            self.assertIn("Восстановлено 2", dialog.count.text())
             self.respond_to_dialog("Подтверждение восстановления", confirm, dialog.restore_all_button)
 
-        self.respond_to_dialog("Журнал и восстановление", restore_remaining, self.page.log_button)
+        self.in_recovery(restore_remaining)
         self.wait_for(lambda: not self.window.view_model.busy)
         self.check_restored(moved, expected_count=11)
         self.assertEqual(len(self.window.view_model.snapshot.report.exact_duplicates), 2)
@@ -349,15 +408,14 @@ class CleanupCocoaTests(unittest.TestCase):
         target = next(path for path in self.files if path.name.endswith("-JPG-02.jpg"))
         target.write_bytes(b"synthetic occupant")
 
-        def inspect(dialog: RecoveryDialog) -> None:
-            self.assertEqual(dialog.tree.topLevelItem(0).text(3), "Исходный путь занят")
+        def inspect(dialog: RecoveryPage) -> None:
+            self.assertEqual(dialog.tree.topLevelItem(0).text(1), "Исходный путь занят")
             self.assertIn("Освободите исходный путь вручную", dialog.detail.toPlainText())
             self.assertFalse(dialog.restore_button.isEnabled())
             self.assertFalse(dialog.restore_all_button.isEnabled())
-            dialog.reject()
 
         try:
-            self.respond_to_dialog("Журнал и восстановление", inspect, self.page.log_button)
+            self.in_recovery(inspect)
             self.assertEqual(target.read_bytes(), b"synthetic occupant")
             self.assertEqual(fingerprint(self.trash / target.name), self.before[target])
         finally:
@@ -392,7 +450,7 @@ class CleanupCocoaTests(unittest.TestCase):
         self.assertEqual(history[old].target.fingerprint.identity, history[current].target.fingerprint.identity)
         current.write_bytes(b"synthetic occupied destination")
 
-        def bulk(dialog: RecoveryDialog) -> None:
+        def bulk(dialog: RecoveryPage) -> None:
             states = {item.record.target.path: item.state for item in dialog.items}
             self.assertEqual(states[old], RecoveryState.SHADOWED)
             self.assertEqual(states[current], RecoveryState.OCCUPIED)
@@ -403,7 +461,7 @@ class CleanupCocoaTests(unittest.TestCase):
                 dialog.restore_all_button,
             )
 
-        self.respond_to_dialog("Журнал и восстановление", bulk, self.page.log_button)
+        self.in_recovery(bulk)
         self.wait_for(lambda: not self.window.view_model.busy)
         self.assertEqual(fingerprint(independent), self.before[independent])
         self.assertEqual(fingerprint(receipt), self.before[old])
@@ -411,11 +469,16 @@ class CleanupCocoaTests(unittest.TestCase):
         self.assertEqual(current.read_bytes(), b"synthetic occupied destination")
         current.unlink()
 
-        def restore_current(dialog: RecoveryDialog) -> None:
+        def restore_current(dialog: RecoveryPage) -> None:
             self.assertEqual(tuple(item.record.target.path for item in dialog.ready), (current,))
+            position = next(i for i, item in enumerate(dialog.items) if item.record.target.path == current)
+            row = dialog.tree.topLevelItem(position)
+            QTest.mouseClick(
+                dialog.tree.viewport(), Qt.MouseButton.LeftButton, pos=dialog.tree.visualItemRect(row).center(),
+            )
             self.click(dialog.restore_button)
 
-        self.respond_to_dialog("Журнал и восстановление", restore_current, self.page.log_button)
+        self.in_recovery(restore_current)
         self.wait_for(lambda: not self.window.view_model.busy)
         self.assertEqual(fingerprint(current), self.before[old])
         self.assertEqual(fingerprint(retained), self.before[peer])
@@ -429,12 +492,12 @@ class CleanupCocoaTests(unittest.TestCase):
         target = next(path for path in self.files if path.name.endswith("-JPG-02.jpg"))
         target.write_bytes(b"synthetic occupant for refresh")
 
-        def verify_refresh(dialog: RecoveryDialog) -> None:
+        def verify_refresh(dialog: RecoveryPage) -> None:
             self.assertFalse(dialog.restore_all_button.isEnabled())
             self.assertIn("Доступных файлов нет", dialog.availability.text())
             target.unlink()
             self.wait_for(dialog.restore_all_button.isEnabled)
-            self.assertIn("Доступно  1", dialog.count.text())
+            self.assertIn("Доступно 1", dialog.count.text())
             self.respond_to_dialog(
                 "Подтверждение восстановления",
                 lambda prompt: self.click(prompt.button(QMessageBox.StandardButton.Ok)),
@@ -442,7 +505,7 @@ class CleanupCocoaTests(unittest.TestCase):
             )
 
         try:
-            self.respond_to_dialog("Журнал и восстановление", verify_refresh, self.page.log_button)
+            self.in_recovery(verify_refresh)
             self.wait_for(lambda: not self.window.view_model.busy)
             self.check_restored({target}, expected_count=11)
         finally:
@@ -477,12 +540,15 @@ class CleanupCocoaTests(unittest.TestCase):
         history = []
         evidence = os.environ.get("STORAGECLEANER_COCOA_EVIDENCE")
         for mode, expected in ((CleanupMode.STRICT, 4), (CleanupMode.CONTENT, 6)):
-            self.page.mode_combo.setFocus()
-            QTest.keyClick(self.page.mode_combo, Qt.Key.Key_Home if mode == CleanupMode.STRICT else Qt.Key.Key_End)
-            self.assertEqual(self.page.cleanup_mode(), mode)
             for _ in range(5):
                 self.scan(12)
-                self.click(self.page.all_button)
+                if self.page.cleanup_mode() != mode:
+                    if not self.page.selection_button.isChecked():
+                        self.click(self.page.selection_button)
+                    self.page.mode_combo.setFocus()
+                    QTest.keyClick(self.page.mode_combo, Qt.Key.Key_End)
+                self.assertEqual(self.page.cleanup_mode(), mode)
+                self.select_all_copies()
                 selection = self.page.model.selection
                 chosen = set(selection.selected)
                 self.assertEqual(len(chosen), expected)
@@ -507,7 +573,7 @@ class CleanupCocoaTests(unittest.TestCase):
                     self.assertEqual(fingerprint(receipt), self.before[original])
                     receipts[str(original.relative_to(source))] = str(receipt)
 
-                def restore_all(dialog: RecoveryDialog) -> None:
+                def restore_all(dialog: RecoveryPage) -> None:
                     self.assertEqual({item.record.target.path for item in dialog.ready}, chosen)
                     self.assertTrue(dialog.restore_all_button.isEnabled())
                     if number in (1, 6):
@@ -518,7 +584,7 @@ class CleanupCocoaTests(unittest.TestCase):
                         dialog.restore_all_button,
                     )
 
-                self.respond_to_dialog("Журнал и восстановление", restore_all, self.page.log_button)
+                self.in_recovery(restore_all)
                 self.wait_for(lambda: not self.window.view_model.busy)
                 self.assertEqual(self.window.view_model.snapshot.report.file_count, 12)
                 self.check_restored(chosen, expected_count=12)
@@ -561,26 +627,26 @@ class CleanupCocoaTests(unittest.TestCase):
         tree = self.page.table.tree
         parent = self.row("-JPG-01.jpg", group=True)
         QTest.mouseClick(tree.viewport(), Qt.MouseButton.LeftButton, pos=tree.visualRect(parent).center())
+        self.click(self.page.selection_button)
         self.click(self.page.group_button)
         self.move_selected(4, "group")
         self.check_result({path for path in self.files if path.suffix == ".jpg" and "-JPG-01." not in path.name}, "group")
 
     def test_all_groups_and_native_trash(self) -> None:
         self.scan()
-        self.click(self.page.all_button)
+        self.select_all_copies()
         self.capture(self.window, "source-cocoa-mass-selected.png")
         self.move_selected(6, "mass")
         self.assertEqual(self.window.view_model.snapshot.report.exact_duplicates, ())
         to_move = {path for path in self.files if path.suffix in (".jpg", ".zip") and "-01." not in path.name}
         self.check_result(to_move, "mass")
 
-        def inspect_log(dialog: RecoveryDialog) -> None:
+        def inspect_log(dialog: RecoveryPage) -> None:
             self.assertEqual(dialog.tree.topLevelItemCount(), 6)
-            self.assertTrue(all(dialog.tree.topLevelItem(i).text(1) == str(CleanupStatus.MOVED) for i in range(6)))
+            self.assertTrue(all(dialog.tree.topLevelItem(i).text(1) == str(RecoveryState.READY) for i in range(6)))
             self.capture(dialog, "source-cocoa-mass-journal.png")
-            dialog.reject()
 
-        self.respond_to_dialog("Журнал и восстановление", inspect_log, self.page.log_button)
+        self.in_recovery(inspect_log)
 
     def test_recover_staged_file_from_journal_via_gui(self) -> None:
         self.scan()
@@ -596,12 +662,12 @@ class CleanupCocoaTests(unittest.TestCase):
             operation.mark(CleanupPhase.STAGING, identity=DirectoryIdentity.from_stat(stage.stat()))
             target.path.rename(stage / target.path.name)
 
-        def recover(dialog: RecoveryDialog) -> None:
+        def recover(dialog: RecoveryPage) -> None:
             self.assertFalse(target.path.exists())
             self.capture(dialog, "source-cocoa-recovery.png")
             self.click(dialog.restore_button)
 
-        self.respond_to_dialog("Журнал и восстановление", recover, self.page.log_button)
+        self.in_recovery(recover)
         self.wait_for(lambda: not self.window.view_model.busy)
         self.assertEqual(fingerprint(target.path), self.before[target.path])
         with self.journal.open() as session:
@@ -621,6 +687,6 @@ class CleanupCocoaTests(unittest.TestCase):
         self.assertEqual(status.data(), "Отличаются расширенные атрибуты")
         self.assertFalse(excluded.flags() & Qt.ItemFlag.ItemIsUserCheckable)
         self.assertIn("Сохраняется", self.row("-JPG-02.jpg").data())
-        self.click(self.page.all_button)
+        self.select_all_copies()
         self.assertEqual(len(self.page.model.selection.selected), 4)
         self.capture(self.window, "source-cocoa-exclusions.png")

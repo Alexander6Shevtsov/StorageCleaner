@@ -1,0 +1,2728 @@
+{
+  "base_commit": "53bfa4667309e933b7eed360335a9a16bcdc8c6b",
+  "branch": "feature/ui-simplification",
+  "profile": "tools.scan_performance.generate tiny-N, fast mode, explicitly selected folder, no ZIP content",
+  "feature_500000": "working tree at the start of the final audit, before recovery corrections",
+  "feature_100000": "final working tree with recovery corrections",
+  "runs": {
+    "500000": [
+      {
+        "pair": "01",
+        "order": [
+          "main",
+          "feature"
+        ],
+        "main": {
+          "heartbeat_samples": 10718,
+          "heartbeat_p95_delay_ms": 1.056541983038187,
+          "longest_heartbeat_gaps": [
+            {
+              "start_ms": 171667.0581670478,
+              "end_ms": 172086.56295808032,
+              "delay_ms": 403.5047910325229,
+              "phases": [
+                "find_exact_duplicates",
+                "_analyze_duplicates",
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 171673.14195795916,
+                  "end_ms": 172086.5793330595,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 95184.44549990818,
+              "end_ms": 95445.81725005992,
+              "delay_ms": 245.37175015173852,
+              "phases": [
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 95197.683500126,
+                  "end_ms": 95445.82929206081,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 16281.197916949168,
+              "end_ms": 16447.27799994871,
+              "delay_ms": 150.08008299954236,
+              "phases": [
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 16291.516582947224,
+                  "end_ms": 16447.292583063245,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 7235.222375020385,
+              "end_ms": 7374.457000056282,
+              "delay_ms": 123.2346250358969,
+              "phases": [
+                "_collect_candidates",
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 7240.622750017792,
+                  "end_ms": 7374.503291910514,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 5739.5087499171495,
+              "end_ms": 5841.610207920894,
+              "delay_ms": 86.10145800374448,
+              "phases": [
+                "_collect_candidates",
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 5746.469875099137,
+                  "end_ms": 5841.636582976207,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            }
+          ],
+          "phases": [
+            {
+              "name": "_collect_candidates",
+              "start_ms": 3.0973749235272408,
+              "end_ms": 9128.47000011243,
+              "thread_cpu_ms": 7061.962917
+            },
+            {
+              "name": "_count_sizes",
+              "start_ms": 9128.529082983732,
+              "end_ms": 9216.62262501195,
+              "thread_cpu_ms": 83.35941699999961
+            },
+            {
+              "name": "_select_hash_candidates",
+              "start_ms": 9216.632124967873,
+              "end_ms": 9263.016582932323,
+              "thread_cpu_ms": 45.129915999999604
+            },
+            {
+              "name": "_validate_inventory",
+              "start_ms": 162481.1991250608,
+              "end_ms": 171643.87129200622,
+              "thread_cpu_ms": 6445.256999999998
+            },
+            {
+              "name": "find_exact_duplicates",
+              "start_ms": 171648.64412508905,
+              "end_ms": 172236.49383313023,
+              "thread_cpu_ms": 572.7905829999997
+            },
+            {
+              "name": "_analyze_duplicates",
+              "start_ms": 171648.63670803607,
+              "end_ms": 172236.50212492794,
+              "thread_cpu_ms": 572.7988339999968
+            },
+            {
+              "name": "scan_folders",
+              "start_ms": 2.8807080816477537,
+              "end_ms": 172244.53545804136,
+              "thread_cpu_ms": 147290.59299999996
+            },
+            {
+              "name": "prepare_report",
+              "start_ms": 172244.56345802173,
+              "end_ms": 172578.03570805117,
+              "thread_cpu_ms": 318.1387500000028
+            }
+          ],
+          "gc_over_10ms": [
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 834.3117081094533,
+              "end_ms": 856.4784580375999,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 1915.106208063662,
+              "end_ms": 1956.746167037636,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 3224.2101249285042,
+              "end_ms": 3283.5573330521584,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 4478.70708303526,
+              "end_ms": 4554.244332946837,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 5746.469875099137,
+              "end_ms": 5841.636582976207,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 7240.622750017792,
+              "end_ms": 7374.503291910514,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 16291.516582947224,
+              "end_ms": 16447.292583063245,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 95197.683500126,
+              "end_ms": 95445.82929206081,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 171673.14195795916,
+              "end_ms": 172086.5793330595,
+              "collected": 0
+            }
+          ],
+          "files": 500000,
+          "ready_ms": 172594.470749842,
+          "peak_rss_bytes": 863502336,
+          "navigation_ms": 4.947707871906459,
+          "device_pixel_ratio": 1.0,
+          "qt_platform": "cocoa",
+          "environment": {
+            "python": "3.14.10 (v3.14.10:b703b2c5e70, Oct 25 2026, 14:17:53) [Clang 21.0.0 (clang-2100.1.1.101)]",
+            "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+            "machine": "arm64",
+            "rss_source": "resource.getrusage(RUSAGE_SELF).ru_maxrss",
+            "rss_scope": "process high-water mark, includes interpreter",
+            "throughput_scope": "logical file bytes, not physical disk I/O",
+            "cache_policy": "OS caches were not flushed or controlled"
+          }
+        },
+        "feature": {
+          "heartbeat_samples": 10938,
+          "heartbeat_p95_delay_ms": 1.275374848395586,
+          "longest_heartbeat_gaps": [
+            {
+              "start_ms": 175795.47166707925,
+              "end_ms": 176205.81462490372,
+              "delay_ms": 394.3429578244686,
+              "phases": [
+                "find_exact_duplicates",
+                "_analyze_duplicates",
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 175801.5602498781,
+                  "end_ms": 176205.83387487568,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 98543.06083288975,
+              "end_ms": 98864.62866701186,
+              "delay_ms": 305.56783412210643,
+              "phases": [
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 98551.81308300234,
+                  "end_ms": 98864.64779195376,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 18358.374875038862,
+              "end_ms": 18541.054707951844,
+              "delay_ms": 166.6798329129815,
+              "phases": [
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 18366.096124984324,
+                  "end_ms": 18539.33862503618,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 8094.231917057186,
+              "end_ms": 8239.55124989152,
+              "delay_ms": 129.31933283433318,
+              "phases": [
+                "_collect_candidates",
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 8107.697417028248,
+                  "end_ms": 8239.567667013034,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 6371.199416927993,
+              "end_ms": 6491.880957968533,
+              "delay_ms": 104.68154104053974,
+              "phases": [
+                "_collect_candidates",
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 6386.599832912907,
+                  "end_ms": 6491.89900001511,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            }
+          ],
+          "phases": [
+            {
+              "name": "_collect_candidates",
+              "start_ms": 2.855458064004779,
+              "end_ms": 10114.7998329252,
+              "thread_cpu_ms": 7375.357917
+            },
+            {
+              "name": "_count_sizes",
+              "start_ms": 10114.85524987802,
+              "end_ms": 10203.365207882598,
+              "thread_cpu_ms": 82.63833300000023
+            },
+            {
+              "name": "_select_hash_candidates",
+              "start_ms": 10203.373583033681,
+              "end_ms": 10250.177500071004,
+              "thread_cpu_ms": 45.242334000000106
+            },
+            {
+              "name": "_validate_inventory",
+              "start_ms": 167220.38945788518,
+              "end_ms": 175775.1757078804,
+              "thread_cpu_ms": 6281.127916000003
+            },
+            {
+              "name": "find_exact_duplicates",
+              "start_ms": 175778.3213329967,
+              "end_ms": 176349.055333063,
+              "thread_cpu_ms": 557.2037500000135
+            },
+            {
+              "name": "_analyze_duplicates",
+              "start_ms": 175778.31204188988,
+              "end_ms": 176349.0734579973,
+              "thread_cpu_ms": 557.2279169999774
+            },
+            {
+              "name": "scan_folders",
+              "start_ms": 2.6488748844712973,
+              "end_ms": 176358.9643330779,
+              "thread_cpu_ms": 149994.408708
+            },
+            {
+              "name": "prepare_report",
+              "start_ms": 176358.99333306588,
+              "end_ms": 176418.0710420478,
+              "thread_cpu_ms": 57.063458000016
+            }
+          ],
+          "gc_over_10ms": [
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 986.557292053476,
+              "end_ms": 1010.628042044118,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 2225.420624949038,
+              "end_ms": 2270.2992078848183,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 3524.341250071302,
+              "end_ms": 3586.2068329006433,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 4959.696916863322,
+              "end_ms": 5042.281707981601,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 6386.599832912907,
+              "end_ms": 6491.89900001511,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 8107.697417028248,
+              "end_ms": 8239.567667013034,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 18366.096124984324,
+              "end_ms": 18539.33862503618,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 98551.81308300234,
+              "end_ms": 98864.64779195376,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 175801.5602498781,
+              "end_ms": 176205.83387487568,
+              "collected": 0
+            }
+          ],
+          "files": 500000,
+          "ready_ms": 176428.16929216497,
+          "peak_rss_bytes": 865124352,
+          "navigation_ms": 6.209229468367994,
+          "device_pixel_ratio": 1.0,
+          "qt_platform": "cocoa",
+          "environment": {
+            "python": "3.14.10 (v3.14.10:b703b2c5e70, Oct 25 2026, 14:17:53) [Clang 21.0.0 (clang-2100.1.1.101)]",
+            "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+            "machine": "arm64",
+            "rss_source": "resource.getrusage(RUSAGE_SELF).ru_maxrss",
+            "rss_scope": "process high-water mark, includes interpreter",
+            "throughput_scope": "logical file bytes, not physical disk I/O",
+            "cache_policy": "OS caches were not flushed or controlled"
+          }
+        }
+      },
+      {
+        "pair": "02",
+        "order": [
+          "feature",
+          "main"
+        ],
+        "main": {
+          "heartbeat_samples": 10708,
+          "heartbeat_p95_delay_ms": 1.0612919609993696,
+          "longest_heartbeat_gaps": [
+            {
+              "start_ms": 171660.75645806268,
+              "end_ms": 172088.51033309475,
+              "delay_ms": 411.7538750320673,
+              "phases": [
+                "find_exact_duplicates",
+                "_analyze_duplicates",
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 171662.05525002442,
+                  "end_ms": 172088.53683294728,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 96843.89241714962,
+              "end_ms": 97221.13262512721,
+              "delay_ms": 361.24020797759295,
+              "phases": [
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 96857.06591699272,
+                  "end_ms": 97221.14637494087,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 16756.521000061184,
+              "end_ms": 16956.368542043492,
+              "delay_ms": 183.84754198230803,
+              "phases": [
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 16761.726249940693,
+                  "end_ms": 16956.382000120357,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 7854.693500092253,
+              "end_ms": 7971.668499987572,
+              "delay_ms": 100.97499989531934,
+              "phases": [
+                "_collect_candidates",
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 7854.975833091885,
+                  "end_ms": 7971.686749951914,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 6089.600082952529,
+              "end_ms": 6188.658792059869,
+              "delay_ms": 83.05870910733938,
+              "phases": [
+                "_collect_candidates",
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 6097.128292080015,
+                  "end_ms": 6188.676583115011,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            }
+          ],
+          "phases": [
+            {
+              "name": "_collect_candidates",
+              "start_ms": 3.535958006978035,
+              "end_ms": 9922.299625119194,
+              "thread_cpu_ms": 7447.853542
+            },
+            {
+              "name": "_count_sizes",
+              "start_ms": 9922.357042087242,
+              "end_ms": 10000.812417129055,
+              "thread_cpu_ms": 77.69916700000046
+            },
+            {
+              "name": "_select_hash_candidates",
+              "start_ms": 10000.820958055556,
+              "end_ms": 10045.09804211557,
+              "thread_cpu_ms": 43.74216700000044
+            },
+            {
+              "name": "_validate_inventory",
+              "start_ms": 162785.76404205523,
+              "end_ms": 171632.66195799224,
+              "thread_cpu_ms": 6620.043707999997
+            },
+            {
+              "name": "find_exact_duplicates",
+              "start_ms": 171637.19245814718,
+              "end_ms": 172225.4545420874,
+              "thread_cpu_ms": 582.8069579999919
+            },
+            {
+              "name": "_analyze_duplicates",
+              "start_ms": 171637.1811251156,
+              "end_ms": 172225.46300012618,
+              "thread_cpu_ms": 582.8199579999875
+            },
+            {
+              "name": "scan_folders",
+              "start_ms": 2.7586249634623528,
+              "end_ms": 172234.49383303523,
+              "thread_cpu_ms": 146188.780125
+            },
+            {
+              "name": "prepare_report",
+              "start_ms": 172234.51808304526,
+              "end_ms": 172544.59045804106,
+              "thread_cpu_ms": 304.62099999999737
+            }
+          ],
+          "gc_over_10ms": [
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 943.5126669704914,
+              "end_ms": 966.5260829497129,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 2129.315792117268,
+              "end_ms": 2173.531875014305,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 3395.5907500348985,
+              "end_ms": 3453.7648749537766,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 4702.039957977831,
+              "end_ms": 4775.984416948631,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 6097.128292080015,
+              "end_ms": 6188.676583115011,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 7854.975833091885,
+              "end_ms": 7971.686749951914,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 16761.726249940693,
+              "end_ms": 16956.382000120357,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 96857.06591699272,
+              "end_ms": 97221.14637494087,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 171662.05525002442,
+              "end_ms": 172088.53683294728,
+              "collected": 0
+            }
+          ],
+          "files": 500000,
+          "ready_ms": 172579.59808409214,
+          "peak_rss_bytes": 851279872,
+          "navigation_ms": 5.079791997559369,
+          "device_pixel_ratio": 1.0,
+          "qt_platform": "cocoa",
+          "environment": {
+            "python": "3.14.10 (v3.14.10:b703b2c5e70, Oct 25 2026, 14:17:53) [Clang 21.0.0 (clang-2100.1.1.101)]",
+            "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+            "machine": "arm64",
+            "rss_source": "resource.getrusage(RUSAGE_SELF).ru_maxrss",
+            "rss_scope": "process high-water mark, includes interpreter",
+            "throughput_scope": "logical file bytes, not physical disk I/O",
+            "cache_policy": "OS caches were not flushed or controlled"
+          }
+        },
+        "feature": {
+          "heartbeat_samples": 10654,
+          "heartbeat_p95_delay_ms": 1.0585419982671738,
+          "longest_heartbeat_gaps": [
+            {
+              "start_ms": 171005.24908397347,
+              "end_ms": 171385.80370880663,
+              "delay_ms": 364.5546248331666,
+              "phases": [
+                "find_exact_duplicates",
+                "_analyze_duplicates",
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 171008.95024999045,
+                  "end_ms": 171385.8256668318,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 99679.03383378871,
+              "end_ms": 100005.93187496997,
+              "delay_ms": 310.8980411812663,
+              "phases": [
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 99684.05920895748,
+                  "end_ms": 100005.95495896414,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 18456.79329195991,
+              "end_ms": 18637.59966683574,
+              "delay_ms": 164.80637487582862,
+              "phases": [
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 18457.703458843753,
+                  "end_ms": 18635.835291817784,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 8083.592250011861,
+              "end_ms": 8199.730124790221,
+              "delay_ms": 100.13787477836013,
+              "phases": [
+                "_collect_candidates",
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 8085.423375014216,
+                  "end_ms": 8199.781416915357,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 6401.34979179129,
+              "end_ms": 6497.121291933581,
+              "delay_ms": 79.77150014229119,
+              "phases": [
+                "_collect_candidates",
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 6403.537791920826,
+                  "end_ms": 6497.144374996424,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            }
+          ],
+          "phases": [
+            {
+              "name": "_collect_candidates",
+              "start_ms": 2.9652919620275497,
+              "end_ms": 10134.401249932125,
+              "thread_cpu_ms": 7425.745333
+            },
+            {
+              "name": "_count_sizes",
+              "start_ms": 10134.485874790698,
+              "end_ms": 10210.651583969593,
+              "thread_cpu_ms": 75.60795799999997
+            },
+            {
+              "name": "_select_hash_candidates",
+              "start_ms": 10210.661166813225,
+              "end_ms": 10254.419666947797,
+              "thread_cpu_ms": 43.494041999999844
+            },
+            {
+              "name": "_validate_inventory",
+              "start_ms": 161675.41337478906,
+              "end_ms": 170983.4898749832,
+              "thread_cpu_ms": 6785.732542000005
+            },
+            {
+              "name": "find_exact_duplicates",
+              "start_ms": 170986.0916249454,
+              "end_ms": 171522.6919169072,
+              "thread_cpu_ms": 531.2594170000011
+            },
+            {
+              "name": "_analyze_duplicates",
+              "start_ms": 170986.08420882374,
+              "end_ms": 171522.69837493077,
+              "thread_cpu_ms": 531.2667919999967
+            },
+            {
+              "name": "scan_folders",
+              "start_ms": 2.7164998464286327,
+              "end_ms": 171529.4400418643,
+              "thread_cpu_ms": 143140.221375
+            },
+            {
+              "name": "prepare_report",
+              "start_ms": 171529.4589169789,
+              "end_ms": 171589.1436249949,
+              "thread_cpu_ms": 58.79579199998375
+            }
+          ],
+          "gc_over_10ms": [
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 1075.0099997967482,
+              "end_ms": 1096.9118748325855,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 2299.5831668376923,
+              "end_ms": 2341.803958872333,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 3599.7478750068694,
+              "end_ms": 3663.5249168612063,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 4948.156458791345,
+              "end_ms": 5023.784666787833,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 6403.537791920826,
+              "end_ms": 6497.144374996424,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 8085.423375014216,
+              "end_ms": 8199.781416915357,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 18457.703458843753,
+              "end_ms": 18635.835291817784,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 99684.05920895748,
+              "end_ms": 100005.95495896414,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 171008.95024999045,
+              "end_ms": 171385.8256668318,
+              "collected": 0
+            }
+          ],
+          "files": 500000,
+          "ready_ms": 171599.32766691782,
+          "peak_rss_bytes": 855359488,
+          "navigation_ms": 5.826271022669971,
+          "device_pixel_ratio": 1.0,
+          "qt_platform": "cocoa",
+          "environment": {
+            "python": "3.14.10 (v3.14.10:b703b2c5e70, Oct 25 2026, 14:17:53) [Clang 21.0.0 (clang-2100.1.1.101)]",
+            "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+            "machine": "arm64",
+            "rss_source": "resource.getrusage(RUSAGE_SELF).ru_maxrss",
+            "rss_scope": "process high-water mark, includes interpreter",
+            "throughput_scope": "logical file bytes, not physical disk I/O",
+            "cache_policy": "OS caches were not flushed or controlled"
+          }
+        }
+      },
+      {
+        "pair": "03",
+        "order": [
+          "main",
+          "feature"
+        ],
+        "main": {
+          "heartbeat_samples": 10193,
+          "heartbeat_p95_delay_ms": 1.067834036424756,
+          "longest_heartbeat_gaps": [
+            {
+              "start_ms": 163404.15495913476,
+              "end_ms": 163866.02437496185,
+              "delay_ms": 445.8694158270955,
+              "phases": [
+                "find_exact_duplicates",
+                "_analyze_duplicates",
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 163411.52070905082,
+                  "end_ms": 163866.0399171058,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 88994.14337496273,
+              "end_ms": 89330.58900013566,
+              "delay_ms": 320.445625172928,
+              "phases": [
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 89007.03620910645,
+                  "end_ms": 89330.60637512244,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 17139.558916911483,
+              "end_ms": 17329.346334096044,
+              "delay_ms": 173.7874171845615,
+              "phases": [
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 17144.80262505822,
+                  "end_ms": 17329.363459022716,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 8051.730917068198,
+              "end_ms": 8192.293250001967,
+              "delay_ms": 124.56233293376863,
+              "phases": [
+                "_collect_candidates",
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 8065.412166994065,
+                  "end_ms": 8192.316541913897,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 6284.468667116016,
+              "end_ms": 6385.918417014182,
+              "delay_ms": 85.44974989816546,
+              "phases": [
+                "_collect_candidates",
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 6286.073917057365,
+                  "end_ms": 6385.931541910395,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            }
+          ],
+          "phases": [
+            {
+              "name": "_collect_candidates",
+              "start_ms": 2.8831670060753822,
+              "end_ms": 10033.283958910033,
+              "thread_cpu_ms": 7583.930625
+            },
+            {
+              "name": "_count_sizes",
+              "start_ms": 10033.349917037413,
+              "end_ms": 10109.876041999087,
+              "thread_cpu_ms": 75.95595799999977
+            },
+            {
+              "name": "_select_hash_candidates",
+              "start_ms": 10109.883500030264,
+              "end_ms": 10153.365999925882,
+              "thread_cpu_ms": 43.282542000000035
+            },
+            {
+              "name": "_validate_inventory",
+              "start_ms": 153490.56116701104,
+              "end_ms": 163379.81945904903,
+              "thread_cpu_ms": 7056.366333
+            },
+            {
+              "name": "find_exact_duplicates",
+              "start_ms": 163385.31620893627,
+              "end_ms": 163996.79804197513,
+              "thread_cpu_ms": 606.2257090000003
+            },
+            {
+              "name": "_analyze_duplicates",
+              "start_ms": 163385.3046670556,
+              "end_ms": 163996.81108398363,
+              "thread_cpu_ms": 606.2446250000164
+            },
+            {
+              "name": "scan_folders",
+              "start_ms": 2.6117090601474047,
+              "end_ms": 164005.61104202643,
+              "thread_cpu_ms": 140397.07875000002
+            },
+            {
+              "name": "prepare_report",
+              "start_ms": 164005.64783392474,
+              "end_ms": 164312.55279202014,
+              "thread_cpu_ms": 304.6997499999975
+            }
+          ],
+          "gc_over_10ms": [
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 905.0867499317974,
+              "end_ms": 928.6300840321928,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 2136.9760839734226,
+              "end_ms": 2185.8830000273883,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 3551.680542062968,
+              "end_ms": 3617.2875000629574,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 4854.21945899725,
+              "end_ms": 4937.735124956816,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 6286.073917057365,
+              "end_ms": 6385.931541910395,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 8065.412166994065,
+              "end_ms": 8192.316541913897,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 17144.80262505822,
+              "end_ms": 17329.363459022716,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 89007.03620910645,
+              "end_ms": 89330.60637512244,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 163411.52070905082,
+              "end_ms": 163866.0399171058,
+              "collected": 0
+            }
+          ],
+          "files": 500000,
+          "ready_ms": 164345.69916687906,
+          "peak_rss_bytes": 825622528,
+          "navigation_ms": 4.727562423795462,
+          "device_pixel_ratio": 1.0,
+          "qt_platform": "cocoa",
+          "environment": {
+            "python": "3.14.10 (v3.14.10:b703b2c5e70, Oct 25 2026, 14:17:53) [Clang 21.0.0 (clang-2100.1.1.101)]",
+            "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+            "machine": "arm64",
+            "rss_source": "resource.getrusage(RUSAGE_SELF).ru_maxrss",
+            "rss_scope": "process high-water mark, includes interpreter",
+            "throughput_scope": "logical file bytes, not physical disk I/O",
+            "cache_policy": "OS caches were not flushed or controlled"
+          }
+        },
+        "feature": {
+          "heartbeat_samples": 12215,
+          "heartbeat_p95_delay_ms": 1.0664580073207617,
+          "longest_heartbeat_gaps": [
+            {
+              "start_ms": 195975.12966697104,
+              "end_ms": 196468.7185420189,
+              "delay_ms": 477.58887504786253,
+              "phases": [
+                "find_exact_duplicates",
+                "_analyze_duplicates",
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 195980.63204204664,
+                  "end_ms": 196462.0829168707,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 109945.23854204454,
+              "end_ms": 110330.41841699742,
+              "delay_ms": 369.1798749528825,
+              "phases": [
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 109947.64287490398,
+                  "end_ms": 110330.43004199862,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 17549.17766689323,
+              "end_ms": 17714.63429206051,
+              "delay_ms": 149.45662516728044,
+              "phases": [
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 17560.1154579781,
+                  "end_ms": 17714.66891700402,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 8031.230624997988,
+              "end_ms": 8153.891667025164,
+              "delay_ms": 106.66104202717543,
+              "phases": [
+                "_collect_candidates",
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 8033.538582967594,
+                  "end_ms": 8153.925207909197,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 6229.7130830120295,
+              "end_ms": 6333.2348328549415,
+              "delay_ms": 87.52174984291196,
+              "phases": [
+                "_collect_candidates",
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 6238.899499876425,
+                  "end_ms": 6333.24670791626,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            }
+          ],
+          "phases": [
+            {
+              "name": "_collect_candidates",
+              "start_ms": 2.991749905049801,
+              "end_ms": 10057.768458034843,
+              "thread_cpu_ms": 7716.387874999999
+            },
+            {
+              "name": "_count_sizes",
+              "start_ms": 10057.841917034239,
+              "end_ms": 10133.504957892,
+              "thread_cpu_ms": 75.13216699999958
+            },
+            {
+              "name": "_select_hash_candidates",
+              "start_ms": 10133.512292057276,
+              "end_ms": 10177.681291941553,
+              "thread_cpu_ms": 43.70512499999979
+            },
+            {
+              "name": "_validate_inventory",
+              "start_ms": 184848.77654188313,
+              "end_ms": 195947.29879195802,
+              "thread_cpu_ms": 7705.637834000016
+            },
+            {
+              "name": "find_exact_duplicates",
+              "start_ms": 195953.86204193346,
+              "end_ms": 196615.56750000454,
+              "thread_cpu_ms": 628.0417079999836
+            },
+            {
+              "name": "_analyze_duplicates",
+              "start_ms": 195953.85541697033,
+              "end_ms": 196615.57429190725,
+              "thread_cpu_ms": 628.0514589999768
+            },
+            {
+              "name": "scan_folders",
+              "start_ms": 2.7893749065697193,
+              "end_ms": 196630.63437491655,
+              "thread_cpu_ms": 162636.676209
+            },
+            {
+              "name": "prepare_report",
+              "start_ms": 196630.74141694233,
+              "end_ms": 196766.40974986367,
+              "thread_cpu_ms": 70.08291699997926
+            }
+          ],
+          "gc_over_10ms": [
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 904.8834170680493,
+              "end_ms": 926.4462499413639,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 2148.564958013594,
+              "end_ms": 2189.2109578475356,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 3460.1923329755664,
+              "end_ms": 3518.0956670083106,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 4760.861541843042,
+              "end_ms": 4835.657750023529,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 6238.899499876425,
+              "end_ms": 6333.24670791626,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 8033.538582967594,
+              "end_ms": 8153.925207909197,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 17560.1154579781,
+              "end_ms": 17714.66891700402,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 109947.64287490398,
+              "end_ms": 110330.43004199862,
+              "collected": 0
+            },
+            {
+              "generation": 1,
+              "thread": "worker",
+              "start_ms": 181722.0245830249,
+              "end_ms": 181740.83087500185,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 195980.63204204664,
+              "end_ms": 196462.0829168707,
+              "collected": 0
+            }
+          ],
+          "files": 500000,
+          "ready_ms": 196800.87212496437,
+          "peak_rss_bytes": 846528512,
+          "navigation_ms": 7.170083466917276,
+          "device_pixel_ratio": 1.0,
+          "qt_platform": "cocoa",
+          "environment": {
+            "python": "3.14.10 (v3.14.10:b703b2c5e70, Oct 25 2026, 14:17:53) [Clang 21.0.0 (clang-2100.1.1.101)]",
+            "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+            "machine": "arm64",
+            "rss_source": "resource.getrusage(RUSAGE_SELF).ru_maxrss",
+            "rss_scope": "process high-water mark, includes interpreter",
+            "throughput_scope": "logical file bytes, not physical disk I/O",
+            "cache_policy": "OS caches were not flushed or controlled"
+          }
+        }
+      }
+    ],
+    "100000": [
+      {
+        "pair": "01",
+        "order": [
+          "main",
+          "feature"
+        ],
+        "main": {
+          "heartbeat_samples": 2330,
+          "heartbeat_p95_delay_ms": 1.0653751119971275,
+          "longest_heartbeat_gaps": [
+            {
+              "start_ms": 21736.975041916594,
+              "end_ms": 21817.891167011112,
+              "delay_ms": 64.91612509451807,
+              "phases": [
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 21744.92900003679,
+                  "end_ms": 21816.911791916937,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 6097.028959076852,
+              "end_ms": 6135.68879198283,
+              "delay_ms": 22.659832905977964,
+              "phases": [
+                "scan_folders"
+              ],
+              "gc": [],
+              "gui_events": []
+            },
+            {
+              "start_ms": 2448.687250027433,
+              "end_ms": 2477.5827089324594,
+              "delay_ms": 12.895458905026317,
+              "phases": [
+                "_collect_candidates",
+                "scan_folders"
+              ],
+              "gc": [],
+              "gui_events": []
+            },
+            {
+              "start_ms": 208.49750004708767,
+              "end_ms": 233.579209074378,
+              "delay_ms": 9.081709027290344,
+              "phases": [
+                "_collect_candidates",
+                "scan_folders"
+              ],
+              "gc": [],
+              "gui_events": []
+            },
+            {
+              "start_ms": 1168.7565001193434,
+              "end_ms": 1193.3062090538442,
+              "delay_ms": 8.549708934500813,
+              "phases": [
+                "_collect_candidates",
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 1169.8696669191122,
+                  "end_ms": 1193.331209011376,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            }
+          ],
+          "phases": [
+            {
+              "name": "_collect_candidates",
+              "start_ms": 2.6287089567631483,
+              "end_ms": 2477.6189590338618,
+              "thread_cpu_ms": 1684.40525
+            },
+            {
+              "name": "_count_sizes",
+              "start_ms": 2477.6761669199914,
+              "end_ms": 2495.0099589768797,
+              "thread_cpu_ms": 16.362250000000024
+            },
+            {
+              "name": "_select_hash_candidates",
+              "start_ms": 2495.020041940734,
+              "end_ms": 2504.7552089672536,
+              "thread_cpu_ms": 9.351499999999957
+            },
+            {
+              "name": "_validate_inventory",
+              "start_ms": 36721.95529192686,
+              "end_ms": 37215.062000090256,
+              "thread_cpu_ms": 470.6765829999995
+            },
+            {
+              "name": "find_exact_duplicates",
+              "start_ms": 37215.53762513213,
+              "end_ms": 37251.010624924675,
+              "thread_cpu_ms": 34.2554590000006
+            },
+            {
+              "name": "_analyze_duplicates",
+              "start_ms": 37215.53545910865,
+              "end_ms": 37251.01983407512,
+              "thread_cpu_ms": 34.261874999998554
+            },
+            {
+              "name": "scan_folders",
+              "start_ms": 2.17037508264184,
+              "end_ms": 37252.24370905198,
+              "thread_cpu_ms": 31665.649416
+            },
+            {
+              "name": "prepare_report",
+              "start_ms": 37252.25966703147,
+              "end_ms": 37324.15895909071,
+              "thread_cpu_ms": 68.36262500000245
+            }
+          ],
+          "gc_over_10ms": [
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 1169.8696669191122,
+              "end_ms": 1193.331209011376,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 21744.92900003679,
+              "end_ms": 21816.911791916937,
+              "collected": 0
+            }
+          ],
+          "files": 100000,
+          "ready_ms": 37332.9812081065,
+          "peak_rss_bytes": 338853888,
+          "navigation_ms": 4.680249956436455,
+          "device_pixel_ratio": 1.0,
+          "qt_platform": "cocoa",
+          "environment": {
+            "python": "3.14.10 (v3.14.10:b703b2c5e70, Oct 25 2026, 14:17:53) [Clang 21.0.0 (clang-2100.1.1.101)]",
+            "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+            "machine": "arm64",
+            "rss_source": "resource.getrusage(RUSAGE_SELF).ru_maxrss",
+            "rss_scope": "process high-water mark, includes interpreter",
+            "throughput_scope": "logical file bytes, not physical disk I/O",
+            "cache_policy": "OS caches were not flushed or controlled"
+          }
+        },
+        "feature": {
+          "heartbeat_samples": 2318,
+          "heartbeat_p95_delay_ms": 1.064915969967842,
+          "longest_heartbeat_gaps": [
+            {
+              "start_ms": 21988.18049998954,
+              "end_ms": 22061.495166039094,
+              "delay_ms": 57.314666049554944,
+              "phases": [
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 21991.506665945053,
+                  "end_ms": 22061.526749981567,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 401.1245409492403,
+              "end_ms": 435.53512496873736,
+              "delay_ms": 18.410584019497037,
+              "phases": [
+                "_collect_candidates",
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 410.26254114694893,
+                  "end_ms": 435.554499970749,
+                  "collected": 2
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 10785.680500091985,
+              "end_ms": 10818.422958021984,
+              "delay_ms": 16.742457929998636,
+              "phases": [
+                "scan_folders"
+              ],
+              "gc": [],
+              "gui_events": []
+            },
+            {
+              "start_ms": 752.8601249214262,
+              "end_ms": 782.1455409284681,
+              "delay_ms": 13.285416007041931,
+              "phases": [
+                "_collect_candidates",
+                "scan_folders"
+              ],
+              "gc": [],
+              "gui_events": []
+            },
+            {
+              "start_ms": 0.2958329860121012,
+              "end_ms": 24.69395799562335,
+              "delay_ms": 8.398125009611249,
+              "phases": [
+                "_collect_candidates",
+                "scan_folders"
+              ],
+              "gc": [],
+              "gui_events": []
+            }
+          ],
+          "phases": [
+            {
+              "name": "_collect_candidates",
+              "start_ms": 4.015624988824129,
+              "end_ms": 782.1983750909567,
+              "thread_cpu_ms": 693.3124580000001
+            },
+            {
+              "name": "_count_sizes",
+              "start_ms": 782.2630829177797,
+              "end_ms": 798.0076661333442,
+              "thread_cpu_ms": 15.450791999999991
+            },
+            {
+              "name": "_select_hash_candidates",
+              "start_ms": 798.0180410668254,
+              "end_ms": 807.4505000840873,
+              "thread_cpu_ms": 9.195249999999987
+            },
+            {
+              "name": "_validate_inventory",
+              "start_ms": 36584.42679094151,
+              "end_ms": 37063.979250146076,
+              "thread_cpu_ms": 458.056041999999
+            },
+            {
+              "name": "find_exact_duplicates",
+              "start_ms": 37064.42783307284,
+              "end_ms": 37098.4708329197,
+              "thread_cpu_ms": 32.52891700000049
+            },
+            {
+              "name": "_analyze_duplicates",
+              "start_ms": 37064.4255829975,
+              "end_ms": 37098.48804096691,
+              "thread_cpu_ms": 32.535040999999154
+            },
+            {
+              "name": "scan_folders",
+              "start_ms": 3.7996249739080667,
+              "end_ms": 37099.965166067705,
+              "thread_cpu_ms": 31357.318
+            },
+            {
+              "name": "prepare_report",
+              "start_ms": 37099.97912496328,
+              "end_ms": 37111.43045802601,
+              "thread_cpu_ms": 11.31600000000077
+            }
+          ],
+          "gc_over_10ms": [
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 410.26254114694893,
+              "end_ms": 435.554499970749,
+              "collected": 2
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 21991.506665945053,
+              "end_ms": 22061.526749981567,
+              "collected": 0
+            }
+          ],
+          "files": 100000,
+          "ready_ms": 37117.16412520036,
+          "peak_rss_bytes": 339394560,
+          "navigation_ms": 6.310124997980893,
+          "device_pixel_ratio": 1.0,
+          "qt_platform": "cocoa",
+          "environment": {
+            "python": "3.14.10 (v3.14.10:b703b2c5e70, Oct 25 2026, 14:17:53) [Clang 21.0.0 (clang-2100.1.1.101)]",
+            "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+            "machine": "arm64",
+            "rss_source": "resource.getrusage(RUSAGE_SELF).ru_maxrss",
+            "rss_scope": "process high-water mark, includes interpreter",
+            "throughput_scope": "logical file bytes, not physical disk I/O",
+            "cache_policy": "OS caches were not flushed or controlled"
+          }
+        }
+      },
+      {
+        "pair": "02",
+        "order": [
+          "feature",
+          "main"
+        ],
+        "main": {
+          "heartbeat_samples": 2279,
+          "heartbeat_p95_delay_ms": 1.062957864254713,
+          "longest_heartbeat_gaps": [
+            {
+              "start_ms": 20161.552416160703,
+              "end_ms": 20240.144583163783,
+              "delay_ms": 62.59216700308025,
+              "phases": [
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 20168.68962510489,
+                  "end_ms": 20238.332416163757,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 369.1684161312878,
+              "end_ms": 402.49700006097555,
+              "delay_ms": 17.32858392968774,
+              "phases": [
+                "_collect_candidates",
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 377.40650004707277,
+                  "end_ms": 402.529041050002,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 721.0760831367224,
+              "end_ms": 753.9320830255747,
+              "delay_ms": 16.85599988885224,
+              "phases": [
+                "_collect_candidates",
+                "scan_folders"
+              ],
+              "gc": [],
+              "gui_events": []
+            },
+            {
+              "start_ms": 4945.429750019684,
+              "end_ms": 4975.00779107213,
+              "delay_ms": 13.57804105244577,
+              "phases": [
+                "scan_folders"
+              ],
+              "gc": [],
+              "gui_events": []
+            },
+            {
+              "start_ms": 36438.74541600235,
+              "end_ms": 36465.87329101749,
+              "delay_ms": 11.12787501513958,
+              "phases": [
+                "prepare_report"
+              ],
+              "gc": [],
+              "gui_events": []
+            }
+          ],
+          "phases": [
+            {
+              "name": "_collect_candidates",
+              "start_ms": 3.745000110939145,
+              "end_ms": 753.9925412274897,
+              "thread_cpu_ms": 669.409417
+            },
+            {
+              "name": "_count_sizes",
+              "start_ms": 754.1040000505745,
+              "end_ms": 772.3015830852091,
+              "thread_cpu_ms": 16.645833
+            },
+            {
+              "name": "_select_hash_candidates",
+              "start_ms": 772.3156660795212,
+              "end_ms": 782.0563751738518,
+              "thread_cpu_ms": 9.259667000000027
+            },
+            {
+              "name": "_validate_inventory",
+              "start_ms": 35750.69945817813,
+              "end_ms": 36372.26383318193,
+              "thread_cpu_ms": 535.2498749999982
+            },
+            {
+              "name": "find_exact_duplicates",
+              "start_ms": 36372.73233314045,
+              "end_ms": 36416.62325011566,
+              "thread_cpu_ms": 37.25462500000276
+            },
+            {
+              "name": "_analyze_duplicates",
+              "start_ms": 36372.73033312522,
+              "end_ms": 36416.63125017658,
+              "thread_cpu_ms": 37.26141699999985
+            },
+            {
+              "name": "scan_folders",
+              "start_ms": 2.8455411083996296,
+              "end_ms": 36419.654166093096,
+              "thread_cpu_ms": 30924.85825
+            },
+            {
+              "name": "prepare_report",
+              "start_ms": 36419.67604123056,
+              "end_ms": 36489.26229123026,
+              "thread_cpu_ms": 68.26008300000197
+            }
+          ],
+          "gc_over_10ms": [
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 377.40650004707277,
+              "end_ms": 402.529041050002,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 20168.68962510489,
+              "end_ms": 20238.332416163757,
+              "collected": 0
+            }
+          ],
+          "files": 100000,
+          "ready_ms": 36495.3430830501,
+          "peak_rss_bytes": 336003072,
+          "navigation_ms": 5.22693688981235,
+          "device_pixel_ratio": 1.0,
+          "qt_platform": "cocoa",
+          "environment": {
+            "python": "3.14.10 (v3.14.10:b703b2c5e70, Oct 25 2026, 14:17:53) [Clang 21.0.0 (clang-2100.1.1.101)]",
+            "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+            "machine": "arm64",
+            "rss_source": "resource.getrusage(RUSAGE_SELF).ru_maxrss",
+            "rss_scope": "process high-water mark, includes interpreter",
+            "throughput_scope": "logical file bytes, not physical disk I/O",
+            "cache_policy": "OS caches were not flushed or controlled"
+          }
+        },
+        "feature": {
+          "heartbeat_samples": 2366,
+          "heartbeat_p95_delay_ms": 1.0683751348406076,
+          "longest_heartbeat_gaps": [
+            {
+              "start_ms": 21329.236542107537,
+              "end_ms": 21409.245708025992,
+              "delay_ms": 64.00916591845453,
+              "phases": [
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 21338.65754213184,
+                  "end_ms": 21409.26945814863,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 321.26312516629696,
+              "end_ms": 362.1417919639498,
+              "delay_ms": 24.87866679765284,
+              "phases": [
+                "_collect_candidates",
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 336.7089170496911,
+                  "end_ms": 362.1813750360161,
+                  "collected": 2
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 18545.235542114824,
+              "end_ms": 18576.097458135337,
+              "delay_ms": 14.86191602051258,
+              "phases": [
+                "scan_folders"
+              ],
+              "gc": [],
+              "gui_events": []
+            },
+            {
+              "start_ms": 30002.122750040144,
+              "end_ms": 30027.916958089918,
+              "delay_ms": 9.79420804977417,
+              "phases": [
+                "scan_folders"
+              ],
+              "gc": [],
+              "gui_events": []
+            },
+            {
+              "start_ms": 673.5905001405627,
+              "end_ms": 699.2666670121253,
+              "delay_ms": 9.6761668715626,
+              "phases": [
+                "_collect_candidates",
+                "scan_folders"
+              ],
+              "gc": [],
+              "gui_events": []
+            }
+          ],
+          "phases": [
+            {
+              "name": "_collect_candidates",
+              "start_ms": 3.7209580186754465,
+              "end_ms": 699.3215831462294,
+              "thread_cpu_ms": 653.967583
+            },
+            {
+              "name": "_count_sizes",
+              "start_ms": 699.385792016983,
+              "end_ms": 715.4430421069264,
+              "thread_cpu_ms": 15.795000000000003
+            },
+            {
+              "name": "_select_hash_candidates",
+              "start_ms": 715.4535001609474,
+              "end_ms": 724.8994170222431,
+              "thread_cpu_ms": 9.202124999999949
+            },
+            {
+              "name": "_validate_inventory",
+              "start_ms": 37297.19966696575,
+              "end_ms": 37812.06979206763,
+              "thread_cpu_ms": 482.7510000000004
+            },
+            {
+              "name": "find_exact_duplicates",
+              "start_ms": 37812.70204205066,
+              "end_ms": 37848.29950006679,
+              "thread_cpu_ms": 33.81012499999869
+            },
+            {
+              "name": "_analyze_duplicates",
+              "start_ms": 37812.69708299078,
+              "end_ms": 37848.30754203722,
+              "thread_cpu_ms": 33.816665999999884
+            },
+            {
+              "name": "scan_folders",
+              "start_ms": 3.406250150874257,
+              "end_ms": 37850.0110830646,
+              "thread_cpu_ms": 31472.596292
+            },
+            {
+              "name": "prepare_report",
+              "start_ms": 37850.02762498334,
+              "end_ms": 37868.25125012547,
+              "thread_cpu_ms": 13.930958999999632
+            }
+          ],
+          "gc_over_10ms": [
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 336.7089170496911,
+              "end_ms": 362.1813750360161,
+              "collected": 2
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 21338.65754213184,
+              "end_ms": 21409.26945814863,
+              "collected": 0
+            }
+          ],
+          "files": 100000,
+          "ready_ms": 37874.12970815785,
+          "peak_rss_bytes": 335921152,
+          "navigation_ms": 5.921749980188906,
+          "device_pixel_ratio": 1.0,
+          "qt_platform": "cocoa",
+          "environment": {
+            "python": "3.14.10 (v3.14.10:b703b2c5e70, Oct 25 2026, 14:17:53) [Clang 21.0.0 (clang-2100.1.1.101)]",
+            "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+            "machine": "arm64",
+            "rss_source": "resource.getrusage(RUSAGE_SELF).ru_maxrss",
+            "rss_scope": "process high-water mark, includes interpreter",
+            "throughput_scope": "logical file bytes, not physical disk I/O",
+            "cache_policy": "OS caches were not flushed or controlled"
+          }
+        }
+      },
+      {
+        "pair": "03",
+        "order": [
+          "main",
+          "feature"
+        ],
+        "main": {
+          "heartbeat_samples": 2108,
+          "heartbeat_p95_delay_ms": 1.0519589446485043,
+          "longest_heartbeat_gaps": [
+            {
+              "start_ms": 19153.59608293511,
+              "end_ms": 19216.45633294247,
+              "delay_ms": 46.860250007361174,
+              "phases": [
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 19159.354999894276,
+                  "end_ms": 19216.486666817218,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 369.44383289664984,
+              "end_ms": 404.80870800092816,
+              "delay_ms": 19.364875104278326,
+              "phases": [
+                "_collect_candidates",
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 379.0122498758137,
+                  "end_ms": 404.82662501744926,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 705.7839168701321,
+              "end_ms": 733.1075000111014,
+              "delay_ms": 11.323583140969276,
+              "phases": [
+                "_collect_candidates",
+                "scan_folders"
+              ],
+              "gc": [],
+              "gui_events": []
+            },
+            {
+              "start_ms": 33601.01924999617,
+              "end_ms": 33625.22479193285,
+              "delay_ms": 8.205541936680675,
+              "phases": [
+                "_validate_inventory",
+                "find_exact_duplicates",
+                "_analyze_duplicates",
+                "scan_folders"
+              ],
+              "gc": [],
+              "gui_events": []
+            },
+            {
+              "start_ms": 15010.238166898489,
+              "end_ms": 15033.903291914612,
+              "delay_ms": 7.665125016123056,
+              "phases": [
+                "scan_folders"
+              ],
+              "gc": [],
+              "gui_events": []
+            }
+          ],
+          "phases": [
+            {
+              "name": "_collect_candidates",
+              "start_ms": 3.9772079326212406,
+              "end_ms": 733.156249858439,
+              "thread_cpu_ms": 657.2160419999999
+            },
+            {
+              "name": "_count_sizes",
+              "start_ms": 733.2187078427523,
+              "end_ms": 748.6659169662744,
+              "thread_cpu_ms": 15.355625000000096
+            },
+            {
+              "name": "_select_hash_candidates",
+              "start_ms": 748.6751249525696,
+              "end_ms": 757.6804580166936,
+              "thread_cpu_ms": 8.917708000000024
+            },
+            {
+              "name": "_validate_inventory",
+              "start_ms": 33157.33787487261,
+              "end_ms": 33616.43087491393,
+              "thread_cpu_ms": 447.70766599999945
+            },
+            {
+              "name": "find_exact_duplicates",
+              "start_ms": 33616.90937494859,
+              "end_ms": 33655.60912480578,
+              "thread_cpu_ms": 33.92791699999975
+            },
+            {
+              "name": "_analyze_duplicates",
+              "start_ms": 33616.90670787357,
+              "end_ms": 33655.61808296479,
+              "thread_cpu_ms": 33.934958999999765
+            },
+            {
+              "name": "scan_folders",
+              "start_ms": 3.5790828987956047,
+              "end_ms": 33657.32999984175,
+              "thread_cpu_ms": 29135.850083
+            },
+            {
+              "name": "prepare_report",
+              "start_ms": 33657.348999986425,
+              "end_ms": 33723.85466680862,
+              "thread_cpu_ms": 65.15504100000058
+            }
+          ],
+          "gc_over_10ms": [
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 379.0122498758137,
+              "end_ms": 404.82662501744926,
+              "collected": 0
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 19159.354999894276,
+              "end_ms": 19216.486666817218,
+              "collected": 0
+            }
+          ],
+          "files": 100000,
+          "ready_ms": 33730.78283411451,
+          "peak_rss_bytes": 377585664,
+          "navigation_ms": 5.167020484805107,
+          "device_pixel_ratio": 1.0,
+          "qt_platform": "cocoa",
+          "environment": {
+            "python": "3.14.10 (v3.14.10:b703b2c5e70, Oct 25 2026, 14:17:53) [Clang 21.0.0 (clang-2100.1.1.101)]",
+            "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+            "machine": "arm64",
+            "rss_source": "resource.getrusage(RUSAGE_SELF).ru_maxrss",
+            "rss_scope": "process high-water mark, includes interpreter",
+            "throughput_scope": "logical file bytes, not physical disk I/O",
+            "cache_policy": "OS caches were not flushed or controlled"
+          }
+        },
+        "feature": {
+          "heartbeat_samples": 2041,
+          "heartbeat_p95_delay_ms": 1.0723751652985811,
+          "longest_heartbeat_gaps": [
+            {
+              "start_ms": 0.19345805048942566,
+              "end_ms": 115.54583301767707,
+              "delay_ms": 99.35237496718764,
+              "phases": [
+                "_collect_candidates",
+                "scan_folders"
+              ],
+              "gc": [],
+              "gui_events": []
+            },
+            {
+              "start_ms": 19189.75424999371,
+              "end_ms": 19260.239041177556,
+              "delay_ms": 54.48479118384421,
+              "phases": [
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 19193.681041011587,
+                  "end_ms": 19258.3547080867,
+                  "collected": 0
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 374.2310411762446,
+              "end_ms": 419.78854103945196,
+              "delay_ms": 29.55749986320734,
+              "phases": [
+                "_collect_candidates",
+                "scan_folders"
+              ],
+              "gc": [
+                {
+                  "generation": 2,
+                  "thread": "worker",
+                  "start_ms": 387.19795807264745,
+                  "end_ms": 419.8075830936432,
+                  "collected": 2
+                }
+              ],
+              "gui_events": []
+            },
+            {
+              "start_ms": 307.48575017787516,
+              "end_ms": 341.3590001873672,
+              "delay_ms": 17.87325000949204,
+              "phases": [
+                "_collect_candidates",
+                "scan_folders"
+              ],
+              "gc": [],
+              "gui_events": []
+            },
+            {
+              "start_ms": 15142.580165993422,
+              "end_ms": 15172.840583138168,
+              "delay_ms": 14.260417144745588,
+              "phases": [
+                "scan_folders"
+              ],
+              "gc": [],
+              "gui_events": []
+            }
+          ],
+          "phases": [
+            {
+              "name": "_collect_candidates",
+              "start_ms": 2.3286251816898584,
+              "end_ms": 754.6450830996037,
+              "thread_cpu_ms": 670.691
+            },
+            {
+              "name": "_count_sizes",
+              "start_ms": 754.7112500760704,
+              "end_ms": 770.7209580112249,
+              "thread_cpu_ms": 15.676041999999946
+            },
+            {
+              "name": "_select_hash_candidates",
+              "start_ms": 770.7277501467615,
+              "end_ms": 780.5102909915149,
+              "thread_cpu_ms": 9.366874999999997
+            },
+            {
+              "name": "_validate_inventory",
+              "start_ms": 32281.852208077908,
+              "end_ms": 32747.77108314447,
+              "thread_cpu_ms": 453.21962499999916
+            },
+            {
+              "name": "find_exact_duplicates",
+              "start_ms": 32748.26829112135,
+              "end_ms": 32781.024208059534,
+              "thread_cpu_ms": 32.08874999999978
+            },
+            {
+              "name": "_analyze_duplicates",
+              "start_ms": 32748.26541612856,
+              "end_ms": 32781.02995804511,
+              "thread_cpu_ms": 32.09400000000073
+            },
+            {
+              "name": "scan_folders",
+              "start_ms": 2.1340830717235804,
+              "end_ms": 32783.15812512301,
+              "thread_cpu_ms": 28652.808041
+            },
+            {
+              "name": "prepare_report",
+              "start_ms": 32783.18174998276,
+              "end_ms": 32795.24362506345,
+              "thread_cpu_ms": 11.841041000000274
+            }
+          ],
+          "gc_over_10ms": [
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 387.19795807264745,
+              "end_ms": 419.8075830936432,
+              "collected": 2
+            },
+            {
+              "generation": 2,
+              "thread": "worker",
+              "start_ms": 19193.681041011587,
+              "end_ms": 19258.3547080867,
+              "collected": 0
+            }
+          ],
+          "files": 100000,
+          "ready_ms": 32801.35395890102,
+          "peak_rss_bytes": 339329024,
+          "navigation_ms": 6.2339999713003635,
+          "device_pixel_ratio": 1.0,
+          "qt_platform": "cocoa",
+          "environment": {
+            "python": "3.14.10 (v3.14.10:b703b2c5e70, Oct 25 2026, 14:17:53) [Clang 21.0.0 (clang-2100.1.1.101)]",
+            "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+            "machine": "arm64",
+            "rss_source": "resource.getrusage(RUSAGE_SELF).ru_maxrss",
+            "rss_scope": "process high-water mark, includes interpreter",
+            "throughput_scope": "logical file bytes, not physical disk I/O",
+            "cache_policy": "OS caches were not flushed or controlled"
+          }
+        }
+      }
+    ]
+  },
+  "progress_profile_fixed_hash_seed": {
+    "pythonhashseed": 0,
+    "runs": {
+      "main": {
+        "heartbeat_samples": 2114,
+        "heartbeat_p95_delay_ms": 1.0658330898731947,
+        "longest_heartbeat_gaps": [
+          {
+            "start_ms": 19313.173040980473,
+            "end_ms": 19391.86124992557,
+            "delay_ms": 62.68820894509554,
+            "phases": [
+              "scan_folders"
+            ],
+            "gc": [
+              {
+                "generation": 2,
+                "thread": "worker",
+                "start_ms": 19326.187040889636,
+                "end_ms": 19391.8819159735,
+                "collected": 0
+              }
+            ],
+            "gui_events": []
+          },
+          {
+            "start_ms": 496.94474996067584,
+            "end_ms": 529.7044159378856,
+            "delay_ms": 16.759665977209806,
+            "phases": [
+              "_collect_candidates",
+              "scan_folders"
+            ],
+            "gc": [
+              {
+                "generation": 2,
+                "thread": "worker",
+                "start_ms": 506.9444580003619,
+                "end_ms": 529.7229578718543,
+                "collected": 0
+              }
+            ],
+            "gui_events": []
+          },
+          {
+            "start_ms": 1056.6854998469353,
+            "end_ms": 1088.7720410246402,
+            "delay_ms": 16.08654117770493,
+            "phases": [
+              "_collect_candidates",
+              "scan_folders"
+            ],
+            "gc": [],
+            "gui_events": []
+          },
+          {
+            "start_ms": 672.8787908796221,
+            "end_ms": 697.9110829997808,
+            "delay_ms": 9.032292120158672,
+            "phases": [
+              "_collect_candidates",
+              "scan_folders"
+            ],
+            "gc": [],
+            "gui_events": []
+          },
+          {
+            "start_ms": 10033.53074984625,
+            "end_ms": 10056.176332989708,
+            "delay_ms": 6.64558314345777,
+            "phases": [
+              "scan_folders"
+            ],
+            "gc": [],
+            "gui_events": []
+          }
+        ],
+        "phases": [
+          {
+            "name": "_collect_candidates",
+            "start_ms": 3.4455410204827785,
+            "end_ms": 1088.8310000300407,
+            "thread_cpu_ms": 774.025542
+          },
+          {
+            "name": "_count_sizes",
+            "start_ms": 1088.9190000016242,
+            "end_ms": 1104.669415857643,
+            "thread_cpu_ms": 15.577916999999996
+          },
+          {
+            "name": "_select_hash_candidates",
+            "start_ms": 1104.6810408588499,
+            "end_ms": 1113.8948749285191,
+            "thread_cpu_ms": 8.953333000000008
+          },
+          {
+            "name": "_validate_inventory",
+            "start_ms": 33258.22437484749,
+            "end_ms": 33734.0319158975,
+            "thread_cpu_ms": 462.4384160000012
+          },
+          {
+            "name": "find_exact_duplicates",
+            "start_ms": 33734.575915848836,
+            "end_ms": 33771.54758293182,
+            "thread_cpu_ms": 32.87466700000152
+          },
+          {
+            "name": "_analyze_duplicates",
+            "start_ms": 33734.57266599871,
+            "end_ms": 33771.554624894634,
+            "thread_cpu_ms": 32.881709000001536
+          },
+          {
+            "name": "scan_folders",
+            "start_ms": 2.635624958202243,
+            "end_ms": 33773.71120802127,
+            "thread_cpu_ms": 28685.435374999997
+          },
+          {
+            "name": "prepare_report",
+            "start_ms": 33773.73324986547,
+            "end_ms": 33839.77120788768,
+            "thread_cpu_ms": 65.24495800000096
+          }
+        ],
+        "gc_over_10ms": [
+          {
+            "generation": 2,
+            "thread": "worker",
+            "start_ms": 506.9444580003619,
+            "end_ms": 529.7229578718543,
+            "collected": 0
+          },
+          {
+            "generation": 2,
+            "thread": "worker",
+            "start_ms": 19326.187040889636,
+            "end_ms": 19391.8819159735,
+            "collected": 0
+          },
+          {
+            "generation": 1,
+            "thread": "worker",
+            "start_ms": 33736.39279091731,
+            "end_ms": 33748.50941589102,
+            "collected": 0
+          }
+        ],
+        "progress_render": {
+          "progress": {
+            "calls": 407,
+            "wall_ms": 272.2613369114697,
+            "thread_cpu_ms": 268.74915800000065
+          },
+          "elapsed": {
+            "calls": 452,
+            "wall_ms": 6.345041561871767,
+            "thread_cpu_ms": 6.319218000002791
+          }
+        },
+        "files": 100000,
+        "ready_ms": 33846.4494580403,
+        "peak_rss_bytes": 347521024,
+        "navigation_ms": 5.439416505396366,
+        "device_pixel_ratio": 1.0,
+        "qt_platform": "cocoa",
+        "environment": {
+          "python": "3.14.10 (v3.14.10:b703b2c5e70, Oct 25 2026, 14:17:53) [Clang 21.0.0 (clang-2100.1.1.101)]",
+          "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+          "machine": "arm64",
+          "rss_source": "resource.getrusage(RUSAGE_SELF).ru_maxrss",
+          "rss_scope": "process high-water mark, includes interpreter",
+          "throughput_scope": "logical file bytes, not physical disk I/O",
+          "cache_policy": "OS caches were not flushed or controlled"
+        }
+      },
+      "feature": {
+        "heartbeat_samples": 1977,
+        "heartbeat_p95_delay_ms": 1.0647918712347746,
+        "longest_heartbeat_gaps": [
+          {
+            "start_ms": 18176.867624977604,
+            "end_ms": 18244.99575002119,
+            "delay_ms": 52.1281250435859,
+            "phases": [
+              "scan_folders"
+            ],
+            "gc": [
+              {
+                "generation": 2,
+                "thread": "worker",
+                "start_ms": 18182.7315420378,
+                "end_ms": 18245.018667075783,
+                "collected": 0
+              }
+            ],
+            "gui_events": []
+          },
+          {
+            "start_ms": 30054.539249977097,
+            "end_ms": 30092.51991705969,
+            "delay_ms": 21.980667082592845,
+            "phases": [
+              "scan_folders"
+            ],
+            "gc": [],
+            "gui_events": []
+          },
+          {
+            "start_ms": 305.48362503759563,
+            "end_ms": 339.3910420127213,
+            "delay_ms": 17.90741697512567,
+            "phases": [
+              "_collect_candidates",
+              "scan_folders"
+            ],
+            "gc": [
+              {
+                "generation": 2,
+                "thread": "worker",
+                "start_ms": 315.35266689024866,
+                "end_ms": 339.41849996335804,
+                "collected": 2
+              }
+            ],
+            "gui_events": []
+          },
+          {
+            "start_ms": 625.327792018652,
+            "end_ms": 658.0194591078907,
+            "delay_ms": 16.691667089238763,
+            "phases": [
+              "_collect_candidates",
+              "scan_folders"
+            ],
+            "gc": [],
+            "gui_events": []
+          },
+          {
+            "start_ms": 31597.574417013675,
+            "end_ms": 31618.208792060614,
+            "delay_ms": 4.634375046938658,
+            "phases": [
+              "_validate_inventory",
+              "find_exact_duplicates",
+              "_analyze_duplicates",
+              "scan_folders"
+            ],
+            "gc": [],
+            "gui_events": []
+          }
+        ],
+        "phases": [
+          {
+            "name": "_collect_candidates",
+            "start_ms": 2.793292049318552,
+            "end_ms": 658.1058748997748,
+            "thread_cpu_ms": 630.4150000000001
+          },
+          {
+            "name": "_count_sizes",
+            "start_ms": 658.1809169147164,
+            "end_ms": 674.5790001004934,
+            "thread_cpu_ms": 16.302916999999972
+          },
+          {
+            "name": "_select_hash_candidates",
+            "start_ms": 674.5885419659317,
+            "end_ms": 683.4875419735909,
+            "thread_cpu_ms": 8.756125000000004
+          },
+          {
+            "name": "_validate_inventory",
+            "start_ms": 31160.55695898831,
+            "end_ms": 31609.129667049274,
+            "thread_cpu_ms": 438.07920800000136
+          },
+          {
+            "name": "find_exact_duplicates",
+            "start_ms": 31609.60966697894,
+            "end_ms": 31639.719625003636,
+            "thread_cpu_ms": 29.84375000000128
+          },
+          {
+            "name": "_analyze_duplicates",
+            "start_ms": 31609.607124933973,
+            "end_ms": 31639.726334018633,
+            "thread_cpu_ms": 29.849875000000026
+          },
+          {
+            "name": "scan_folders",
+            "start_ms": 2.590541960671544,
+            "end_ms": 31640.934708993882,
+            "thread_cpu_ms": 27741.289958
+          },
+          {
+            "name": "prepare_report",
+            "start_ms": 31640.9497091081,
+            "end_ms": 31652.195083908737,
+            "thread_cpu_ms": 11.077458999999124
+          }
+        ],
+        "gc_over_10ms": [
+          {
+            "generation": 2,
+            "thread": "worker",
+            "start_ms": 315.35266689024866,
+            "end_ms": 339.41849996335804,
+            "collected": 2
+          },
+          {
+            "generation": 2,
+            "thread": "worker",
+            "start_ms": 18182.7315420378,
+            "end_ms": 18245.018667075783,
+            "collected": 0
+          }
+        ],
+        "progress_render": {
+          "progress": {
+            "calls": 399,
+            "wall_ms": 256.58174930140376,
+            "thread_cpu_ms": 255.971659999996
+          },
+          "elapsed": {
+            "calls": 423,
+            "wall_ms": 4.915747093036771,
+            "thread_cpu_ms": 4.970164999998361
+          }
+        },
+        "files": 100000,
+        "ready_ms": 31657.781834015623,
+        "peak_rss_bytes": 340672512,
+        "navigation_ms": 6.113583454862237,
+        "device_pixel_ratio": 1.0,
+        "qt_platform": "cocoa",
+        "environment": {
+          "python": "3.14.10 (v3.14.10:b703b2c5e70, Oct 25 2026, 14:17:53) [Clang 21.0.0 (clang-2100.1.1.101)]",
+          "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+          "machine": "arm64",
+          "rss_source": "resource.getrusage(RUSAGE_SELF).ru_maxrss",
+          "rss_scope": "process high-water mark, includes interpreter",
+          "throughput_scope": "logical file bytes, not physical disk I/O",
+          "cache_policy": "OS caches were not flushed or controlled"
+        }
+      }
+    }
+  }
+}

@@ -24,7 +24,7 @@ type ModelIndex = QModelIndex | QPersistentModelIndex
 class ResultTreeModel(QAbstractItemModel):
     headers = (
         "Файл / группа", "Расположение", "Размер", "SHA-256",
-        "Копий", "Экономия", "Причина",
+        "Путей", "Объём копий", "Причина",
     )
 
     def __init__(self, parent: QObject | None = None) -> None:
@@ -137,10 +137,12 @@ class ResultTreeModel(QAbstractItemModel):
             return value
         if role == Qt.ItemDataRole.ToolTipRole:
             if index.column() == 6 and record.note:
-                return "<qt>" + html.escape(record.note).replace("\n", "<br>") + "</qt>"
-            return (
-                "<qt>" + html.escape(record.detail).replace("\n", "<br>") + "</qt>"
-            )
+                text = record.note
+            elif record.record is not None:
+                text = str(record.record.path)
+            else:
+                text = record.location or record.name
+            return "<qt>" + html.escape(text).replace("\n", "<br>") + "</qt>"
         if role == Qt.ItemDataRole.TextAlignmentRole and index.column() in (2, 4, 5):
             return Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
         if role != Qt.ItemDataRole.DisplayRole:

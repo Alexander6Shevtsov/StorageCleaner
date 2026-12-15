@@ -1,14 +1,18 @@
+from html import escape
 from pathlib import Path
 
 from PySide6.QtCore import QSettings, QSignalBlocker, Qt, QTimer, Slot
 from PySide6.QtGui import QAction, QCloseEvent, QKeySequence
 from PySide6.QtWidgets import (
     QApplication,
+    QDialog,
+    QDialogButtonBox,
     QFileDialog,
     QHBoxLayout,
     QLayout,
     QMainWindow,
     QScrollArea,
+    QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -18,32 +22,17 @@ from models.cleanup import CleanupPlan
 from models.recovery import RecoveryItem
 from models.scan_result import FileRecord, ScanMode, ScanScope, ScanStage
 from qt_ui.archive_view import ArchiveDialog
-from qt_ui.duplicates_page import DuplicatesPage
 from qt_ui.icons import icon
-from qt_ui.navigation import SECTIONS, PageStack, Sidebar
-from qt_ui.pages import (
-    ArchivesPage,
-    OverviewPage,
-    ReportsPage,
-    ScanPage,
-    SettingsPage,
-)
+from qt_ui.navigation import SECTIONS, Section, Sidebar
+from qt_ui.pages import ArchivesPage, ScanPage, SettingsPage
 from qt_ui.presentation import PreparedReport, compact_size, local_number
-from qt_ui.recovery_view import RecoveryDialog
+from qt_ui.recovery_view import RecoveryPage
+from qt_ui.results_page import ResultsPage
 from qt_ui.tasks import TaskProgress
 from qt_ui.theme import ThemeManager
 from qt_ui.view_model import CleanerViewModel
-from qt_ui.widgets import action_button, text_label
+from qt_ui.widgets import text_label
 from services.cleanup_journal import CleanupJournal
-
-DESCRIPTIONS = (
-    "Фактические результаты последней завершённой проверки",
-    "Выберите область и глубину анализа",
-    "Группы файлов с одинаковым размером и SHA-256",
-    "Байтовая идентичность, содержимое и ограничения анализа",
-    "Просмотр результатов и безопасный экспорт в новый файл",
-    "Внешний вид, доступность и информация о приложении",
-)
 
 
 class MainWindow(QMainWindow):
@@ -54,15 +43,12 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.setWindowTitle(f"StorageCleaner {__version__}")
         self.setWindowIcon(application.windowIcon())
-        self.resize(1280, 860)
-        self.setMinimumSize(980, 680)
+        self.resize(1040, 730)
+        self.setMinimumSize(850, 620)
         self.theme = ThemeManager(application, self, settings)
         self.view_model = CleanerViewModel(self, journal)
-        self.recovery: tuple[RecoveryItem, ...] = ()
-        self.recovery_dialog: RecoveryDialog | None = None
-        self.pending_recovery: tuple[str, ...] | Path | None = None
-        self.opening_journal = False
-        self.journal_loaded_for_open = False
+        self.recovery_refresh_pending = False
+        self.journal_notice_active = False
         self.active_kind = ""
         central = QWidget()
         self.setCentralWidget(central)
@@ -72,17 +58,10 @@ class MainWindow(QMainWindow):
         self.sidebar = Sidebar(self.theme)
         layout.addWidget(self.sidebar)
         body = QVBoxLayout()
-        body.setContentsMargins(28, 26, 28, 18)
-        body.setSpacing(16)
-        self.heading = text_label("Обзор", "title")
-        self.subtitle = text_label(DESCRIPTIONS[0], "muted", True)
-        header = QHBoxLayout()
-        header.addWidget(self.heading, 1)
-        self.new_scan_button = action_button("Новое сканирование", True)
-        self.new_scan_button.clicked.connect(self.new_scan)
-        header.addWidget(self.new_scan_button)
-        body.addLayout(header)
-        body.addWidget(self.subtitle)
+        body.setContentsMargins(24, 21, 24, 16)
+        body.setSpacing(12)
+        self.heading = text_label(SECTIONS[Section.SCAN][0], "title")
+        body.addWidget(self.heading)
         self.notice_label = text_label("", wrap=True)
         self.notice_label.setObjectName("notice")
         self.notice_label.setAccessibleName("Состояние операции")
@@ -92,44 +71,38 @@ class MainWindow(QMainWindow):
         self.notice_timeout.setInterval(4500)
         self.notice_timeout.timeout.connect(self.clear_notice)
         body.addWidget(self.notice_label)
-        self.stack = PageStack(self.theme, self.heading)
-        self.overview = OverviewPage(self.theme)
+        self.stack = QStackedWidget()
         self.scan = ScanPage()
-        self.duplicates = DuplicatesPage(self.theme, journal is not None)
-        self.archives = ArchivesPage(self.theme)
-        self.reports = ReportsPage(self.theme)
+        self.results = ResultsPage(self.theme, journal is not None)
+        self.duplicates = self.results.duplicates
+        self.recovery = RecoveryPage(journal is not None)
         self.settings = SettingsPage(self.theme)
-        for page in (
-            self.overview, self.scan, self.duplicates,
-            self.archives, self.reports, self.settings,
-        ):
+        for page in (self.scan, self.results, self.recovery, self.settings):
             if page in (self.scan, self.settings):
                 scroll = QScrollArea()
                 scroll.setWidgetResizable(True)
-                scroll.setHorizontalScrollBarPolicy(
-                    Qt.ScrollBarPolicy.ScrollBarAlwaysOff
-                )
-                page_layout = page.layout()
-                if page_layout is None:
-                    raise RuntimeError("Страница должна иметь компоновку")
-                page_layout.setSizeConstraint(
-                    QLayout.SizeConstraint.SetMinAndMaxSize
-                )
+                scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+                page.layout().setSizeConstraint(QLayout.SizeConstraint.SetMinAndMaxSize)
                 scroll.setWidget(page)
                 self.stack.addWidget(scroll)
             else:
                 self.stack.addWidget(page)
+        self.recovery_timer = QTimer(self)
+        self.recovery_timer.setInterval(2500)
+        self.recovery_timer.timeout.connect(self.refresh_recovery)
         body.addWidget(self.stack, 1)
         layout.addLayout(body, 1)
         self.new_action = QAction("Новое сканирование", self)
-        self.json_action = QAction("Экспорт JSON…", self)
-        self.markdown_action = QAction("Экспорт Markdown…", self)
+        self.json_action = QAction("JSON…", self)
+        self.markdown_action = QAction("Markdown…", self)
+        self.archive_action = QAction("Сравнение ZIP-архивов…", self)
         self.navigation_actions: list[QAction] = []
         self.create_menus()
         self.sidebar.navigate.connect(self.navigate)
         self.scan.results_button.clicked.connect(self.open_results)
-        self.archives.table.inspect_archive.connect(self.inspect_archive)
-        for table in (self.duplicates.table, self.archives.table, self.reports.issues):
+        self.results.scan_requested.connect(self.new_scan)
+        self.results.select_folder.connect(self.scan_selected_folder)
+        for table in (self.duplicates.table, self.results.issues):
             table.reveal.connect(self.reveal_file)
             table.copied.connect(self.show_copy_notice)
         self.scan.add_button.clicked.connect(self.choose_folder)
@@ -145,19 +118,19 @@ class MainWindow(QMainWindow):
         self.scan.cancel_button.clicked.connect(self.cancel_scan)
         self.duplicates.cleanup_requested.connect(self.start_cleanup)
         self.duplicates.cancel_requested.connect(self.cancel_cleanup)
-        self.duplicates.recovery_requested.connect(self.open_recovery)
-        self.reports.export_json.connect(self.export_json)
-        self.reports.export_markdown.connect(self.export_markdown)
+        self.recovery.restore_requested.connect(self.view_model.start_recovery)
+        self.recovery.refresh_requested.connect(self.refresh_recovery)
         self.view_model.roots_changed.connect(self.update_roots)
         self.view_model.busy_changed.connect(self.set_busy)
         self.view_model.report_ready.connect(self.show_report)
-        self.view_model.report_invalid.connect(self.duplicates.invalidate)
+        self.view_model.report_invalid.connect(self.results.invalidate)
         self.view_model.cleanup_ready.connect(self.duplicates.add_log)
         self.view_model.recovery_ready.connect(self.show_recovery)
         self.view_model.recovery_unavailable.connect(self.recovery_unavailable)
         self.view_model.progress_changed.connect(self.show_progress)
         self.view_model.elapsed_changed.connect(self.show_elapsed)
         self.view_model.notice.connect(self.show_notice)
+        self.view_model.journal_notice.connect(self.show_journal_notice)
         self.view_model.close_ready.connect(self.close)
         self.theme.changed.connect(self.refresh_icons)
         self.refresh_icons()
@@ -170,9 +143,9 @@ class MainWindow(QMainWindow):
         self.new_action.triggered.connect(self.new_scan)
         file_menu.addAction(self.new_action)
         self.json_action.triggered.connect(self.export_json)
-        file_menu.addAction(self.json_action)
+        self.results.export_menu.addAction(self.json_action)
         self.markdown_action.triggered.connect(self.export_markdown)
-        file_menu.addAction(self.markdown_action)
+        self.results.export_menu.addAction(self.markdown_action)
         file_menu.addSeparator()
         close_action = QAction("Завершить StorageCleaner", self)
         close_action.setShortcut(QKeySequence.StandardKey.Quit)
@@ -189,6 +162,10 @@ class MainWindow(QMainWindow):
             self.navigation_actions.append(action)
             view_menu.addAction(action)
 
+        tools_menu = self.menuBar().addMenu("Дополнительные инструменты")
+        self.archive_action.triggered.connect(self.open_archives)
+        tools_menu.addAction(self.archive_action)
+
     @Slot()
     def navigate_action(self) -> None:
         action = self.sender()
@@ -201,24 +178,54 @@ class MainWindow(QMainWindow):
     def navigate(self, position: int) -> None:
         if not 0 <= position < self.stack.count():
             return
-        self.stack.navigate(position)
+        changed = position != self.stack.currentIndex()
+        self.stack.setCurrentIndex(position)
         self.heading.setText(SECTIONS[position][0])
-        self.subtitle.setText(DESCRIPTIONS[position])
-        self.new_scan_button.setVisible(position == 0)
         self.update_notice_visibility()
         if self.sidebar.items.currentRow() != position:
-            self.sidebar.items.setCurrentRow(position)
+            with QSignalBlocker(self.sidebar.items):
+                self.sidebar.items.setCurrentRow(position)
         for current, action in enumerate(self.navigation_actions):
             action.setChecked(current == position)
+        if changed and position == Section.RECOVERY:
+            self.recovery_timer.start()
+            if self.view_model.busy:
+                self.recovery_refresh_pending = True
+            else:
+                self.refresh_recovery()
+        elif position != Section.RECOVERY:
+            self.recovery_timer.stop()
+            self.recovery_refresh_pending = False
 
     @Slot()
     def new_scan(self) -> None:
-        self.navigate(1)
-        self.scan.add_button.setFocus()
+        self.navigate(Section.SCAN)
+        self.scan.scope_selector.setFocus()
 
     @Slot()
     def open_results(self) -> None:
-        self.navigate(0)
+        self.navigate(Section.RESULTS)
+
+    @Slot()
+    def open_archives(self) -> None:
+        snapshot = self.view_model.snapshot
+        if snapshot is None or self.view_model.busy or self.view_model.closing:
+            return
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Сравнение ZIP-архивов")
+        dialog.resize(920, 590)
+        layout = QVBoxLayout(dialog)
+        page = ArchivesPage(self.theme)
+        page.table.inspect_archive.connect(self.inspect_archive)
+        page.table.reveal.connect(self.reveal_file)
+        page.table.copied.connect(self.show_copy_notice)
+        page.set_snapshot(snapshot)
+        layout.addWidget(page)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        buttons.rejected.connect(dialog.reject)
+        layout.addWidget(buttons)
+        dialog.exec()
+        dialog.deleteLater()
 
     @Slot(object)
     def reveal_file(self, record: object) -> None:
@@ -234,12 +241,31 @@ class MainWindow(QMainWindow):
     def choose_folder(self) -> None:
         if self.view_model.busy or self.view_model.scope != ScanScope.FOLDERS:
             return
+        selected = self.folder_from_dialog()
+        if selected is not None:
+            self.view_model.add_roots((selected,))
+
+    def folder_from_dialog(self) -> Path | None:
         selected = QFileDialog.getExistingDirectory(
-            self, "Выберите папку для сканирования", "",
+            self, "Выберите папку для сканирования", str(Path.home()),
             QFileDialog.Option.ShowDirsOnly | QFileDialog.Option.DontResolveSymlinks,
         )
-        if selected:
-            self.view_model.add_roots((Path(selected),))
+        return Path(selected) if selected else None
+
+    @Slot()
+    def scan_selected_folder(self) -> None:
+        model = self.view_model
+        if model.busy or model.closing:
+            return
+        selected = self.folder_from_dialog()
+        if selected is None or model.busy or model.closing:
+            return
+        self.scan.scope_selector.setCurrentIndex(
+            self.scan.scope_selector.findData(ScanScope.FOLDERS.value)
+        )
+        model.update_roots((selected,))
+        self.navigate(Section.SCAN)
+        model.start_scan()
 
     @Slot(object)
     def add_dropped(self, paths: object) -> None:
@@ -292,6 +318,7 @@ class MainWindow(QMainWindow):
         self.scan.remove_button.setEnabled(enabled and selects_folders and selected)
         self.scan.start_button.setEnabled(enabled and (not selects_folders or bool(model.roots)))
         worker = model.worker
+        self.scan.start_button.setVisible(model.task_kind != "scan")
         self.scan.cancel_button.setVisible(
             model.task_kind == "scan" and worker is not None
         )
@@ -301,8 +328,9 @@ class MainWindow(QMainWindow):
             and not worker.cancel.is_set() and not model.closing
         )
         can_export = enabled and model.snapshot is not None
-        self.reports.json_button.setEnabled(can_export)
-        self.reports.markdown_button.setEnabled(can_export)
+        self.results.export_button.setEnabled(can_export)
+        self.results.folder_button.setEnabled(enabled)
+        self.archive_action.setEnabled(can_export)
         self.json_action.setEnabled(can_export)
         self.markdown_action.setEnabled(can_export)
 
@@ -311,6 +339,7 @@ class MainWindow(QMainWindow):
         if busy:
             self.active_kind = self.view_model.task_kind
         if self.active_kind == "scan" and busy:
+            self.scan.progress_panel.show()
             self.set_scan_complete(False)
             self.scan.progress.setRange(0, 0)
             self.scan.processed.setText("Найдено: 0 · Объём: 0 Б · Ошибок: 0 · Пропусков: 0")
@@ -320,15 +349,13 @@ class MainWindow(QMainWindow):
             self.scan.progress.setRange(0, 1)
             self.scan.progress.setValue(int(bool(self.scan.progress.property("complete"))))
         self.duplicates.set_busy(busy, busy and self.active_kind == "cleanup")
+        self.recovery.set_busy(busy)
         if not busy:
             self.active_kind = ""
         self.update_controls()
-        if not busy and self.opening_journal:
-            self.opening_journal = False
-            if self.journal_loaded_for_open:
-                QTimer.singleShot(0, self.show_recovery_dialog)
-        if not busy and self.pending_recovery is not None:
-            QTimer.singleShot(0, self.start_pending_recovery)
+        if not busy and self.recovery_refresh_pending:
+            self.recovery_refresh_pending = False
+            QTimer.singleShot(0, self.refresh_recovery)
 
     def set_scan_complete(self, complete: bool, *, limited: bool = False) -> None:
         for widget in (self.scan.progress, self.scan.stage):
@@ -348,49 +375,17 @@ class MainWindow(QMainWindow):
             self.view_model.start_cleanup(plan)
 
     @Slot()
-    def open_recovery(self) -> None:
-        if self.view_model.busy or self.view_model.closing:
-            return
-        self.opening_journal = True
-        self.journal_loaded_for_open = False
-        self.view_model.start_recovery(quiet=True)
+    def refresh_recovery(self) -> None:
+        if self.stack.currentIndex() == Section.RECOVERY and not self.recovery.confirming:
+            self.view_model.start_recovery(quiet=True)
 
     @Slot(object)
     def show_recovery(self, items: tuple[RecoveryItem, ...]) -> None:
-        self.recovery = items
-        if self.opening_journal:
-            self.journal_loaded_for_open = True
-        if self.recovery_dialog is not None:
-            self.recovery_dialog.set_items(items)
+        self.recovery.set_items(items)
 
     @Slot(str)
     def recovery_unavailable(self, reason: str) -> None:
-        if self.recovery_dialog is not None:
-            self.recovery_dialog.set_refresh_error(reason)
-
-    @Slot()
-    def show_recovery_dialog(self) -> None:
-        if self.view_model.busy or self.view_model.closing or self.recovery_dialog is not None:
-            return
-        dialog = RecoveryDialog(self.recovery, self)
-        self.recovery_dialog = dialog
-        refresh = QTimer(dialog)
-        refresh.setInterval(2500)
-        refresh.timeout.connect(lambda: self.view_model.start_recovery(quiet=True))
-        refresh.start()
-        dialog.exec()
-        refresh.stop()
-        self.recovery_dialog = None
-        self.pending_recovery = dialog.request
-        dialog.deleteLater()
-        self.start_pending_recovery()
-
-    @Slot()
-    def start_pending_recovery(self) -> None:
-        if self.pending_recovery is not None and not self.view_model.busy and not self.view_model.closing:
-            operation = self.pending_recovery
-            self.pending_recovery = None
-            self.view_model.start_recovery(operation)
+        self.recovery.set_refresh_error(reason)
 
     @Slot()
     def cancel_cleanup(self) -> None:
@@ -421,9 +416,11 @@ class MainWindow(QMainWindow):
                 max(self.scan.current_file.width(), 200),
             ))
             self.scan.current_file.setAccessibleDescription(progress.filename)
+            self.scan.current_file.setToolTip(f"<qt>{escape(progress.filename)}</qt>")
         else:
             self.scan.current_file.clear()
             self.scan.current_file.setAccessibleDescription("")
+            self.scan.current_file.setToolTip("")
         scan = progress.scan
         if scan is not None:
             self.update_scan_counters(scan.found, scan.analyzed_bytes, scan.errors, scan.skipped)
@@ -448,6 +445,7 @@ class MainWindow(QMainWindow):
 
     @Slot(str, bool)
     def show_notice(self, message: str, error: bool) -> None:
+        self.journal_notice_active = False
         self.notice_timeout.stop()
         self.notice_label.setText(message[:700])
         self.notice_label.setProperty("error", error)
@@ -485,6 +483,16 @@ class MainWindow(QMainWindow):
         if success:
             self.notice_timeout.start()
 
+    @Slot(str, bool)
+    def show_journal_notice(self, message: str, error: bool) -> None:
+        if not message:
+            if self.journal_notice_active:
+                self.clear_notice()
+            return
+        if self.journal_notice_active or self.notice_label.isHidden():
+            self.show_notice(message, error)
+            self.journal_notice_active = True
+
     @Slot(str)
     def show_copy_notice(self, message: str) -> None:
         if not self.view_model.busy and (
@@ -494,12 +502,11 @@ class MainWindow(QMainWindow):
 
     @Slot()
     def clear_notice(self) -> None:
-        self.notice_label.clear()
-        self.update_notice_visibility()
+        self.show_notice("", False)
 
     def update_notice_visibility(self) -> None:
         self.notice_label.setVisible(
-            self.stack.currentIndex() != 5 and bool(self.notice_label.text())
+            self.stack.currentIndex() != Section.SETTINGS and bool(self.notice_label.text())
             and not self.notice_label.property("scanComplete")
         )
 
@@ -507,10 +514,12 @@ class MainWindow(QMainWindow):
     def show_report(self, prepared: object) -> None:
         if not isinstance(prepared, PreparedReport):
             return
-        self.overview.set_snapshot(prepared)
-        self.duplicates.set_snapshot(prepared, cleanup_enabled=self.view_model.cleanup_current)
-        self.archives.set_snapshot(prepared)
-        self.reports.set_snapshot(prepared)
+        self.results.set_snapshot(prepared, cleanup_enabled=self.view_model.cleanup_current)
+        if self.active_kind == "scan":
+            self.results.tabs.setCurrentIndex(0)
+            if self.stack.currentIndex() == Section.SCAN:
+                self.open_results()
+                self.results.tabs.tabBar().setFocus()
         found = prepared.report.found_count
         self.update_scan_counters(
             prepared.stats.files if found is None else found, prepared.stats.logical_bytes,
@@ -554,7 +563,7 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event: QCloseEvent) -> None:
         if self.view_model.request_close():
-            self.stack.animation.stop()
+            self.recovery_timer.stop()
             event.accept()
         else:
             self.sidebar.setEnabled(False)

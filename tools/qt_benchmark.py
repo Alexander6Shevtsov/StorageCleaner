@@ -8,16 +8,16 @@ from threading import Event
 from time import perf_counter
 from unittest.mock import patch
 
-from PySide6.QtCore import QAbstractAnimation, QEventLoop, QTimer, Qt, Slot, qVersion
+from PySide6.QtCore import QEventLoop, QTimer, Qt, Slot, qVersion
 from PySide6.QtWidgets import QApplication
 
 from core.scanner import ProgressCallback, scan_folders
-from models.scan_result import ScanMode, ScanResult
+from models.scan_result import ScanMode, ScanResult, ScanScope
 from qt_ui.application import create_application
 from qt_ui.main_window import MainWindow
-from qt_ui.navigation import SECTIONS
+from qt_ui.navigation import SECTIONS, Section
 from qt_ui.presentation import PreparedReport, prepare_report
-from services.report_service import JsonValue, export_report, markdown_preview, markdown_report, report_data
+from services.report_service import JsonValue, export_report, markdown_report, report_data
 from tools.benchmark import environment_data, load_dataset, peak_rss_bytes, validate_report
 from tools.generate_test_data import DatasetManifest, new_output_directory
 from tools.gui_probe import delay_summary
@@ -84,11 +84,14 @@ class QtBenchmark:
     def measured_scan(
         self, roots: tuple[Path, ...], cancel: Event,
         notify: ProgressCallback | None = None,
-        *, mode: ScanMode, analyze_zip: bool,
+        *, mode: ScanMode, analyze_zip: bool, scope: ScanScope, detailed_progress: bool,
     ) -> ScanResult:
         started = perf_counter()
         try:
-            return scan_folders(roots, cancel, notify, mode=mode, analyze_zip=analyze_zip)
+            return scan_folders(
+                roots, cancel, notify, mode=mode, analyze_zip=analyze_zip,
+                scope=scope, detailed_progress=detailed_progress,
+            )
         finally:
             self.worker_ms["core_scan_ms"] = (perf_counter() - started) * 1000
 
@@ -97,14 +100,7 @@ class QtBenchmark:
         try:
             return prepare_report(report, cancel)
         finally:
-            self.worker_ms["prepare_ui_and_preview_ms"] = (perf_counter() - started) * 1000
-
-    def measured_markdown(self, report: ScanResult, limit: int, cancel: Event) -> tuple[str, bool]:
-        started = perf_counter()
-        try:
-            return markdown_preview(report, limit, cancel)
-        finally:
-            self.worker_ms["markdown_preview_ms"] = (perf_counter() - started) * 1000
+            self.worker_ms["prepare_ui_ms"] = (perf_counter() - started) * 1000
 
     def measured_export(self, report: ScanResult, path: Path) -> None:
         started = perf_counter()
@@ -118,32 +114,16 @@ class QtBenchmark:
         started = perf_counter()
         window.navigate(position)
         dispatch = perf_counter()
-        animation = window.stack.animation
-        animated = animation.state() == QAbstractAnimation.State.Running
-        if animated:
-            loop = QEventLoop()
-            timeout = QTimer()
-            timeout.setSingleShot(True)
-            timeout.timeout.connect(loop.quit)
-            animation.finished.connect(loop.quit)
-            timeout.start(1000)
-            try:
-                loop.exec()
-            finally:
-                timeout.stop()
-                animation.finished.disconnect(loop.quit)
-            if animation.state() == QAbstractAnimation.State.Running:
-                raise TimeoutError("Переход между разделами не завершился")
+        QApplication.processEvents()
         if window.stack.grab().isNull():
             raise RuntimeError("Не удалось отрисовать страницу Qt")
         return {
             "dispatch_ms": (dispatch - started) * 1000,
             "settled_and_grab_ms": (perf_counter() - started) * 1000,
-            "animated": animated,
         }
 
     def table_checks(self, snapshot: PreparedReport) -> dict[str, JsonValue]:
-        self.navigate(2)
+        self.navigate(Section.RESULTS)
         table = self.window.duplicates.table
         tree = table.tree
         checks: dict[str, JsonValue] = {}
@@ -160,8 +140,11 @@ class QtBenchmark:
                 "visible_groups": table.proxy.rowCount(),
             }
 
-        measure("expand_all", table.expand_groups)
-        measure("collapse_all", tree.collapseAll)
+        if not snapshot.duplicates:
+            return checks
+        first = table.proxy.index(0, 0)
+        tree.collapse(first)
+        measure("expand_group", lambda: tree.expand(first))
         digest = snapshot.duplicates[0].summary.digest
 
         def search() -> None:
@@ -208,7 +191,7 @@ class QtBenchmark:
             timer.stop()
         cancelled = self.window.notice_label.text().startswith("Сканирование отменено.")
         preserved = (
-            self.model.snapshot is previous and self.window.overview.snapshot is previous
+            self.model.snapshot is previous and self.window.results.snapshot is previous
         )
         requested = measurement.requested_at
         if not (cancelled and measurement.worker_active and preserved and requested is not None):
@@ -224,6 +207,8 @@ class QtBenchmark:
     def run(
         self, data_root: Path, manifest: DatasetManifest, output: Path, delay_ms: int,
     ) -> dict[str, JsonValue]:
+        scopes = self.window.scan.scope_selector
+        scopes.setCurrentIndex(scopes.findData(ScanScope.FOLDERS.value))
         self.window.scan.mode_selector.setCurrentIndex(
             self.window.scan.mode_selector.findData(ScanMode.FULL.value)
         )
@@ -234,7 +219,6 @@ class QtBenchmark:
         with (
             patch("qt_ui.view_model.scan_folders", self.measured_scan),
             patch("qt_ui.view_model.prepare_report", self.measured_prepare),
-            patch("qt_ui.presentation.markdown_preview", self.measured_markdown),
         ):
             try:
                 self.wait_for_idle(self.model.start_scan)
@@ -246,7 +230,8 @@ class QtBenchmark:
         snapshot = self.model.snapshot
         if snapshot is None:
             raise ValueError(self.window.notice_label.text())
-        report_navigation = self.navigate(4)
+        self.navigate(Section.SCAN)
+        report_navigation = self.navigate(Section.RESULTS)
         stats = snapshot.stats
         validate_report(snapshot.report, data_root, manifest)
         nav = {section: self.navigate(index) for index, (section, _) in enumerate(SECTIONS)}
@@ -276,7 +261,7 @@ class QtBenchmark:
             "peak_rss_after_scan_bytes": scan_peak,
             "peak_process_rss_bytes": peak_rss_bytes(),
             "scan_until_ui_ready_ms": ready_ms, "snapshot_binding_ms": self.window.bind_ms,
-            "first_report_navigation": report_navigation,
+            "first_results_navigation": report_navigation,
             "full_scan_heartbeat_delay": scan_delays, "navigation": nav,
             "table": table_metrics, "export_until_ui_idle_ms": export_ui,
             "exports_verified": True, "cancellation": cancellation,

@@ -21,14 +21,13 @@ class Colors:
 
 
 LIGHT = Colors(
-    "#f4f6fb", "#edf1f8", "#ffffff", "#19253a", "#465570",
-    "#d8e0ec", "#2459cf", "#e2ebff", "#ad3039", "#156649", "#875012",
+    "#f7f7f8", "#eeeeef", "#ffffff", "#202126", "#53555d",
+    "#d9dadd", "#1457b8", "#e0ebfc", "#a42c38", "#156649", "#875012",
 )
 DARK = Colors(
-    "#131924", "#10151f", "#1c2534", "#eff3fb", "#c4cee0",
-    "#344156", "#a5beff", "#293e67", "#ffadb2", "#84dfb5", "#ffcb83",
+    "#202124", "#25262a", "#2c2d31", "#f0f0f2", "#bcbec6",
+    "#47494f", "#a0c6ff", "#303f59", "#ffadb2", "#84dfb5", "#ffcb83",
 )
-CHART_COLORS = ("#4d78e4", "#2b927b", "#9473da", "#b7792e", "#76869f")
 
 
 def fixed_font() -> QFont:
@@ -56,10 +55,6 @@ class ThemeManager(QObject):
         self.mode: str = mode if isinstance(mode, str) and mode in (
             "system", "light", "dark",
         ) else "system"
-        self.motion_enabled = (
-            settings.value("appearance/motion", True, type=bool)
-            if settings else True
-        )
         self.colors = LIGHT
         application.styleHints().colorSchemeChanged.connect(self.system_changed)
         self.apply()
@@ -73,11 +68,6 @@ class ThemeManager(QObject):
         if self.settings is not None:
             self.settings.setValue("appearance/theme", mode)
         self.apply()
-
-    def set_motion(self, enabled: bool) -> None:
-        self.motion_enabled = enabled
-        if self.settings is not None:
-            self.settings.setValue("appearance/motion", enabled)
 
     def system_changed(self, scheme: Qt.ColorScheme) -> None:
         if self.mode == "system":
@@ -123,20 +113,17 @@ class ThemeManager(QObject):
     def stylesheet(self) -> str:
         colors = self.colors
         return f"""
-        QWidget {{ color: {colors.text}; font-size: 13px; }}
+        QWidget {{ color: {colors.text}; }}
         QMainWindow, QStackedWidget {{ background: {colors.background}; }}
         QFrame#sidebar {{ background: {colors.sidebar};
             border-right: 1px solid {colors.border}; }}
-        QFrame#card, QFrame#panel {{ background: {colors.surface};
-            border: 1px solid {colors.border}; border-radius: 14px; }}
+        QFrame#panel {{ background: {colors.surface};
+            border: 1px solid {colors.border}; border-radius: 10px; }}
         QLabel {{ background: transparent; }}
         QLabel[role="muted"] {{ color: {colors.muted}; }}
         QLabel[role="title"] {{ font-size: 28px; font-weight: 600; }}
         QLabel[role="section"] {{ font-size: 16px; font-weight: 600; }}
         QLabel[role="metric"] {{ font-size: 32px; font-weight: 650; }}
-        QFrame#savings {{ background: {colors.surface}; border-radius: 14px;
-            border: 1px solid {colors.success}; }}
-        QFrame#savings QLabel[role="metric"] {{ color: {colors.success}; }}
         QLabel#notice {{ background: {colors.selected};
             color: {colors.text}; border-radius: 8px; padding: 10px 14px; }}
         QLabel#notice[error="true"] {{ color: {colors.danger};
@@ -145,49 +132,44 @@ class ThemeManager(QObject):
         QLabel#notice[tone="warning"] {{ color: {colors.warning}; }}
         QLabel[role="warning"] {{ color: {colors.warning}; }}
         QLabel[tone="success"] {{ color: {colors.success}; }}
-        QCheckBox#motionToggle::indicator:unchecked {{
-            width: 14px; height: 14px; border: 2px solid {colors.muted};
-            border-radius: 4px; background: {colors.background}; }}
         QTreeView#cleanupTree::indicator:unchecked {{
             width: 13px; height: 13px; border: 1px solid {colors.muted};
             border-radius: 3px; background: {colors.surface}; }}
-        QPushButton[themeCard="true"]:checked {{ background: {colors.selected};
-            border-color: {colors.accent}; }}
-        QListView#dropFolders {{ border: 1px dashed {colors.accent}; }}
+        QListView#dropFolders {{ border: 1px solid {colors.border}; }}
         QSplitter::handle {{ background: {colors.border}; }}
-        QListWidget#navigation {{ background: transparent; border: none;
-            outline: none; padding: 8px; }}
-        QListWidget#navigation::item {{ padding: 10px 12px; border-radius: 9px;
-            margin: 3px 0; color: {colors.muted}; }}
+        QListWidget#navigation {{ background: transparent; border: 1px solid transparent;
+            outline: none; padding: 0; }}
+        QListWidget#navigation::item {{ padding: 7px 8px; border-radius: 6px;
+            margin: 2px 0; color: {colors.muted}; }}
         QListWidget#navigation::item:selected {{ background: {colors.selected};
             color: {colors.accent}; font-weight: 600; }}
         QListWidget#navigation::item:hover {{ background: {colors.selected}; }}
         QPushButton {{ background: {colors.surface}; border: 1px solid
-            {colors.border}; border-radius: 8px; padding: 9px 14px;
+            {colors.border}; border-radius: 8px; padding: 6px 11px;
             font-weight: 500; }}
+        QListWidget#navigation:focus {{ border-color: {colors.accent}; }}
         QPushButton:hover {{ border-color: {colors.accent}; }}
         QPushButton[primary="true"] {{ background: #3262d2; color: white;
             border-color: #3262d2; }}
         QPushButton[primary="true"]:hover {{ background: #264fad; }}
         QPushButton:disabled {{ color: {colors.muted};
             background: {colors.background}; border-color: {colors.border}; }}
-        QPushButton:focus, QLineEdit:focus, QComboBox:focus,
+        QPushButton:focus, QLineEdit:focus,
         QTreeView:focus, QListView:focus, QPlainTextEdit:focus {{
             border-color: {colors.accent}; }}
-        QLineEdit, QComboBox {{ background: {colors.surface};
+        QLineEdit {{ background: {colors.surface};
             border: 1px solid {colors.border}; border-radius: 8px;
-            padding: 9px 12px; selection-background-color: {colors.selected}; }}
-        QComboBox::drop-down {{ border: none; width: 24px; }}
+            padding: 5px 9px; selection-background-color: {colors.selected}; }}
         QTreeView, QListView, QPlainTextEdit {{ background: {colors.surface};
             border: 1px solid {colors.border}; border-radius: 9px;
             alternate-background-color: {colors.background};
             selection-background-color: {colors.selected};
             selection-color: {colors.text}; }}
-        QTreeView::item {{ padding: 8px 4px; min-height: 23px; }}
+        QTreeView::item {{ padding: 4px 5px; min-height: 22px; }}
         QListView::item {{ padding: 11px; }}
         QHeaderView::section {{ background: {colors.background};
             color: {colors.text}; font-weight: 600; border: none;
-            border-bottom: 1px solid {colors.border}; padding: 10px 6px; }}
+            border-bottom: 1px solid {colors.border}; padding: 7px 6px; }}
         QTabWidget::pane {{ border: none; }}
         QTabBar::tab {{ background: transparent; color: {colors.muted};
             padding: 12px 14px; border-bottom: 2px solid transparent; }}

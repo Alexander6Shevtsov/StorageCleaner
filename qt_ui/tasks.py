@@ -37,6 +37,7 @@ class RecoveryOutcome:
     errors: tuple[str, ...] = ()
     snapshot: PreparedReport | None = None
     refresh_error: str = ""
+    scan_changed: bool = False
 
 
 @dataclass(frozen=True, slots=True)
