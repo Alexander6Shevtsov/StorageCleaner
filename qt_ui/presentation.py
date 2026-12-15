@@ -1,4 +1,3 @@
-from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -6,13 +5,8 @@ from threading import Event
 
 from core.errors import check_cancel
 from models.scan_result import FileRecord, ScanResult, ScanScope
-from services.report_service import MARKDOWN_PREVIEW_LIMIT, markdown_preview
 
-PREVIEW_LIMIT = MARKDOWN_PREVIEW_LIMIT
 TABLE_ROW_LIMIT = 2_000
-CATEGORY_NAMES = (
-    "Изображения", "Документы", "ZIP-архивы", "Аудио и видео", "Прочие файлы",
-)
 
 
 def local_number(value: int | float, decimals: int = 0) -> str:
@@ -32,14 +26,6 @@ def count_phrase(count: int, singular: str, few: str, many: str) -> str:
     else:
         noun = many
     return f"{local_number(count)} {noun}"
-
-
-def share(part: int, total: int) -> str:
-    return f"{local_number(part / total * 100, 2)} %" if total else "—"
-
-
-def savings_share(part: int, total: int) -> str:
-    return "менее 0,01 %" if 0 < part * 10_000 < total else share(part, total)
 
 
 def local_date(value: datetime) -> str:
@@ -81,7 +67,7 @@ class TableRow:
         if self.copies is not None:
             fields.append(("Путей в группе", local_number(self.copies)))
         if self.savings is not None:
-            fields.append(("Теоретическая экономия", f"{local_number(self.savings)} байт"))
+            fields.append(("Логический объём копий", f"{local_number(self.savings)} байт"))
         return tuple(fields)
 
     @property
@@ -107,11 +93,8 @@ class ReportStats:
     files: int
     logical_bytes: int
     duplicate_groups: int
-    savings: int
-    zip_groups: int
+    duplicate_bytes: int
     issues: int
-    categories: tuple[tuple[str, int], ...]
-    category_bytes: tuple[tuple[str, int], ...]
     limitations: int
     duplicate_paths: int
 
@@ -123,8 +106,6 @@ class PreparedReport:
     duplicates: tuple[RowGroup, ...]
     zip_sections: tuple[tuple[RowGroup, ...], ...]
     issues: tuple[RowGroup, ...]
-    preview: str
-    preview_truncated: bool
     tables_truncated: bool = False
 
 
@@ -140,23 +121,8 @@ def _row_group(summary: TableRow, children: tuple[TableRow, ...]) -> RowGroup:
     return RowGroup(summary, children, search)
 
 
-def _category(path: Path) -> str:
-    suffix = path.suffix.casefold()
-    if suffix == ".zip":
-        return "ZIP-архивы"
-    if suffix in {".jpg", ".jpeg", ".png", ".heic", ".gif", ".svg", ".webp"}:
-        return "Изображения"
-    if suffix in {".pdf", ".txt", ".md", ".docx", ".csv", ".json", ".xlsx"}:
-        return "Документы"
-    if suffix in {".mp4", ".mov", ".mkv", ".mp3", ".wav", ".flac", ".m4a"}:
-        return "Аудио и видео"
-    return "Прочие файлы"
-
-
 def prepare_report(report: ScanResult, cancel: Event) -> PreparedReport:
     lookup: dict[str, FileRecord] = {}
-    categories: Counter[str] = Counter()
-    category_bytes: Counter[str] = Counter()
     logical_bytes = 0
     aliases: set[tuple[int, int]] = set()
     limited = report.scope != ScanScope.FOLDERS
@@ -194,14 +160,11 @@ def prepare_report(report: ScanResult, cancel: Event) -> PreparedReport:
         check_cancel(cancel)
         if record.file in known_names:
             lookup[record.file] = record
-        category = _category(record.path)
-        categories[category] += 1
         fingerprint = record.fingerprint
         if fingerprint.links > 1:
             if fingerprint.identity in aliases:
                 continue
             aliases.add(fingerprint.identity)
-        category_bytes[category] += record.size
         logical_bytes += record.size
     duplicates: list[RowGroup] = []
     zip_exact: list[RowGroup] = []
@@ -210,9 +173,9 @@ def prepare_report(report: ScanResult, cancel: Event) -> PreparedReport:
         members = tuple(_file_row(lookup[name]) for name in names)
         count = len(group.files)
         summary = TableRow(
-            members[0].name, f"{count_phrase(count, 'путь', 'пути', 'путей')} · раскройте группу",
+            members[0].name, "",
             group.size, group.sha256, count, group.possible_local_bytes,
-            "Точные байтовые дубликаты. Экономия — логическая оценка.",
+            "Полностью одинаковое содержимое. Указан логический объём копий.",
         )
         prepared = _row_group(summary, members)
         duplicates.append(prepared)
@@ -277,15 +240,12 @@ def prepare_report(report: ScanResult, cancel: Event) -> PreparedReport:
     stats = ReportStats(
         len(report.inventory), logical_bytes, len(report.exact_duplicates),
         sum(group.possible_local_bytes for group in report.exact_duplicates),
-        len(report.zip_content_matches), len(report.issues),
-        tuple((name, categories[name]) for name in CATEGORY_NAMES),
-        tuple((name, category_bytes[name]) for name in CATEGORY_NAMES),
+        len(report.issues),
         skipped, sum(len(group.files) for group in report.exact_duplicates),
     )
-    preview, truncated = markdown_preview(report, PREVIEW_LIMIT, cancel)
     check_cancel(cancel)
     return PreparedReport(
         report, stats, tuple(duplicates),
         (tuple(zip_exact), tuple(zip_content), tuple(ambiguous), tuple(zip_issues)),
-        tuple(issues), preview, truncated, tables_truncated,
+        tuple(issues), tables_truncated,
     )

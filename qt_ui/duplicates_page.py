@@ -13,7 +13,7 @@ from qt_ui.presentation import PreparedReport, RowGroup, TableRow, compact_size,
 from qt_ui.system_trash import supports_trash
 from qt_ui.table_models import SORT_ROLE, ModelIndex, ResultTreeModel
 from qt_ui.theme import ThemeManager
-from qt_ui.widgets import ResultTable, action_button, text_label
+from qt_ui.widgets import ResultTable, action_button, disclosure, text_label
 from services.cleanup_plan import CleanupSelection, GroupKey, different_attributes
 
 CONTENT_WARNING = (
@@ -38,7 +38,7 @@ class CleanupTreeModel(ResultTreeModel):
             (group.summary.size, group.summary.digest): index
             for index, group in enumerate(groups)
             if group.summary.size is not None and group.summary.digest
-        }
+        } if selection is not None else {}
         self.set_groups(groups)
         self.selection_changed.emit()
 
@@ -183,7 +183,6 @@ def confirm_cleanup(plan: CleanupPlan, parent: QWidget) -> bool:
 class DuplicatesPage(QWidget):
     cleanup_requested = Signal(object)
     cancel_requested = Signal()
-    recovery_requested = Signal()
 
     def __init__(self, theme: ThemeManager, durable_journal: bool = False) -> None:
         super().__init__()
@@ -196,37 +195,47 @@ class DuplicatesPage(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(12)
-        self.summary = text_label("Начните сканирование для поиска групп.", wrap=True)
-        layout.addWidget(self.summary)
         self.table = ResultTable(theme, filters=True, model_type=CleanupTreeModel)
         self.table.tree.setObjectName("cleanupTree")
         model = self.table.model
         assert isinstance(model, CleanupTreeModel)
         self.model = model
         self.model.enabled = self.available
+        self.selection_controls = QWidget()
+        selection_layout = QVBoxLayout(self.selection_controls)
+        selection_layout.setContentsMargins(0, 0, 0, 0)
+        self.selection_options = QWidget()
+        options_layout = QVBoxLayout(self.selection_options)
+        options_layout.setContentsMargins(0, 0, 0, 0)
+        self.selection_button = disclosure("Управление выбором", self.selection_options)
+        selection_layout.addWidget(self.selection_button, 0, Qt.AlignmentFlag.AlignLeft)
+        selection_layout.addWidget(self.selection_options)
+        layout.addWidget(self.selection_controls)
         mode_controls = QHBoxLayout()
         self.mode_combo = QComboBox()
-        self.mode_combo.setAccessibleName("Режим очистки")
+        self.mode_combo.setAccessibleName("Проверка копий")
         for mode in CleanupMode:
-            self.mode_combo.addItem(mode.value, mode)
-        mode_label = text_label("Режим очистки")
+            self.mode_combo.addItem(
+                "С учётом метаданных" if mode == CleanupMode.STRICT else mode.value, mode,
+            )
+        mode_label = text_label("Проверка копий")
         mode_label.setBuddy(self.mode_combo)
         mode_controls.addWidget(mode_label)
         mode_controls.addWidget(self.mode_combo)
         mode_controls.addStretch()
-        layout.addLayout(mode_controls)
+        options_layout.addLayout(mode_controls)
         self.mode_warning = text_label(CONTENT_WARNING, "muted", True)
         self.mode_warning.hide()
-        layout.addWidget(self.mode_warning)
+        options_layout.addWidget(self.mode_warning)
         self.mode_combo.currentIndexChanged.connect(self.change_mode)
         group_controls = QHBoxLayout()
-        self.keep_button = action_button("Сохранить этот файл")
+        self.keep_button = action_button("Оставить выбранный")
         self.keep_button.clicked.connect(self.choose_keeper)
         group_controls.addWidget(self.keep_button)
-        self.group_button = action_button("Выбрать лишние в группе")
+        self.group_button = action_button("Выбрать копии в группе")
         self.group_button.clicked.connect(self.select_group)
         group_controls.addWidget(self.group_button)
-        self.all_button = action_button("Выбрать лишние во всех")
+        self.all_button = action_button("Выбрать лишние копии")
         self.all_button.setToolTip("Выбрать подходящие копии во всех группах, включая скрытые фильтром")
         self.all_button.clicked.connect(self.select_all)
         group_controls.addWidget(self.all_button)
@@ -234,22 +243,21 @@ class DuplicatesPage(QWidget):
         self.clear_button.clicked.connect(self.clear_selection)
         group_controls.addWidget(self.clear_button)
         group_controls.addStretch()
-        layout.addLayout(group_controls)
+        options_layout.addLayout(group_controls)
         layout.addWidget(self.table, 1)
-        footer = QHBoxLayout()
+        self.cleanup_actions = QWidget()
+        footer = QHBoxLayout(self.cleanup_actions)
+        footer.setContentsMargins(0, 0, 0, 0)
         self.count = text_label("", "muted", True)
         footer.addWidget(self.count, 1)
         self.log_button = action_button("Журнал очистки")
-        if durable_journal:
-            self.log_button.setText("Журнал и восстановление")
-            self.log_button.clicked.connect(self.recovery_requested)
-        else:
-            self.log_button.clicked.connect(self.show_log)
+        self.log_button.clicked.connect(self.show_log)
+        self.log_button.setVisible(not durable_journal)
         footer.addWidget(self.log_button)
         self.move_button = action_button("Переместить в корзину", True)
         self.move_button.clicked.connect(self.preview)
         footer.addWidget(self.move_button)
-        layout.addLayout(footer)
+        layout.addWidget(self.cleanup_actions)
         self.progress_area = QWidget()
         progress_row = QHBoxLayout(self.progress_area)
         progress_row.setContentsMargins(0, 0, 0, 0)
@@ -271,29 +279,20 @@ class DuplicatesPage(QWidget):
     def set_snapshot(self, snapshot: PreparedReport, *, cleanup_enabled: bool = True) -> None:
         self.report = snapshot.report if cleanup_enabled else None
         stats = snapshot.stats
-        truncated = snapshot.tables_truncated and (
-            len(snapshot.duplicates) < stats.duplicate_groups
-            or any(len(group.children) < (group.summary.copies or 0) for group in snapshot.duplicates)
-        )
-        self.summary.setText(
-            f"За всё сканирование · Группы  {local_number(stats.duplicate_groups)}     "
-            f"Пути в группах  {local_number(stats.duplicate_paths)}     "
-            f"Потенциальная экономия  {compact_size(stats.savings)}"
-            + ("\nПоказана часть строк. Все группы доступны в экспорте." if truncated else "")
-        )
         self.table.tree.selectionModel().clear()
         selection = CleanupSelection(self.report, self.cleanup_mode()) if self.available and self.report is not None else None
         self.model.set_selection(selection, snapshot.duplicates)
+        self.table.empty.setText("Одинаковые файлы не найдены.")
         self.table.tree.setColumnHidden(6, selection is None or not selection.blockers)
         self.table.selection_changed()
         self.table.refresh_count()
         if 0 < stats.duplicate_groups <= 10 and stats.duplicate_paths <= 16:
-            self.table.expand_groups()
+            self.table.tree.expandAll()
 
     def invalidate(self) -> None:
         self.report = None
-        self.summary.setText("Результаты устарели. Запустите новое сканирование.")
         self.model.set_selection(None, self.model.groups)
+        self.sync_controls()
         self.table.tree.setColumnHidden(6, True)
         self.table.tree.viewport().update()
 
@@ -341,7 +340,11 @@ class DuplicatesPage(QWidget):
         row = self.table.selected_row()
         record = row.record if row else None
         selected = len(selection.selected) if selection is not None else 0
-        self.mode_combo.setEnabled(self.available and not self.busy and not self.confirming)
+        self.selection_controls.setVisible(bool(selection is not None and selection.groups))
+        self.cleanup_actions.setVisible(bool(selection is not None and selection.groups) or bool(self.logs))
+        self.move_button.setVisible(selection is not None)
+        self.count.setVisible(selection is not None)
+        self.mode_combo.setEnabled(enabled)
         self.keep_button.setEnabled(bool(enabled and record and selection.can_select(record)))
         self.group_button.setEnabled(bool(enabled and self.current_group() in selection.eligible_groups))
         self.all_button.setEnabled(bool(enabled and selection.eligible_groups))
@@ -350,12 +353,10 @@ class DuplicatesPage(QWidget):
         self.log_button.setEnabled(
             not self.confirming and (not self.busy if self.durable_journal else bool(self.logs))
         )
-        self.count.setText(
-            f"Выбрано  {local_number(selected)} · Логический объём  {compact_size(selection.logical_bytes)}"
-            if selection is not None else
-            "Корзина macOS недоступна." if not self.available else
-            "Для очистки запустите новое сканирование." if self.model.groups else "Выбрано  0"
-        )
+        if selection is not None:
+            self.count.setText(
+                f"Выбрано {local_number(selected)} · Логический объём {compact_size(selection.logical_bytes)}"
+            )
 
     @Slot()
     def choose_keeper(self) -> None:
@@ -410,7 +411,8 @@ class DuplicatesPage(QWidget):
 
     @Slot(object)
     def add_log(self, result: CleanupResult) -> None:
-        self.logs.append(result)
+        if not self.durable_journal:
+            self.logs.append(result)
         self.sync_controls()
 
     @Slot()

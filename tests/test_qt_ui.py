@@ -32,13 +32,11 @@ try:
         Qt,
         QtMsgType,
         qInstallMessageHandler,
-        qVersion,
     )
-    from PySide6.QtGui import QDropEvent, QFontDatabase, QFontMetricsF
+    from PySide6.QtGui import QAccessible, QDropEvent, QFontDatabase
     from PySide6.QtTest import QAbstractItemModelTester, QSignalSpy, QTest
     from PySide6.QtWidgets import (
         QComboBox, QDialog, QDialogButtonBox, QLabel, QLineEdit, QMenu, QPlainTextEdit,
-        QStyleOptionViewItem,
     )
 except ModuleNotFoundError as failure:
     if failure.name == "PySide6":
@@ -56,16 +54,15 @@ from models.recovery import CleanupPhase, RecoveryState
 from models.scan_result import DirectoryIdentity, ScanIssue, ScanMode, ScanProgress, ScanResult, ScanScope
 from qt_ui.application import create_application
 from qt_ui.main_window import MainWindow
+from qt_ui.navigation import Section
+from qt_ui.pages import ArchivesPage
 from qt_ui.archive_view import ArchiveDialog, ArchiveRows
 from qt_ui.presentation import (
-    PREVIEW_LIMIT, PreparedReport, RowGroup, TableRow, local_number, prepare_report,
-    savings_share,
+    PreparedReport, RowGroup, TableRow, prepare_report,
 )
-from qt_ui.recovery_view import RecoveryDialog
 from qt_ui.table_models import SORT_ROLE, ResultFilterModel
 from qt_ui.tasks import ProgressSink, TaskProgress, TaskThread
 from qt_ui.theme import DARK, LIGHT, fixed_font
-from qt_ui.widgets import MatchDelegate, fit_chart_font
 from services.cleanup_journal import CleanupJournal
 from services.cleanup_plan import CleanupSelection
 from tests.support import FilesystemTestCase, synthetic_mount
@@ -95,7 +92,6 @@ class QtInterfaceTests(FilesystemTestCase):
         sys.excepthook = capture_exception
         self.addCleanup(self.restore_hook)
         self.window = MainWindow(self.application)
-        self.window.theme.motion_enabled = False
         self.model = self.window.view_model
         self.assertEqual(self.model.scan_mode, ScanMode.FAST)
         self.assertFalse(self.model.analyze_zip)
@@ -181,7 +177,7 @@ class QtInterfaceTests(FilesystemTestCase):
         self.window.scan.zip_checkbox.setChecked(True)
         destination = self.root / "dataset"
         manifest = generate_dataset(destination, Profile("qt-unit", 128, 0, 100_000))
-        self.model.add_roots((destination / "data",))
+        self.add_roots((destination / "data",))
         self.model.start_scan()
         self.wait_idle()
         snapshot = self.model.snapshot
@@ -223,35 +219,54 @@ class QtInterfaceTests(FilesystemTestCase):
             if label.isVisible()
         )
         self.assertIn(f"Версия приложения: {__version__}\n", settings_text)
-        self.assertIn(f"Интерфейс Qt Widgets · Qt {qVersion()}\n", settings_text)
 
     def test_application_starts_with_honest_empty_states(self) -> None:
         self.assertTrue(self.window.isVisible())
         self.assertIsNone(self.model.snapshot)
-        self.assertEqual(self.window.stack.count(), 6)
-        self.assertEqual(self.window.overview.cards[0].value.text(), "—")
-        self.assertEqual(self.window.overview.chart.categories, ())
-        self.assertFalse(self.window.reports.json_button.isEnabled())
-        self.assertFalse(self.window.scan.start_button.isEnabled())
+        self.assertEqual(self.window.stack.count(), 4)
+        self.assertEqual(self.window.stack.currentIndex(), Section.SCAN)
+        self.assertEqual(self.model.scope, ScanScope.MAC)
+        self.assertFalse(self.model.busy)
+        self.assertTrue(self.window.scan.start_button.isEnabled())
+        self.assertTrue(self.window.scan.progress_panel.isHidden())
+        self.assertTrue(self.window.scan.mode_selector.parentWidget().isHidden())
+        self.assertFalse(self.window.archive_action.isEnabled())
+        self.window.navigate(Section.RESULTS)
+        self.assertTrue(self.window.results.scan_button.isVisible())
+        self.assertFalse(self.window.results.export_button.isEnabled())
 
     def test_navigation_and_keyboard_selection(self) -> None:
         for position, title in enumerate((
-            "Обзор", "Сканирование", "Дубликаты", "ZIP-архивы", "Отчёты", "Настройки",
+            "Сканирование", "Результаты", "Восстановление", "Настройки",
         )):
             self.window.navigation_actions[position].trigger()
             self.assertEqual(self.window.stack.currentIndex(), position)
             self.assertEqual(self.window.heading.text(), title)
-        self.window.navigate(0)
+        self.window.navigate(Section.SCAN)
         QTest.keyClick(self.window.sidebar.items, Qt.Key.Key_Down)
-        self.assertEqual(self.window.stack.currentIndex(), 1)
+        self.assertEqual(self.window.stack.currentIndex(), Section.RESULTS)
+
+        self.window.new_scan()
+        scan = self.window.scan
+        QTest.keyClick(scan.scope_selector, Qt.Key.Key_Tab)
+        self.assertTrue(scan.advanced_button.hasFocus())
+        QTest.keyClick(scan.advanced_button, Qt.Key.Key_Space)
+        self.assertTrue(scan.advanced_button.isChecked())
+        QTest.keyClick(scan.advanced_button, Qt.Key.Key_Tab)
+        self.assertTrue(scan.mode_selector.hasFocus())
+        QTest.keyClick(scan.mode_selector, Qt.Key.Key_Tab)
+        self.assertTrue(scan.zip_checkbox.hasFocus())
+        accessible = QAccessible.queryAccessibleInterface(scan.scope_selector)
+        self.assertEqual(accessible.text(QAccessible.Text.Name), "Весь Mac")
+        self.assertEqual(accessible.text(QAccessible.Text.Description), "Область сканирования")
 
     def test_light_dark_and_system_theme(self) -> None:
         picker = self.window.settings.theme_picker
-        picker.select_theme(1)
+        picker.setCurrentIndex(1)
         self.assertEqual(self.window.theme.colors, LIGHT)
-        picker.select_theme(2)
+        picker.setCurrentIndex(2)
         self.assertEqual(self.window.theme.colors, DARK)
-        picker.select_theme(0)
+        picker.setCurrentIndex(0)
         self.window.theme.system_changed(Qt.ColorScheme.Dark)
         self.assertEqual(self.window.theme.colors, DARK)
         self.window.theme.system_changed(Qt.ColorScheme.Light)
@@ -259,30 +274,36 @@ class QtInterfaceTests(FilesystemTestCase):
         with self.assertRaises(ValueError):
             self.window.theme.set_mode("invalid")
 
-    def test_motion_can_be_disabled(self) -> None:
-        self.window.settings.motion.setChecked(False)
-        self.window.navigate(4)
-        self.assertFalse(self.window.theme.motion_enabled)
-        self.assertEqual(self.window.stack.fade.opacity(), 1.0)
-
-    def test_compact_overview_cards_do_not_overlap(self) -> None:
+    def test_compact_results_metrics_do_not_overlap(self) -> None:
         self.scan_dataset()
-        self.window.settings.theme_picker.select_theme(2)
-        self.window.resize(980, 680)
+        self.window.settings.theme_picker.setCurrentIndex(2)
+        self.window.navigate(Section.RESULTS)
+        self.window.resize(self.window.minimumSize())
         self.application.processEvents()
-        cards = self.window.overview.cards
-        for position, first in enumerate(cards):
-            for second in cards[position + 1:]:
-                self.assertFalse(
-                    first.geometry().intersects(second.geometry()),
-                    f"Overlapping cards: {first.title} / {second.title}",
-                )
+        metrics = self.window.results.metrics
+        for position, first in enumerate(metrics):
+            for second in metrics[position + 1:]:
+                self.assertFalse(first.geometry().intersects(second.geometry()))
+
+    def select_folders(self) -> None:
+        scopes = self.window.scan.scope_selector
+        scopes.setCurrentIndex(scopes.findData(ScanScope.FOLDERS.value))
+
+    def add_roots(self, paths: tuple[Path, ...]) -> None:
+        self.select_folders()
+        self.model.add_roots(paths)
+
+    def archives_page(self, snapshot: PreparedReport) -> ArchivesPage:
+        page = ArchivesPage(self.window.theme)
+        page.set_snapshot(snapshot)
+        self.addCleanup(page.deleteLater)
+        return page
 
     def test_multiple_roots_and_removal_only_change_the_list(self) -> None:
         source = self.write_file("first/file.bin", b"keep")
         second = self.root / "second"
         second.mkdir()
-        self.model.add_roots((source.parent, second, source.parent))
+        self.add_roots((source.parent, second, source.parent))
         self.assertEqual(len(self.model.roots), 2)
         self.window.scan.folders.setCurrentIndex(
             self.window.scan.folder_model.index(0, 0)
@@ -305,6 +326,7 @@ class QtInterfaceTests(FilesystemTestCase):
         self.assertEqual(source.read_bytes(), b"keep")
 
     def test_folder_dialog_and_cancel(self) -> None:
+        self.select_folders()
         with patch(
             "qt_ui.main_window.QFileDialog.getExistingDirectory", return_value="",
         ):
@@ -324,29 +346,27 @@ class QtInterfaceTests(FilesystemTestCase):
             snapshot.stats.logical_bytes, manifest["expected"]["total_bytes"],
         )
         self.assertEqual(
-            snapshot.stats.savings, manifest["expected"]["possible_local_bytes"],
+            snapshot.stats.duplicate_bytes, manifest["expected"]["possible_local_bytes"],
         )
         self.assertEqual(snapshot.stats.duplicate_groups, 4)
-        self.assertEqual(snapshot.stats.zip_groups, 2)
+        self.assertEqual(len(snapshot.report.zip_content_matches), 2)
         self.assertEqual(snapshot.stats.issues, 2)
         self.assertEqual(
-            sum(count for _, count in snapshot.stats.categories), snapshot.stats.files,
+            self.window.results.metrics[0].text(), str(snapshot.stats.files),
         )
-        self.assertEqual(
-            self.window.overview.cards[0].value.text(), str(snapshot.stats.files),
-        )
-        self.assertTrue(self.window.reports.json_button.isEnabled())
-        self.assertIn("Завершено", self.window.overview.last_scan.text())
+        self.assertTrue(self.window.results.export_button.isEnabled())
+        self.assertIn("Папка «data»", self.window.results.summary.text())
+        self.assertEqual(self.window.stack.currentIndex(), Section.RESULTS)
 
     def test_empty_directory_is_a_real_zero_result(self) -> None:
-        self.model.add_roots((self.root,))
+        self.add_roots((self.root,))
         self.model.start_scan()
         self.wait_idle()
-        self.assertEqual(self.window.overview.cards[0].value.text(), "0")
-        self.assertTrue(self.window.reports.json_button.isEnabled())
+        self.assertEqual(self.window.results.metrics[0].text(), "0")
+        self.assertTrue(self.window.results.export_button.isEnabled())
 
     def test_busy_controls_and_indeterminate_progress(self) -> None:
-        self.model.add_roots((self.root,))
+        self.add_roots((self.root,))
         with patch("qt_ui.view_model.scan_folders", side_effect=self.slow_scan):
             self.model.start_scan()
             self.assertTrue(self.model.busy)
@@ -356,7 +376,7 @@ class QtInterfaceTests(FilesystemTestCase):
             self.window.cancel_scan()
             self.wait_idle()
         self.assertIsNone(self.model.snapshot)
-        self.assertFalse(self.window.reports.json_button.isEnabled())
+        self.assertFalse(self.window.results.export_button.isEnabled())
         self.assertIn("отменено", self.window.notice_label.text())
 
     def test_late_cancel_discards_successful_worker_value(self) -> None:
@@ -379,7 +399,7 @@ class QtInterfaceTests(FilesystemTestCase):
         release.set()
         self.wait_idle()
         self.assertIsNone(self.model.snapshot)
-        self.assertFalse(self.window.reports.json_button.isEnabled())
+        self.assertFalse(self.window.results.export_button.isEnabled())
 
     def test_previous_completed_result_survives_cancel(self) -> None:
         snapshot, _ = self.scan_dataset()
@@ -389,10 +409,10 @@ class QtInterfaceTests(FilesystemTestCase):
             self.wait_idle()
         self.assertIs(self.model.snapshot, snapshot)
         self.assertIn("предыдущий", self.window.notice_label.text())
-        self.assertTrue(self.window.reports.json_button.isEnabled())
+        self.assertTrue(self.window.results.export_button.isEnabled())
 
     def test_worker_failure_is_visible_and_leaves_no_partial_report(self) -> None:
-        self.model.add_roots((self.root,))
+        self.add_roots((self.root,))
         with patch(
             "qt_ui.view_model.scan_folders", side_effect=PermissionError("denied"),
         ):
@@ -427,7 +447,7 @@ class QtInterfaceTests(FilesystemTestCase):
         self.assertEqual(deliveries, [True])
 
     def test_close_cancels_scan_and_defers_window_destruction(self) -> None:
-        self.model.add_roots((self.root,))
+        self.add_roots((self.root,))
         with patch("qt_ui.view_model.scan_folders", side_effect=self.slow_scan):
             self.model.start_scan()
             self.assertFalse(self.window.close())
@@ -436,7 +456,7 @@ class QtInterfaceTests(FilesystemTestCase):
         self.assertFalse(self.window.isVisible())
 
     def test_closed_window_rejects_late_scan_requests(self) -> None:
-        self.model.add_roots((self.root,))
+        self.add_roots((self.root,))
         self.assertTrue(self.window.close())
         with patch("qt_ui.view_model.scan_folders") as scanner:
             self.model.start_scan()
@@ -445,7 +465,7 @@ class QtInterfaceTests(FilesystemTestCase):
         self.assertFalse(self.model.busy)
 
     def test_application_quit_uses_the_same_safe_close_path(self) -> None:
-        self.model.add_roots((self.root,))
+        self.add_roots((self.root,))
         with patch("qt_ui.view_model.scan_folders", side_effect=self.slow_scan):
             self.model.start_scan()
             QCoreApplication.sendEvent(self.application, QEvent(QEvent.Type.Quit))
@@ -493,7 +513,7 @@ class QtInterfaceTests(FilesystemTestCase):
         exported = json.loads(destination.read_text())
         self.assertEqual(exported["version"], "2.0")
         self.assertEqual(exported["file_count"], snapshot.stats.files)
-        self.assertEqual(exported["possible_local_bytes"], snapshot.stats.savings)
+        self.assertEqual(exported["possible_local_bytes"], snapshot.stats.duplicate_bytes)
 
     def test_markdown_export_adds_only_a_missing_extension(self) -> None:
         self.scan_dataset()
@@ -588,10 +608,10 @@ class QtInterfaceTests(FilesystemTestCase):
         paths = tuple(self.write_file(f"source/{name}", b"identical") for name in ("a", "b", "c"))
         for index, path in enumerate(paths, 100):
             os.utime(path, (index, index))
-        self.model.add_roots((self.root / "source",))
+        self.add_roots((self.root / "source",))
         self.model.start_scan()
         self.wait_idle()
-        self.window.navigate(2)
+        self.window.navigate(Section.RESULTS)
         return paths
 
     @unittest.skipUnless(sys.platform == "darwin", "Очистка работает в macOS")
@@ -606,13 +626,13 @@ class QtInterfaceTests(FilesystemTestCase):
         self.assertIs(self.model.snapshot, previous)
         self.assertFalse(page.move_button.isEnabled())
         self.assertFalse(page.all_button.isEnabled())
-        self.assertIn("Запустите новое сканирование", page.summary.text())
+        self.assertIn("заново просканировать", self.window.results.followup.text())
         with patch("qt_ui.view_model.run_cleanup") as cleanup:
             self.model.start_cleanup(plan)
             self.assertFalse(self.model.busy)
             cleanup.assert_not_called()
         self.assertTrue(all(path.read_bytes() == b"identical" for path in paths))
-        self.model.add_roots((paths[0].parent,))
+        self.add_roots((paths[0].parent,))
         self.model.start_scan()
         self.wait_idle()
         self.assertTrue(page.all_button.isEnabled())
@@ -651,7 +671,7 @@ class QtInterfaceTests(FilesystemTestCase):
         self.assertTrue(scan.call_args.kwargs["detailed_progress"])
         self.assertIs(self.model.snapshot, previous)
         self.assertFalse(self.model.cleanup_current)
-        self.assertTrue(self.window.reports.json_button.isEnabled())
+        self.assertTrue(self.window.results.export_button.isEnabled())
         scopes.setCurrentIndex(scopes.findData(ScanScope.FOLDERS.value))
         self.model.start_scan()
         self.wait_idle()
@@ -661,6 +681,66 @@ class QtInterfaceTests(FilesystemTestCase):
             self.assertFalse(self.model.busy)
             cleanup.assert_not_called()
         self.assertIn("текущем отчёте", self.window.notice_label.text())
+
+    @unittest.skipUnless(sys.platform == "darwin", "Автоматические области требуют macOS")
+    def test_automatic_reports_require_an_explicit_new_folder_scan_for_cleanup(self) -> None:
+        folder = self.write_file("input/one.bin", b"identical").parent
+        self.write_file("input/two.bin", b"identical")
+        results = self.window.results
+        scopes = self.window.scan.scope_selector
+        self.assertEqual(self.model.scope, ScanScope.MAC)
+        for scope, kind in ((ScanScope.MAC, VolumeKind.INTERNAL), (ScanScope.EXTERNAL, VolumeKind.EXTERNAL)):
+            self.window.new_scan()
+            scopes.setCurrentIndex(scopes.findData(scope.value))
+            volumes = (Volume(synthetic_mount(folder), kind),)
+            with (
+                patch("core.scan_scope.discover_volumes", return_value=volumes),
+                patch("core.scan_scope.automatic_volumes", return_value=volumes),
+            ):
+                self.window.scan.start_button.click()
+                self.wait_idle()
+            snapshot = self.model.snapshot
+            self.assertIsNotNone(snapshot, self.window.notice_label.text())
+            self.assertEqual(snapshot.report.scope, scope)
+            self.assertEqual(snapshot.stats.duplicate_groups, 1)
+            self.assertEqual(self.window.stack.currentIndex(), Section.RESULTS)
+            self.assertTrue(results.folder_button.isVisible())
+            self.assertIsNone(self.window.duplicates.model.selection)
+            self.assertTrue(self.window.duplicates.move_button.isHidden())
+            with patch("qt_ui.main_window.QFileDialog.getExistingDirectory", return_value=""):
+                results.folder_button.click()
+            self.assertIs(self.model.snapshot, snapshot)
+            self.assertEqual(self.window.stack.currentIndex(), Section.RESULTS)
+            self.assertEqual(self.model.scope, scope)
+        with patch("qt_ui.main_window.QFileDialog.getExistingDirectory", return_value=str(folder)):
+            results.folder_button.click()
+            self.wait_idle()
+        self.assertEqual(self.model.roots, (folder,))
+        self.assertEqual(self.model.snapshot.report.scope, ScanScope.FOLDERS)
+        self.assertTrue(self.model.cleanup_current)
+        self.assertIsNotNone(self.window.duplicates.model.selection)
+        self.assertFalse(results.folder_button.isVisible())
+        self.assertTrue(all(path.read_bytes() == b"identical" for path in folder.iterdir()))
+
+    @unittest.skipUnless(sys.platform == "darwin", "Очистка работает в macOS")
+    def test_cancelled_rescan_disarms_even_an_unchanged_folder_plan(self) -> None:
+        self.scan_cleanup_files()
+        page = self.window.duplicates
+        page.all_button.click()
+        plan = page.model.selection.plan()
+        snapshot = self.model.snapshot
+        self.window.new_scan()
+        with patch("qt_ui.view_model.scan_folders", side_effect=self.slow_scan):
+            self.window.scan.start_button.click()
+            self.assertFalse(self.model.cleanup_current)
+            self.window.scan.cancel_button.click()
+            self.wait_idle()
+        self.assertIs(self.model.snapshot, snapshot)
+        self.assertTrue(self.window.results.export_button.isEnabled())
+        self.assertIsNone(page.model.selection)
+        with patch("qt_ui.view_model.run_cleanup") as cleanup:
+            self.model.start_cleanup(plan)
+        cleanup.assert_not_called()
 
     @unittest.skipUnless(sys.platform == "darwin", "Автоматические области требуют macOS")
     def test_external_failure_keeps_previous_report_and_retry_accepts_reconnected_volume(self) -> None:
@@ -692,7 +772,7 @@ class QtInterfaceTests(FilesystemTestCase):
                 self.wait_idle()
             self.assertIs(self.model.snapshot, previous)
             self.assertIn("исходная точка", self.window.notice_label.text())
-            self.assertTrue(self.window.reports.json_button.isEnabled())
+            self.assertTrue(self.window.results.export_button.isEnabled())
             self.assertFalse(page.move_button.isEnabled())
             with patch("qt_ui.view_model.run_cleanup") as cleanup:
                 self.model.start_cleanup(plan)
@@ -731,14 +811,14 @@ class QtInterfaceTests(FilesystemTestCase):
         table.tree.setFocus()
         QTest.keyClick(table.tree, Qt.Key.Key_Space)
         self.assertEqual(source.data(children[target], Qt.ItemDataRole.CheckStateRole), Qt.CheckState.Checked)
-        self.assertIn("Выбрано  1", page.count.text())
+        self.assertIn("Выбрано 1", page.count.text())
         page.keep_button.click()
         self.assertIn("Сохраняется", source.data(children[target]))
         self.assertFalse(page.move_button.isEnabled())
         page.group_button.click()
         self.assertEqual(set(source.selection.selected), {keeper, other})
         page.clear_button.click()
-        self.assertIn("Выбрано  0", page.count.text())
+        self.assertIn("Выбрано 0", page.count.text())
         self.assertFalse(page.move_button.isEnabled())
 
     @unittest.skipUnless(sys.platform == "darwin", "Очистка работает в macOS")
@@ -857,8 +937,8 @@ class QtInterfaceTests(FilesystemTestCase):
         self.assertTrue(page.log_button.isEnabled())
         self.assertFalse(page.move_button.isEnabled())
         self.assertFalse(page.all_button.isEnabled())
-        self.assertTrue(self.window.reports.json_button.isEnabled())
-        self.assertIn("устарели", page.summary.text())
+        self.assertTrue(self.window.results.export_button.isEnabled())
+        self.assertIn("заново просканировать", self.window.results.followup.text())
         self.assertEqual([entry.status for entry in page.logs[0].entries], [CleanupStatus.FAILED] * 2)
 
     @unittest.skipUnless(sys.platform == "darwin", "Восстановление работает в macOS")
@@ -880,29 +960,21 @@ class QtInterfaceTests(FilesystemTestCase):
         window = MainWindow(self.application, settings, journal)
         window.show()
         try:
-            window.navigate(2)
+            window.navigate(Section.RECOVERY)
             original_window, original_model = self.window, self.model
             self.window, self.model = window, window.view_model
             try:
-                self.model.start_recovery(quiet=True)
                 self.wait_idle()
                 self.assertIn("незавершённые операции: 1", window.notice_label.text())
-                self.assertEqual(window.recovery[0].state, RecoveryState.READY)
+                self.assertEqual(window.recovery.items[0].state, RecoveryState.READY)
                 self.assertFalse(target.exists())
 
-                def choose_restore(dialog: RecoveryDialog) -> int:
-                    self.assertIn(str(target), dialog.detail.toPlainText())
-                    self.assertTrue(dialog.restore_button.isEnabled())
-                    dialog.restore_button.click()
-                    return QDialog.DialogCode.Accepted
-
-                with patch.object(RecoveryDialog, "exec", choose_restore):
-                    window.duplicates.log_button.click()
-                    self.wait_idle()
-                    self.application.processEvents()
-                    self.wait_idle()
+                self.assertIn(str(target), window.recovery.detail.toPlainText())
+                self.assertTrue(window.recovery.restore_button.isEnabled())
+                window.recovery.restore_button.click()
+                self.wait_idle()
                 self.assertEqual(target.read_bytes(), keeper.read_bytes())
-                self.assertEqual(window.recovery[0].record.status, CleanupStatus.RESTORED)
+                self.assertEqual(window.recovery.items[0].record.status, CleanupStatus.RESTORED)
             finally:
                 self.window, self.model = original_window, original_model
         finally:
@@ -910,10 +982,81 @@ class QtInterfaceTests(FilesystemTestCase):
             window.deleteLater()
             self.application.processEvents()
 
+    @unittest.skipUnless(sys.platform == "darwin", "Восстановление работает в macOS")
+    def test_restore_failure_leaves_previous_report_read_only(self) -> None:
+        self.scan_cleanup_files()
+        snapshot = self.model.snapshot
+        self.model.journal = CleanupJournal(self.root / "restore-failure")
+        with patch("qt_ui.view_model.inspect_operations", side_effect=OSError("Журнал недоступен")):
+            self.model.start_recovery(("synthetic-operation",))
+            self.wait_idle()
+        self.assertIs(self.model.snapshot, snapshot)
+        self.assertFalse(self.model.cleanup_current)
+        self.assertIsNone(self.window.duplicates.model.selection)
+        self.assertTrue(self.window.results.export_button.isEnabled())
+
+    def test_journal_retry_clears_its_error_and_preserves_unrelated_notices(self) -> None:
+        self.close_window()
+        journal = CleanupJournal(self.root / "retry-journal")
+        self.window = MainWindow(self.application, journal=journal)
+        self.model = self.window.view_model
+        self.window.show()
+        with patch("qt_ui.view_model.inspect_operations", side_effect=OSError("Временная ошибка журнала")):
+            self.window.navigate(Section.RECOVERY)
+            self.wait_idle()
+        self.assertIn("Временная ошибка журнала", self.window.notice_label.text())
+        self.assertIn("Временная ошибка журнала", self.window.recovery.availability.text())
+
+        self.window.recovery.refresh_button.click()
+        self.wait_idle()
+        self.assertTrue(self.window.recovery.loaded)
+        self.assertEqual(self.window.recovery.refresh_error, "")
+        self.assertEqual(self.window.notice_label.text(), "")
+        self.assertTrue(self.window.notice_label.isHidden())
+        self.window.show_copy_notice("Путь скопирован.")
+        self.assertEqual(self.window.notice_label.text(), "Путь скопирован.")
+
+        note = "Не удалось сохранить отчёт."
+        self.window.show_notice(note, True)
+        with patch("qt_ui.view_model.inspect_operations", side_effect=OSError("Временная ошибка журнала")):
+            self.window.recovery.refresh_button.click()
+            self.wait_idle()
+        self.assertEqual(self.window.notice_label.text(), note)
+        self.assertIn("Временная ошибка журнала", self.window.recovery.availability.text())
+
+        self.window.recovery.refresh_button.click()
+        self.wait_idle()
+        self.assertEqual(self.window.notice_label.text(), note)
+        self.assertEqual(self.window.recovery.refresh_error, "")
+
+    @unittest.skipUnless(sys.platform == "darwin", "Очистка работает в macOS")
+    def test_bulk_selection_includes_hidden_groups_and_preserves_each_keeper(self) -> None:
+        for folder in ("alpha", "beta"):
+            for name in ("copy-1", "copy-2", "copy-3"):
+                self.write_file(f"input/{folder}/{name}.bin", folder.encode())
+        self.add_roots((self.root / "input",))
+        self.model.start_scan()
+        self.wait_idle()
+        page = self.window.duplicates
+        table = page.table
+        table.search.setText("alpha")
+        table.apply_search()
+        self.assertEqual(table.proxy.rowCount(), 1)
+        page.selection_button.click()
+        page.all_button.click()
+        plan = page.model.selection.plan()
+        self.assertEqual(len(plan.items), 4)
+        self.assertEqual({item.keeper.path.parent.name for item in plan.items}, {"alpha", "beta"})
+        self.assertEqual(len({item.keeper.path for item in plan.items}), 2)
+        self.assertFalse({item.keeper.path for item in plan.items} & {item.target.path for item in plan.items})
+        page.clear_button.click()
+        self.assertEqual(page.model.selection.plan().items, ())
+        self.assertFalse(page.move_button.isEnabled())
+
     def test_search_supports_cyrillic_paths_and_literal_characters(self) -> None:
         self.write_file("Папка/первый.bin", b"same")
         self.write_file("other/second.bin", b"same")
-        self.model.add_roots((self.root,))
+        self.add_roots((self.root,))
         self.model.start_scan()
         self.wait_idle()
         table = self.window.duplicates.table
@@ -960,18 +1103,28 @@ class QtInterfaceTests(FilesystemTestCase):
     def test_zip_categories_preserve_ambiguity_and_different_packaging(self) -> None:
         snapshot, _ = self.scan_dataset()
         self.assertEqual(tuple(map(len, snapshot.zip_sections)), (1, 2, 1, 1))
-        for position, expected in enumerate((1, 2, 1, 1)):
-            self.window.archives.tabs.setCurrentIndex(position)
-            self.assertEqual(self.window.archives.table.model.rowCount(), expected)
+        opened = []
+
+        def inspect(dialog: QDialog) -> None:
+            opened.append(dialog.windowTitle())
+            page = dialog.findChild(ArchivesPage)
+            self.assertIsNotNone(page)
+            for position, expected in enumerate((1, 2, 1, 1)):
+                page.tabs.setCurrentIndex(position)
+                self.assertEqual(page.table.model.rowCount(), expected)
+
+        with patch("qt_ui.main_window.QDialog.exec", new=inspect):
+            self.window.archive_action.trigger()
+        self.assertEqual(opened, ["Сравнение ZIP-архивов"])
         ambiguous = snapshot.zip_sections[2][0]
         self.assertIn("ауауццуампа.jpg", ambiguous.summary.note)
         self.assertIn("CP437:", ambiguous.summary.note)
         self.assertIsNone(snapshot.zip_sections[1][0].summary.savings)
 
-    def test_paths_and_report_preview_are_plain_text(self) -> None:
+    def test_paths_and_details_render_literal_text(self) -> None:
         self.write_file("file<q>.txt", b"same")
         self.write_file("copy.txt", b"same")
-        self.model.add_roots((self.root,))
+        self.add_roots((self.root,))
         self.model.start_scan()
         self.wait_idle()
         model = self.window.duplicates.table.model
@@ -982,21 +1135,30 @@ class QtInterfaceTests(FilesystemTestCase):
         ]
         self.assertTrue(any("&lt;q&gt;" in str(value) for value in tooltips))
         self.assertEqual(self.window.notice_label.textFormat(), Qt.TextFormat.PlainText)
-        self.assertIn("&lt;q&gt;", self.window.reports.preview.toPlainText())
+        table = self.window.duplicates.table
+        row = next(row for row in model.groups[0].children if "<q>" in row.name)
+        table.render_details(row)
+        self.assertIn("file<q>.txt", table.details.toPlainText())
+        self.assertIn("inode", table.details.toPlainText())
+        self.assertTrue(all("SHA-256" not in str(value) for value in tooltips))
 
     def test_scan_mode_and_zip_controls_are_independent(self) -> None:
         self.write_file("document.txt", b"document")
         self.write_file("broken.zip", b"invalid ZIP")
-        self.model.add_roots((self.root,))
+        self.add_roots((self.root,))
 
         self.window.scan.start_button.click()
         self.wait_idle()
         fast = self.model.snapshot.report
         self.assertEqual(fast.mode, ScanMode.FAST)
+        self.assertEqual(self.window.stack.currentIndex(), Section.RESULTS)
         self.assertFalse(fast.zip_analyzed)
         self.assertTrue(all(record.sha256 is None for record in fast.inventory))
         self.assertEqual(fast.issues, ())
 
+        self.window.new_scan()
+        self.window.scan.advanced_button.click()
+        self.assertTrue(self.window.scan.mode_selector.isVisible())
         self.window.scan.mode_selector.setCurrentIndex(
             self.window.scan.mode_selector.findData(ScanMode.FULL.value)
         )
@@ -1008,6 +1170,7 @@ class QtInterfaceTests(FilesystemTestCase):
         self.assertTrue(all(record.sha256 for record in full.inventory))
         self.assertEqual(full.issues, ())
 
+        self.window.new_scan()
         self.window.scan.zip_checkbox.setChecked(True)
         self.window.scan.start_button.click()
         self.wait_idle()
@@ -1036,25 +1199,21 @@ class QtInterfaceTests(FilesystemTestCase):
         self.assertEqual(prepared.issues[0].summary.name, "protected")
         self.assertEqual(prepared.stats.issues, 6)
         self.assertTrue(prepared.tables_truncated)
-        self.assertIn("protected", prepared.preview)
 
-    def test_preview_is_bounded_but_export_is_complete(self) -> None:
-        with patch("qt_ui.presentation.PREVIEW_LIMIT", 100):
-            snapshot, _ = self.scan_dataset()
-        self.assertTrue(snapshot.preview_truncated)
-        self.assertEqual(len(snapshot.preview), 100)
-        self.assertLessEqual(len(snapshot.preview), PREVIEW_LIMIT)
+    def test_markdown_export_contains_full_inventory(self) -> None:
+        snapshot, _ = self.scan_dataset()
         destination = self.root / "full.md"
         self.model.start_export(destination)
         self.wait_idle()
-        self.assertGreater(len(destination.read_text()), 100)
-        self.assertIn("## Проверенные файлы", destination.read_text())
+        report = destination.read_text()
+        self.assertIn("## Проверенные файлы", report)
+        self.assertIn(snapshot.report.inventory[-1].file, report)
 
     def test_sources_remain_unchanged_after_scan_and_exports(self) -> None:
         source = self.write_file("input/file.bin", b"preserve")
         before = source.stat()
         digest = hashlib.sha256(source.read_bytes()).hexdigest()
-        self.model.add_roots((source.parent,))
+        self.add_roots((source.parent,))
         self.model.start_scan()
         self.wait_idle()
         for suffix in ("json", "md"):
@@ -1070,57 +1229,42 @@ class QtInterfaceTests(FilesystemTestCase):
         first = QSettings(str(destination), QSettings.Format.IniFormat)
         manager = type(self.window.theme)(self.application, self.window, first)
         manager.set_mode("dark")
-        manager.set_motion(False)
         first.sync()
         second = QSettings(str(destination), QSettings.Format.IniFormat)
         restored = type(manager)(self.application, self.window, second)
         self.assertEqual(restored.mode, "dark")
-        self.assertFalse(restored.motion_enabled)
-        self.assertEqual(set(second.allKeys()), {"appearance/theme", "appearance/motion"})
-
-    def test_chart_volume_and_zero_savings_share(self) -> None:
-        self.model.add_roots((self.root,))
-        self.model.start_scan()
-        self.wait_idle()
-        self.assertIn("нулевом", self.window.overview.savings_share.text())
-        self.window.overview.chart_mode.setCurrentIndex(1)
-        self.assertTrue(self.window.overview.chart.by_volume)
-        self.assertEqual(sum(value for _, value in self.window.overview.chart.categories), 0)
-        self.assertEqual(local_number(1234.125, 3), "1\u202f234,125")
+        self.assertEqual(set(second.allKeys()), {"appearance/theme"})
 
     def test_switching_themes_during_a_scan_keeps_the_worker(self) -> None:
-        self.model.add_roots((self.root,))
+        self.add_roots((self.root,))
         with patch("qt_ui.view_model.scan_folders", side_effect=self.slow_scan):
             self.model.start_scan()
             worker = self.model.worker
-            self.window.navigate(5)
-            self.window.settings.theme_picker.select_theme(2)
+            self.window.navigate(Section.SETTINGS)
+            self.window.settings.theme_picker.setCurrentIndex(2)
             self.assertTrue(self.window.notice_label.isHidden())
             self.assertEqual(self.window.theme.colors, DARK)
             self.assertIs(self.model.worker, worker)
             self.model.cancel_scan()
             self.wait_idle()
 
-    def test_zip_header_and_rows_stay_separate_during_navigation(self) -> None:
-        self.scan_dataset()
-        self.window.theme.motion_enabled = True
-        tables = self.window.archives
-        tree = tables.table.tree
-        for width, height in ((980, 680), (1600, 1000)):
-            self.window.resize(width, height)
+    def test_zip_header_and_rows_stay_separate_when_resized(self) -> None:
+        snapshot, _ = self.scan_dataset()
+        page = self.archives_page(snapshot)
+        tree = page.table.tree
+        page.show()
+        for width, height in ((850, 620), (1200, 900)):
+            page.resize(width, height)
             for position in range(4):
-                self.window.navigate(2)
-                tables.tabs.setCurrentIndex(position)
-                self.window.navigate(3)
-                tree.setFocus()
+                page.tabs.setCurrentIndex(position)
                 self.application.processEvents()
-                first = tree.visualRect(tables.table.proxy.index(0, 0))
+                first = tree.visualRect(page.table.proxy.index(0, 0))
                 self.assertTrue(first.isValid())
                 self.assertGreater(
                     tree.viewport().y() + first.top(), tree.header().geometry().bottom(),
                 )
                 self.assertEqual(tree.horizontalScrollBar().maximum(), 0)
-        self.assertIsNone(self.window.stack.graphicsEffect())
+        page.close()
 
     def test_archive_entries_keep_raw_bytes_and_distinct_name_candidates(self) -> None:
         snapshot, _ = self.scan_dataset()
@@ -1143,7 +1287,7 @@ class QtInterfaceTests(FilesystemTestCase):
         (group,) = prepared.zip_sections[1]
         self.assertEqual(group.summary.location, "2 архива · 1 запись")
 
-    def test_checksums_use_installed_fixed_font_in_both_previews_and_archive(self) -> None:
+    def test_checksums_use_installed_fixed_font_in_details_and_archive(self) -> None:
         snapshot, _ = self.scan_dataset()
         row = snapshot.zip_sections[2][0].summary
         record = row.record
@@ -1152,18 +1296,11 @@ class QtInterfaceTests(FilesystemTestCase):
         family = fixed_font().family()
         self.assertIn(family, QFontDatabase.families())
         self.assertTrue(QFontDatabase.isFixedPitch(family))
-        table = self.window.archives.table
+        table = self.archives_page(snapshot).table
         table.render_details(row)
-        formatted = self.window.reports.formatted
-        toggle, preview = formatted.sections[4]
-        toggle.setChecked(True)
-        for browser, digest in (
-            (table.details, row.digest),
-            (preview, snapshot.report.inventory[0].sha256),
-        ):
-            cursor = browser.document().find(digest)
-            self.assertFalse(cursor.isNull())
-            self.assertEqual(cursor.charFormat().fontFamilies(), [family])
+        cursor = table.details.document().find(row.digest)
+        self.assertFalse(cursor.isNull())
+        self.assertEqual(cursor.charFormat().fontFamilies(), [family])
         dialog = ArchiveDialog(record, record.archive, self.window)
         fields = dialog.findChildren(QLineEdit)
         self.assertEqual(len(fields), 3)
@@ -1194,9 +1331,9 @@ class QtInterfaceTests(FilesystemTestCase):
 
     def test_issue_table_menu_reveals_selected_file_and_releases_menu(self) -> None:
         self.scan_dataset()
-        self.window.navigate(4)
-        self.window.reports.tabs.setCurrentIndex(1)
-        table = self.window.reports.issues
+        self.window.navigate(Section.RESULTS)
+        self.window.results.tabs.setCurrentIndex(1)
+        table = self.window.results.issues
         index = table.proxy.index(0, 0)
         table.tree.setCurrentIndex(index)
         row = table.selected_row()
@@ -1235,27 +1372,28 @@ class QtInterfaceTests(FilesystemTestCase):
                 reveal.assert_not_called()
         self.assertIn("перемещён", self.window.notice_label.text())
 
-    def test_expand_and_collapse_buttons_operate_on_groups(self) -> None:
+    def test_small_duplicate_groups_are_open_and_can_be_collapsed_with_keyboard(self) -> None:
         self.scan_dataset()
         table = self.window.duplicates.table
-        table.expand_groups()
-        self.assertTrue(table.tree.isExpanded(table.proxy.index(0, 0)))
-        table.tree.collapseAll()
-        self.assertFalse(table.tree.isExpanded(table.proxy.index(0, 0)))
+        first = table.proxy.index(0, 0)
+        self.assertTrue(table.tree.isExpanded(first))
+        table.tree.setCurrentIndex(first)
+        QTest.keyClick(table.tree, Qt.Key.Key_Left)
+        self.assertFalse(table.tree.isExpanded(first))
 
     def test_long_folder_and_file_paths_preserve_full_data_without_overflow(self) -> None:
         self.window.resize(980, 680)
         folder = self.root / ("длинная-папка-" * 8)
         source = self.write_file(f"{folder.name}/{'long-file-' * 18}.bin", b"pair")
         self.write_file(f"{folder.name}/copy.bin", b"pair")
-        self.model.add_roots((folder,))
-        self.window.navigate(1)
+        self.add_roots((folder,))
+        self.window.navigate(Section.SCAN)
         item = self.window.scan.folder_model.index(0, 0)
         self.assertEqual(item.data(Qt.ItemDataRole.UserRole), str(folder))
         self.assertEqual(self.window.scan.folders.horizontalScrollBar().maximum(), 0)
         self.model.start_scan()
         self.wait_idle()
-        self.window.navigate(2)
+        self.window.navigate(Section.RESULTS)
         table = self.window.duplicates.table
         table.search.setText(source.name)
         table.apply_search()
@@ -1271,25 +1409,12 @@ class QtInterfaceTests(FilesystemTestCase):
         else:
             self.fail("Full path was not available from a duplicate row")
 
-    def test_chart_text_fits_its_interior_and_tiny_savings_are_visible(self) -> None:
-        chart = self.window.overview.chart
-        text = "1\u202f234\u202f567,89 TiB"
-        font = fit_chart_font(chart.font(), text, 76, 35, 34)
-        metrics = QFontMetricsF(font)
-        self.assertLess(font.pixelSize(), 34)
-        self.assertLessEqual(metrics.horizontalAdvance(text), 76)
-        self.assertLessEqual(metrics.height(), 35)
-        self.assertEqual(savings_share(1, 100_000), "менее 0,01 %")
-        self.assertEqual(savings_share(1, 10_000), "0,01 %")
-        self.assertEqual(savings_share(0, 100_000), "0,00 %")
-        self.assertEqual(savings_share(0, 0), "—")
-
     def test_result_details_clear_on_filter_search_and_reset(self) -> None:
-        self.scan_dataset()
-        self.window.archives.tabs.setCurrentIndex(2)
+        snapshot, _ = self.scan_dataset()
+        page = self.archives_page(snapshot)
+        page.tabs.setCurrentIndex(2)
         for table in (
-            self.window.duplicates.table, self.window.archives.table,
-            self.window.reports.issues,
+            self.window.duplicates.table, page.table, self.window.results.issues,
         ):
             table.tree.setCurrentIndex(table.proxy.index(0, 0))
             self.assertTrue(table.details.toPlainText())
@@ -1298,9 +1423,6 @@ class QtInterfaceTests(FilesystemTestCase):
             self.assertEqual(table.details.toPlainText(), "")
             self.assertIsNone(table.selected_row())
             self.assertFalse(table.archive_button.isEnabled())
-            if table.expand_button is not None and table.collapse_button is not None:
-                self.assertFalse(table.expand_button.isEnabled())
-                self.assertFalse(table.collapse_button.isEnabled())
             table.search.clear()
             table.apply_search()
             table.tree.setCurrentIndex(table.proxy.index(0, 0))
@@ -1324,7 +1446,7 @@ class QtInterfaceTests(FilesystemTestCase):
         self.assertIsNone(table.selected_row())
         self.assertEqual(table.details.toPlainText(), "")
 
-    def test_full_hash_highlight_and_selection_clearing(self) -> None:
+    def test_full_hash_is_searchable_and_shown_in_disclosed_details(self) -> None:
         snapshot, _ = self.scan_dataset()
         table = self.window.duplicates.table
         digest = snapshot.duplicates[0].summary.digest
@@ -1332,19 +1454,17 @@ class QtInterfaceTests(FilesystemTestCase):
         table.apply_search()
         model_index = table.proxy.index(0, 3)
         self.assertEqual(model_index.data(), digest[:12])
-        delegate = table.tree.itemDelegate()
-        self.assertIsInstance(delegate, MatchDelegate)
-        if isinstance(delegate, MatchDelegate):
-            option = QStyleOptionViewItem()
-            delegate.initStyleOption(option, model_index)
-            self.assertTrue(option.font.underline())
-        table.tree.setCurrentIndex(model_index)
+        self.assertTrue(table.tree.isColumnHidden(3))
+        self.assertTrue(table.details.isHidden())
+        table.tree.setCurrentIndex(table.proxy.index(0, 0))
+        table.details_button.click()
+        self.assertTrue(table.details.isVisible())
         self.assertIn(digest, table.details.toPlainText())
         table.tree.clearSelection()
         self.assertEqual(table.details.toPlainText(), "")
 
     def test_operation_notices_only_expire_for_transient_success(self) -> None:
-        self.window.navigate(4)
+        self.window.navigate(Section.RESULTS)
         timer = self.window.notice_timeout
         notice = self.window.notice_label
         success_message = "Отчёт сохранён: result.json"
@@ -1382,19 +1502,19 @@ class QtInterfaceTests(FilesystemTestCase):
         self.assertFalse(self.window.scan.progress.property("complete"))
         self.assertEqual(self.window.scan.progress.value(), 0)
 
-    def test_cancel_near_completion_preserves_dashboard_and_export_of_first_dataset(self) -> None:
+    def test_cancel_near_completion_preserves_results_and_export_of_first_dataset(self) -> None:
         first = self.write_file("first/only.bin", b"first")
         second = self.root / "second"
         for position in range(5):
             self.write_file(f"second/file-{position}.bin", b"second")
-        self.model.add_roots((first.parent,))
+        self.add_roots((first.parent,))
         self.model.start_scan()
         self.wait_idle()
         previous = self.model.snapshot
         self.assertIsNotNone(previous)
-        self.assertEqual(self.window.overview.cards[0].value.text(), "1")
+        self.assertEqual(self.window.results.metrics[0].text(), "1")
         self.model.remove_roots((0,))
-        self.model.add_roots((second,))
+        self.add_roots((second,))
         prepared = Event()
         release = Event()
         observed_counts: list[int] = []
@@ -1416,9 +1536,8 @@ class QtInterfaceTests(FilesystemTestCase):
                 release.set()
             self.wait_idle()
         self.assertIs(self.model.snapshot, previous)
-        self.assertIs(self.window.overview.snapshot, previous)
-        self.assertIs(self.window.reports.formatted.snapshot, previous)
-        self.assertEqual(self.window.overview.cards[0].value.text(), "1")
+        self.assertIs(self.window.results.snapshot, previous)
+        self.assertEqual(self.window.results.metrics[0].text(), "1")
         self.assertIn("предыдущий завершённый результат", self.window.notice_label.text())
         destination = self.root / "after-cancel.json"
         self.model.start_export(destination)

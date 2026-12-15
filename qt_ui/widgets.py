@@ -1,12 +1,11 @@
 from collections.abc import Callable
 from html import escape
-from math import sqrt
 
 from PySide6.QtCore import (
-    QPersistentModelIndex, QPoint, QRectF, Qt, QTimer, QUrl,
+    QPersistentModelIndex, QPoint, Qt, QTimer, QUrl,
     Signal, Slot,
 )
-from PySide6.QtGui import QBrush, QColor, QFont, QFontMetricsF, QPaintEvent, QPainter, QPen
+from PySide6.QtGui import QBrush, QColor, QFont
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -22,6 +21,7 @@ from PySide6.QtWidgets import (
     QStyledItemDelegate,
     QStyleOptionViewItem,
     QTextBrowser,
+    QToolButton,
     QTreeView,
     QVBoxLayout,
     QWidget,
@@ -32,7 +32,7 @@ from qt_ui.presentation import RowGroup, TableRow, compact_size, local_number
 from qt_ui.table_models import (
     MATCH_ROLE, ModelIndex, ResultFilterModel, ResultTreeModel,
 )
-from qt_ui.theme import CHART_COLORS, ThemeManager, fixed_font
+from qt_ui.theme import ThemeManager, fixed_font
 
 
 def text_label(text: str, role: str = "", wrap: bool = False) -> QLabel:
@@ -61,103 +61,20 @@ class Panel(QFrame):
         self.content.setSpacing(14)
 
 
-class MetricCard(Panel):
-    def __init__(self, title: str, caption: str) -> None:
-        super().__init__()
-        self.title = title
-        self.content.setContentsMargins(20, 16, 20, 16)
-        self.content.setSpacing(8)
-        self.content.addWidget(text_label(title, "muted"))
-        self.value = text_label("—", "metric")
-        self.content.addWidget(self.value)
-        self.caption = text_label(caption, "muted", True)
-        self.content.addWidget(self.caption)
-        self.setMinimumHeight(116)
+def disclosure(title: str, content: QWidget) -> QToolButton:
+    button = QToolButton()
+    button.setText(title)
+    button.setCheckable(True)
+    button.setArrowType(Qt.ArrowType.RightArrow)
+    button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+    content.hide()
 
-    def set_value(self, value: str, description: str = "") -> None:
-        self.value.setText(value)
-        self.setAccessibleName(f"{self.title}: {value}")
-        self.setToolTip(description)
+    def toggle(expanded: bool) -> None:
+        button.setArrowType(Qt.ArrowType.DownArrow if expanded else Qt.ArrowType.RightArrow)
+        content.setVisible(expanded)
 
-
-class CategoryChart(QWidget):
-    def __init__(self, theme: ThemeManager) -> None:
-        super().__init__()
-        self.theme = theme
-        self.categories: tuple[tuple[str, int], ...] = ()
-        self.by_volume = False
-        self.setMinimumSize(180, 180)
-        self.setMaximumSize(220, 200)
-        self.setAccessibleName("Распределение проверенных файлов по типам")
-        theme.changed.connect(self.update)
-
-    def set_categories(self, categories: tuple[tuple[str, int], ...]) -> None:
-        self.categories = categories
-        self.setAccessibleDescription(
-            "; ".join(f"{name}: {count}" for name, count in categories)
-            or "Нет данных до первого сканирования"
-        )
-        self.update()
-
-    def paintEvent(self, event: QPaintEvent) -> None:
-        painter = QPainter(self)
-        painter.setClipRegion(event.region())
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        diameter = min(self.width(), self.height()) - 42
-        bounds = QRectF(
-            (self.width() - diameter) / 2,
-            (self.height() - diameter) / 2, diameter, diameter,
-        )
-        painter.setPen(QPen(QColor(self.theme.colors.border), 18))
-        painter.drawEllipse(bounds)
-        total = sum(count for _, count in self.categories)
-        angle = 90 * 16
-        if total:
-            for position, (_, count) in enumerate(self.categories):
-                span = round(count / total * 360 * 16)
-                painter.setPen(QPen(QColor(CHART_COLORS[position]), 18))
-                painter.drawArc(bounds, angle, -span)
-                angle -= span
-        side = max(0.0, (diameter - 18 - 12) / sqrt(2))
-        interior = QRectF(
-            bounds.center().x() - side / 2, bounds.center().y() - side / 2,
-            side, side,
-        )
-        value = compact_size(total) if self.by_volume else local_number(total)
-        caption = "логический объём" if self.by_volume else "проверено файлов"
-        lines = (
-            (value if self.categories else "—", 34, QFont.Weight.DemiBold,
-             self.theme.colors.text),
-            (caption if self.categories else "нет данных", 14, QFont.Weight.Normal,
-             self.theme.colors.muted),
-        )
-        painter.setClipRect(interior, Qt.ClipOperation.IntersectClip)
-        top = interior.top()
-        for (text, maximum, weight, color), fraction in zip(lines, (0.62, 0.38)):
-            height = interior.height() * fraction
-            font = QFont(self.font())
-            font.setWeight(weight)
-            font = fit_chart_font(font, text, interior.width(), height, maximum)
-            painter.setFont(font)
-            painter.setPen(QColor(color))
-            painter.drawText(
-                QRectF(interior.left(), top, interior.width(), height),
-                Qt.AlignmentFlag.AlignCenter, text,
-            )
-            top += height
-        painter.end()
-
-
-def fit_chart_font(
-    font: QFont, text: str, width: float, height: float, maximum: int,
-) -> QFont:
-    fitted = QFont(font)
-    for pixels in range(maximum, 0, -1):
-        fitted.setPixelSize(pixels)
-        metrics = QFontMetricsF(fitted)
-        if metrics.horizontalAdvance(text) <= width and metrics.height() <= height:
-            break
-    return fitted
+    button.toggled.connect(toggle)
+    return button
 
 
 class LocalTextBrowser(QTextBrowser):
@@ -209,14 +126,14 @@ class ResultTable(QWidget):
         layout.setSpacing(12)
         controls = QHBoxLayout()
         self.search = QLineEdit()
-        self.search.setPlaceholderText("Поиск по имени, пути или SHA-256")
+        self.search.setPlaceholderText("Поиск по имени или пути")
         self.search.setAccessibleName("Поиск в результатах")
         self.search.setClearButtonEnabled(True)
         controls.addWidget(self.search, 1)
         self.filter = QComboBox()
         self.filter.setAccessibleName("Фильтр групп дубликатов")
         for title, criterion in (
-            ("Все группы", "all"), ("С экономией", "savings"),
+            ("Все группы", "all"), ("С лишними копиями", "savings"),
             ("3 и более копий", "multiple"), ("Пустые файлы", "empty"),
         ):
             self.filter.addItem(title, criterion)
@@ -239,6 +156,7 @@ class ResultTable(QWidget):
         self.tree.setTextElideMode(Qt.TextElideMode.ElideMiddle)
         self.tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.tree.customContextMenuRequested.connect(self.show_menu)
+        self.tree.setColumnHidden(3, True)
         self.tree.setColumnHidden(6, True)
         for column, width in enumerate((140, 120, 94, 122, 59, 96, 180)):
             self.tree.setColumnWidth(column, width)
@@ -253,24 +171,12 @@ class ResultTable(QWidget):
         self.archive_button.setVisible(archives)
         self.archive_button.setEnabled(False)
         controls.addWidget(self.archive_button)
-        self.expand_button = None
-        self.collapse_button = None
-        if filters:
-            group_controls = QHBoxLayout()
-            self.expand_button = action_button("Раскрыть все")
-            self.collapse_button = action_button("Свернуть все")
-            self.expand_button.clicked.connect(self.expand_groups)
-            self.collapse_button.clicked.connect(self.tree.collapseAll)
-            group_controls.addWidget(self.expand_button)
-            group_controls.addWidget(self.collapse_button)
-            group_controls.addStretch()
-            layout.addLayout(group_controls)
         self.empty = text_label(
-            "Результатов пока нет. Выполните сканирование выбранных папок.",
+            "Результатов пока нет.",
             "muted", True,
         )
         self.empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.empty.setMinimumHeight(140)
+        self.empty.setMinimumHeight(92)
         self.table_stack = QStackedWidget()
         self.table_stack.addWidget(self.tree)
         self.table_stack.addWidget(self.empty)
@@ -292,7 +198,13 @@ class ResultTable(QWidget):
         splitter.setStretchFactor(1, 1)
         splitter.setSizes([350, 125])
         layout.addWidget(splitter, 1)
-        layout.addWidget(self.counter)
+        footer = QHBoxLayout()
+        footer.addWidget(self.counter, 1)
+        self.details_button = disclosure("Подробности", self.details)
+        footer.addWidget(self.details_button)
+        layout.addLayout(footer)
+        QWidget.setTabOrder(self.tree, self.details_button)
+        QWidget.setTabOrder(self.details_button, self.details)
         self.search_timer = QTimer(self)
         self.search_timer.setSingleShot(True)
         self.search_timer.setInterval(180)
@@ -321,11 +233,6 @@ class ResultTable(QWidget):
         }
         self.tree.viewport().update()
         self.render_details(self.detail_row)
-
-    @Slot()
-    def expand_groups(self) -> None:
-        if self.expand_button is not None and self.expand_button.isEnabled():
-            self.tree.expandAll()
 
     def set_category(self, mode: int) -> None:
         for column in (4, 5):
@@ -417,17 +324,6 @@ class ResultTable(QWidget):
         count = self.proxy.rowCount()
         self.counter.setText(f"Показано: {count} из {len(self.model.groups)}")
         self.table_stack.setCurrentIndex(0 if count else 1)
-        if self.collapse_button is not None:
-            self.collapse_button.setEnabled(count > 0)
-        if self.expand_button is not None:
-            manageable = 0 < count <= 1000 and sum(
-                len(group.children) for group in self.model.groups[:1000]
-            ) <= 5000 and len(self.model.groups) <= 1000
-            self.expand_button.setEnabled(manageable)
-            self.expand_button.setToolTip(
-                "Массовое раскрытие доступно до 1 000 групп и 5 000 файлов"
-                if count and not manageable else ""
-            )
         if self.model.groups:
             self.empty.setText("Совпадений для заданного поиска и фильтра нет.")
         else:
@@ -449,10 +345,13 @@ class ResultTable(QWidget):
             self.details.clear()
             return
         color = self.theme.colors.text
+        details = row.fields
+        if row.record is not None:
+            details += (("Идентификатор файла (inode)", local_number(row.record.fingerprint.inode)),)
         fields = "".join(
             f"<p><b>{escape(label)}</b><br>"
             f"{self.details.checksum_html(value) if label == 'SHA-256' else escape(value)}"
-            "</p>" for label, value in row.fields
+            "</p>" for label, value in details
         )
         note = escape(self.model.detail_note(row)).replace("\n", "<br>")
         self.details.setHtml(

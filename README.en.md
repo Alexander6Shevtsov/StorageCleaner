@@ -15,59 +15,27 @@ A desktop utility for local, read-only storage analysis, exact duplicate detecti
 
 ## Features
 
-- Scan your Mac, selected folders, or external drives in the Qt interface.
+- Start with a fast internal-drive scan, or choose folders or external drives. Cleanup requires a fresh scan of explicitly selected folders.
 - Identify exact duplicates by file size and SHA-256.
 - Select individual copies or extra copies in one or all groups, review the plan, and confirm the move to Trash.
 - Compare ZIP contents without extracting files to disk.
-- Estimate potential logical space savings; search, filter and sort results.
+- See the logical size of duplicate copies and search, filter and sort results.
 - Run scans in the background with progress reporting and cancellation.
 - Export JSON and Markdown reports without overwriting existing files.
 - Switch between light, dark and system themes; persist preferences.
 
 ## Screenshots
 
-These screenshots show version 1.1.0 with synthetic demo data. Local paths and session timestamps are redacted. Click any screenshot to view it at full size.
+The four Qt sections with synthetic data. [Both themes for every screen](docs/UI_UX_AUDIT.md#скриншоты).
 
 <table>
   <tr>
-    <td width="50%" align="center">
-      <a href="docs/screenshots/main-window.png"><img src="docs/screenshots/main-window.png" alt="Main window" width="420"></a><br>
-      <strong>Main window</strong>
-    </td>
-    <td width="50%" align="center">
-      <a href="docs/screenshots/storage-analysis.png"><img src="docs/screenshots/storage-analysis.png" alt="Storage analysis results" width="420"></a><br>
-      <strong>Storage analysis results</strong>
-    </td>
+    <td width="50%" align="center"><a href="docs/ui-ux-screenshots/scan-light.png"><img src="docs/ui-ux-screenshots/scan-light.png" alt="Scan" width="420"></a><br>Scan</td>
+    <td width="50%" align="center"><a href="docs/ui-ux-screenshots/results-light.png"><img src="docs/ui-ux-screenshots/results-light.png" alt="Results" width="420"></a><br>Results</td>
   </tr>
   <tr>
-    <td width="50%" align="center">
-      <a href="docs/screenshots/duplicate-groups.png"><img src="docs/screenshots/duplicate-groups.png" alt="Duplicate groups" width="420"></a><br>
-      <strong>Duplicate groups</strong>
-    </td>
-    <td width="50%" align="center">
-      <a href="docs/screenshots/zip-comparison.png"><img src="docs/screenshots/zip-comparison.png" alt="ZIP archive comparison" width="420"></a><br>
-      <strong>ZIP archive comparison</strong>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center">
-      <a href="docs/screenshots/cleanup-confirmation.png"><img src="docs/screenshots/cleanup-confirmation.png" alt="Confirmation before moving selected copies to Trash" width="420"></a><br>
-      <strong>Cleanup confirmation</strong>
-    </td>
-    <td width="50%" align="center">
-      <a href="docs/screenshots/recovery-journal.png"><img src="docs/screenshots/recovery-journal.png" alt="Cleanup journal with available recovery actions" width="420"></a><br>
-      <strong>Journal and recovery</strong>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center">
-      <a href="docs/screenshots/light-theme.png"><img src="docs/screenshots/light-theme.png" alt="Light theme" width="420"></a><br>
-      <strong>Light theme</strong>
-    </td>
-    <td width="50%" align="center">
-      <a href="docs/screenshots/dark-theme.png"><img src="docs/screenshots/dark-theme.png" alt="Dark theme" width="420"></a><br>
-      <strong>Dark theme</strong>
-    </td>
+    <td width="50%" align="center"><a href="docs/ui-ux-screenshots/recovery-dark.png"><img src="docs/ui-ux-screenshots/recovery-dark.png" alt="Recovery" width="420"></a><br>Recovery</td>
+    <td width="50%" align="center"><a href="docs/ui-ux-screenshots/settings-dark.png"><img src="docs/ui-ux-screenshots/settings-dark.png" alt="Settings" width="420"></a><br>Settings</td>
   </tr>
 </table>
 

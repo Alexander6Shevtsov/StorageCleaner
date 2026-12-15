@@ -1,0 +1,110 @@
+{
+  "base_commit": "53bfa4667309e933b7eed360335a9a16bcdc8c6b",
+  "branch": "feature/ui-simplification",
+  "environment": {
+    "macos": "27.2.1",
+    "architecture": "arm64",
+    "python": "3.14.10",
+    "qt": "6.12.1"
+  },
+  "scan": {
+    "100000": {
+      "main": {
+        "files": 100000,
+        "scan": {
+          "elapsed_ms": 26633.86,
+          "heartbeat_p95_ms": 1.08,
+          "heartbeat_max_ms": 84.66,
+          "heartbeat_count": 1656
+        },
+        "cancel": {
+          "elapsed_ms": 49.62,
+          "heartbeat_p95_ms": 0.56,
+          "heartbeat_max_ms": 0.56,
+          "heartbeat_count": 3
+        },
+        "navigation_median_ms": 4.92,
+        "peak_rss_bytes": 361807872,
+        "platform": "cocoa",
+        "pixel_ratio": 1.0
+      },
+      "feature": {
+        "files": 100000,
+        "scan": {
+          "elapsed_ms": 26883.82,
+          "heartbeat_p95_ms": 1.06,
+          "heartbeat_max_ms": 74.7,
+          "heartbeat_count": 1672
+        },
+        "cancel": {
+          "elapsed_ms": 50.69,
+          "heartbeat_p95_ms": 1.36,
+          "heartbeat_max_ms": 1.36,
+          "heartbeat_count": 3
+        },
+        "navigation_median_ms": 5.77,
+        "peak_rss_bytes": 352780288,
+        "platform": "cocoa",
+        "pixel_ratio": 1.0
+      }
+    },
+    "500000": {
+      "main": {
+        "files": 500000,
+        "scan": {
+          "elapsed_ms": 165156.88,
+          "heartbeat_p95_ms": 1.24,
+          "heartbeat_max_ms": 373.31,
+          "heartbeat_count": 10244
+        },
+        "cancel": {
+          "elapsed_ms": 50.95,
+          "heartbeat_p95_ms": 1.82,
+          "heartbeat_max_ms": 1.82,
+          "heartbeat_count": 3
+        },
+        "navigation_median_ms": 5.2,
+        "peak_rss_bytes": 904282112,
+        "platform": "cocoa",
+        "pixel_ratio": 1.0
+      },
+      "feature": {
+        "files": 500000,
+        "scan": {
+          "elapsed_ms": 170253.71,
+          "heartbeat_p95_ms": 1.38,
+          "heartbeat_max_ms": 389.04,
+          "heartbeat_count": 10553
+        },
+        "cancel": {
+          "elapsed_ms": 50.1,
+          "heartbeat_p95_ms": 1.63,
+          "heartbeat_max_ms": 1.63,
+          "heartbeat_count": 3
+        },
+        "navigation_median_ms": 5.86,
+        "peak_rss_bytes": 906084352,
+        "platform": "cocoa",
+        "pixel_ratio": 1.0
+      }
+    }
+  },
+  "synthetic_group_report": {
+    "main": {
+      "groups": 15000,
+      "files": 30000,
+      "ready_ms": 1246.87,
+      "search_and_render_median_ms": 87.05,
+      "peak_rss_bytes": 343097344,
+      "pixel_ratio": 1.0
+    },
+    "feature": {
+      "groups": 15000,
+      "files": 30000,
+      "ready_ms": 1650.55,
+      "search_and_render_median_ms": 86.36,
+      "peak_rss_bytes": 313589760,
+      "pixel_ratio": 1.0
+    }
+  }
+}

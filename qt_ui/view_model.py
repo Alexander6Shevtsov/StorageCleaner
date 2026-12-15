@@ -1,6 +1,7 @@
 import os
 import subprocess
 import sys
+from itertools import chain
 from pathlib import Path
 from threading import Event
 from time import perf_counter
@@ -37,6 +38,7 @@ class CleanerViewModel(QObject):
     cleanup_ready = Signal(object)
     recovery_ready = Signal(object)
     recovery_unavailable = Signal(str)
+    journal_notice = Signal(str, bool)
     progress_changed = Signal(object)
     elapsed_changed = Signal(float)
     notice = Signal(str, bool)
@@ -45,7 +47,7 @@ class CleanerViewModel(QObject):
     def __init__(self, parent: QObject | None = None, journal: CleanupJournal | None = None) -> None:
         super().__init__(parent)
         self.roots: tuple[Path, ...] = ()
-        self.scope = ScanScope.FOLDERS
+        self.scope = ScanScope.MAC
         self.scan_mode = ScanMode.FAST
         self.analyze_zip = False
         self.journal = journal
@@ -142,6 +144,8 @@ class CleanerViewModel(QObject):
             check_cancel(cancel)
             return prepared
 
+        if self.cleanup_current:
+            self._invalidate_cleanup()
         self.begin_task(operation, "scan")
 
     @staticmethod
@@ -170,7 +174,8 @@ class CleanerViewModel(QObject):
         snapshot = self.snapshot
         if self.busy or self.closing or snapshot is None or not supports_trash():
             return
-        if not self.cleanup_current or self.scope != ScanScope.FOLDERS:
+        if (not self.cleanup_current or self.scope != ScanScope.FOLDERS
+                or snapshot.report.scope != ScanScope.FOLDERS):
             self.notice.emit("Для очистки запустите новое сканирование выбранных папок.", True)
             return
         report = snapshot.report
@@ -212,6 +217,7 @@ class CleanerViewModel(QObject):
         if journal is None or self.busy or self.closing:
             return
         previous = self.snapshot
+        current_roots = previous.report.scan_roots if previous is not None and self.cleanup_current else ()
 
         def operation(cancel: Event, publish: ProgressSink) -> RecoveryOutcome:
             restored: list[Path] = []
@@ -258,7 +264,20 @@ class CleanerViewModel(QObject):
                             break
                 items = inspect_operations(session, cancel)
             if not restored or previous is None:
-                return RecoveryOutcome(items, tuple(restored), tuple(errors))
+                returned = {
+                    item.record.target.path: item.record.target.fingerprint.identity
+                    for item in chain(availability.values(), items)
+                    if item.state == RecoveryState.ORIGINAL
+                    and any(item.record.target.path.is_relative_to(root) for root in current_roots)
+                }
+                if returned and previous is not None:
+                    for record in previous.report.inventory:
+                        check_cancel(cancel)
+                        if returned.get(record.path) == record.fingerprint.identity:
+                            del returned[record.path]
+                            if not returned:
+                                break
+                return RecoveryOutcome(items, tuple(restored), tuple(errors), scan_changed=bool(returned))
             publish(TaskProgress("Обновление результатов сканирования", cancellable=False))
             try:
                 refreshed = self._refresh_report(previous.report, cancel)
@@ -266,7 +285,7 @@ class CleanerViewModel(QObject):
                 return RecoveryOutcome(items, tuple(restored), tuple(errors), refresh_error=str(failure))
             return RecoveryOutcome(items, tuple(restored), tuple(errors), snapshot=refreshed)
 
-        self.begin_task(operation, "recovery", quiet=quiet)
+        self.begin_task(operation, "restore" if request is not None else "recovery", quiet=quiet)
 
     def reveal_file(self, record: FileRecord) -> None:
         if sys.platform != "darwin" or not record.path.is_absolute():
@@ -306,6 +325,7 @@ class CleanerViewModel(QObject):
             "reveal": "Проверяем расположение файла…",
             "cleanup": "Выполняется подтверждённый перенос дубликатов в корзину.",
             "recovery": "Проверка журнала восстановления…",
+            "restore": "Восстанавливаем выбранные файлы…",
         }
         if not quiet:
             self.notice.emit(notices[kind], False)
@@ -314,6 +334,7 @@ class CleanerViewModel(QObject):
                 "scan": "Сбор списка файлов", "cleanup": "Подготовка переноса в корзину",
                 "export": "Экспорт отчёта", "reveal": "Проверка расположения файла",
                 "recovery": "Проверка журнала восстановления",
+                "restore": "Восстановление файлов",
             }[kind]
         ))
         self.timer.start()
@@ -381,12 +402,17 @@ class CleanerViewModel(QObject):
         elif outcome.error:
             if kind == "cleanup" or kind == "scan" and self.snapshot is not None:
                 self._invalidate_cleanup()
-            elif kind == "recovery":
+            elif kind in ("recovery", "restore"):
+                if kind == "restore" and self.cleanup_current:
+                    self._invalidate_cleanup()
                 self.recovery_unavailable.emit(outcome.error)
             message = outcome.error
             if kind == "scan" and message.startswith("PermissionError"):
                 message += f" {FULL_DISK_ACCESS_HELP}"
-            self.notice.emit(message, True)
+            if kind == "recovery" and quiet:
+                self.journal_notice.emit(message, True)
+            else:
+                self.notice.emit(message, True)
         elif isinstance(outcome.value, PreparedReport):
             self.snapshot = outcome.value
             self.cleanup_current = outcome.value.report.scope == ScanScope.FOLDERS
@@ -395,7 +421,7 @@ class CleanerViewModel(QObject):
             if issues:
                 message = (
                     f"Сканирование завершено с ограничениями ({len(issues)}). "
-                    "Пути и причины указаны в «Отчёты → Ошибки и ограничения»."
+                    "Пути и причины указаны в «Результаты → Ограничения»."
                 )
                 if any(issue.kind == "access" for issue in issues):
                     message += f" {FULL_DISK_ACCESS_HELP}"
@@ -416,7 +442,7 @@ class CleanerViewModel(QObject):
             moved = sum(entry.status == CleanupStatus.MOVED for entry in entries)
             failed = sum(entry.status == CleanupStatus.FAILED for entry in entries)
             skipped = len(entries) - moved - failed
-            message = f"В корзину  {moved} · Пропущено  {skipped} · Ошибок  {failed}. См. журнал очистки."
+            message = f"В корзину  {moved} · Пропущено  {skipped} · Ошибок  {failed}. История операций доступна в разделе «Восстановление»."
             if cleanup.refresh_error:
                 message += f" Не удалось обновить результаты. {cleanup.refresh_error}"
             self.notice.emit(message, bool(
@@ -425,6 +451,8 @@ class CleanerViewModel(QObject):
             ))
         elif isinstance(outcome.value, RecoveryOutcome):
             recovery = outcome.value
+            if recovery.scan_changed and self.cleanup_current:
+                self._invalidate_cleanup()
             self.recovery_ready.emit(recovery.items)
             if recovery.restored:
                 if recovery.snapshot is not None:
@@ -439,16 +467,17 @@ class CleanerViewModel(QObject):
                     message += f" Не удалось обновить результаты. {recovery.refresh_error}"
                 self.notice.emit(message, bool(recovery.errors or recovery.refresh_error))
             elif recovery.errors:
+                if kind == "restore" and self.cleanup_current:
+                    self._invalidate_cleanup()
                 self.notice.emit(recovery.errors[0], True)
-            elif pending := sum(
-                item.record.phase != CleanupPhase.FINISHED for item in recovery.items
-            ):
-                self.notice.emit(
-                    f"В журнале есть незавершённые операции: {pending}. "
-                    "Откройте «Журнал и восстановление» в разделе «Дубликаты».", True,
+            else:
+                pending = sum(item.record.phase != CleanupPhase.FINISHED for item in recovery.items)
+                message = (
+                    f"В журнале есть незавершённые операции: {pending}. Откройте раздел «Восстановление»."
+                    if pending else ""
                 )
-            elif not quiet:
-                self.notice.emit("", False)
+                signal = self.journal_notice if quiet else self.notice
+                signal.emit(message, bool(pending))
         elif isinstance(outcome.value, Path):
             message = (
                 "Файл показан в Finder." if kind == "reveal"

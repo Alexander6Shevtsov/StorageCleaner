@@ -1,44 +1,35 @@
 from html import escape
 from pathlib import Path
 
-from PySide6.QtCore import QRect, QSize, Qt, Signal, Slot, qVersion
+from PySide6.QtCore import QSignalBlocker, QSize, Qt, Signal, Slot
 from PySide6.QtGui import (
     QDragEnterEvent,
     QDragMoveEvent,
     QDropEvent,
-    QColor,
     QFont,
     QFontMetrics,
-    QIcon,
     QKeySequence,
     QResizeEvent,
     QShortcut,
     QPainter,
-    QPixmap,
     QStandardItem,
     QStandardItemModel,
 )
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
-    QButtonGroup,
     QDialog,
     QDialogButtonBox,
     QFrame,
-    QGridLayout,
     QHBoxLayout,
-    QLayout,
     QListView,
-    QMessageBox,
     QPlainTextEdit,
     QProgressBar,
-    QPushButton,
-    QScrollArea,
+    QSizePolicy,
     QStyle,
     QStyledItemDelegate,
     QStyleOptionViewItem,
     QTabBar,
-    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -46,156 +37,16 @@ from PySide6.QtWidgets import (
 from app_resources import license_documents
 from app_version import __version__
 from models.scan_result import ScanMode, ScanScope
-from qt_ui.presentation import (
-    CATEGORY_NAMES, PreparedReport, compact_size, local_date, local_number,
-    savings_share, share,
-)
-from qt_ui.report_view import FormattedReport
+from qt_ui.presentation import PreparedReport, local_number
 from qt_ui.table_models import ModelIndex
-from qt_ui.theme import CHART_COLORS, DARK, LIGHT, ThemeManager
+from qt_ui.theme import ThemeManager
 from qt_ui.widgets import (
-    CategoryChart,
-    MetricCard,
     Panel,
     ResultTable,
     action_button,
+    disclosure,
     text_label,
 )
-
-
-class OverviewPage(QScrollArea):
-    def __init__(self, theme: ThemeManager) -> None:
-        super().__init__()
-        self.setWidgetResizable(True)
-        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        content = QWidget()
-        self.setWidget(content)
-        layout = QVBoxLayout(content)
-        layout.setSizeConstraint(QLayout.SizeConstraint.SetMinAndMaxSize)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(22)
-        self.snapshot: PreparedReport | None = None
-        self.cards = [MetricCard(title, caption) for title, caption in (
-            ("Проверено файлов", "Успешно проверенные пути"),
-            ("Логический объём", "Сумма размеров, не блоки диска"),
-            ("Группы дубликатов", "Совпадают размер и SHA-256"),
-            ("Теоретическая экономия", "Только байтовые дубликаты"),
-            ("Совпадения ZIP", "По проверенному содержимому"),
-            ("Ошибки и ограничения", "Недоступные и исключённые данные"),
-        )]
-        self.cards[3].setObjectName("savings")
-        self.savings_share = text_label("Доля логического объёма: —", "muted", True)
-        self.cards[3].content.addWidget(self.savings_share)
-        self.columns = 3
-        self.grid = QGridLayout()
-        self.grid.setSpacing(16)
-        for position, card in enumerate(self.cards):
-            self.grid.addWidget(card, position // 3, position % 3)
-        layout.addLayout(self.grid)
-        distribution = Panel()
-        chart_header = QHBoxLayout()
-        chart_header.addWidget(text_label("Файлы по типам", "section"), 1)
-        self.chart_mode = QComboBox()
-        self.chart_mode.setAccessibleName("Единица распределения файлов")
-        self.chart_mode.addItems(("Количество", "Объём"))
-        self.chart_mode.currentIndexChanged.connect(self.update_chart)
-        chart_header.addWidget(self.chart_mode)
-        distribution.content.addLayout(chart_header)
-        chart_layout = QHBoxLayout()
-        chart_layout.setSpacing(28)
-        self.chart = CategoryChart(theme)
-        chart_layout.addWidget(self.chart)
-        legend = QVBoxLayout()
-        self.category_values = []
-        for position, name in enumerate(CATEGORY_NAMES):
-            entry = QHBoxLayout()
-            marker = QFrame()
-            marker.setFixedSize(9, 9)
-            marker.setStyleSheet(
-                f"background: {CHART_COLORS[position]}; border-radius: 4px;"
-            )
-            entry.addWidget(marker)
-            entry.addWidget(text_label(name))
-            value = text_label("—", "muted")
-            value.setAlignment(Qt.AlignmentFlag.AlignRight)
-            entry.addWidget(value)
-            self.category_values.append(value)
-            legend.addLayout(entry)
-        chart_layout.addLayout(legend)
-        chart_layout.addStretch(1)
-        distribution.content.addLayout(chart_layout)
-        layout.addWidget(distribution)
-        recent = Panel()
-        recent_row = QHBoxLayout()
-        recent_text = QVBoxLayout()
-        recent_text.addWidget(text_label("Последнее сканирование", "section"))
-        self.last_scan = text_label(
-            "В текущей сессии ещё нет завершённых сканирований.", "muted", True,
-        )
-        recent_text.addWidget(self.last_scan)
-        recent_row.addLayout(recent_text, 1)
-        recent.content.addLayout(recent_row)
-        layout.addWidget(recent)
-        layout.addStretch()
-
-    def resizeEvent(self, event: QResizeEvent) -> None:
-        super().resizeEvent(event)
-        if not hasattr(self, "grid"):
-            return
-        columns = 3 if self.viewport().width() >= 880 else 2
-        if columns != self.columns:
-            self.columns = columns
-            for position, card in enumerate(self.cards):
-                self.grid.removeWidget(card)
-                self.grid.addWidget(card, position // columns, position % columns)
-
-    def set_snapshot(self, snapshot: PreparedReport) -> None:
-        self.snapshot = snapshot
-        stats = snapshot.stats
-        values = (
-            local_number(stats.files), compact_size(stats.logical_bytes),
-            str(stats.duplicate_groups), compact_size(stats.savings),
-            str(stats.zip_groups), str(stats.issues),
-        )
-        for card, value in zip(self.cards, values, strict=True):
-            card.set_value(value)
-        self.cards[1].setToolTip(f"{local_number(stats.logical_bytes)} байт")
-        self.cards[3].setToolTip(
-            f"{local_number(stats.savings)} байт — логическая оценка"
-        )
-        self.savings_share.setText(
-            f"{savings_share(stats.savings, stats.logical_bytes)} от логического объёма"
-            if stats.logical_bytes else "Доля недоступна при нулевом объёме"
-        )
-        self.cards[5].caption.setText(
-            f"Ошибки и пропуски: {stats.issues - stats.limitations}\n"
-            f"Известные ограничения: {stats.limitations}"
-        )
-        self.update_chart()
-        finished = local_date(snapshot.report.created_utc)
-        self.last_scan.setText(
-            f"Завершено {finished} · {snapshot.report.scope.title} · корней: {len(snapshot.report.folders)}\n"
-            "Результат этой сессии, без отслеживания последующих изменений."
-        )
-
-    @Slot()
-    def update_chart(self) -> None:
-        if self.snapshot is None:
-            return
-        stats = self.snapshot.stats
-        by_volume = self.chart_mode.currentIndex() == 1
-        self.chart.by_volume = by_volume
-        categories = stats.category_bytes if by_volume else stats.categories
-        self.chart.set_categories(categories)
-        for label, (_, count), (_, volume) in zip(
-            self.category_values, stats.categories, stats.category_bytes, strict=True,
-        ):
-            fraction = share(volume, stats.logical_bytes) if by_volume else share(
-                count, stats.files
-            )
-            label.setText(
-                f"{local_number(count)} · {compact_size(volume)} · {fraction}"
-            )
 
 
 class FolderDelegate(QStyledItemDelegate):
@@ -287,12 +138,14 @@ class ScanPage(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(20)
         folders_panel = Panel()
-        folders_panel.content.addWidget(text_label("Область сканирования", "section"))
+        scope_label = text_label("Область сканирования", "section")
+        folders_panel.content.addWidget(scope_label)
         self.scope_selector = QComboBox()
-        for scope in ScanScope:
+        for scope in (ScanScope.MAC, ScanScope.FOLDERS, ScanScope.EXTERNAL):
             self.scope_selector.addItem(scope.title, scope.value)
-        self.scope_selector.setAccessibleName("Область сканирования")
-        folders_panel.content.addWidget(self.scope_selector)
+        scope_label.setBuddy(self.scope_selector)
+        self.scope_selector.setAccessibleDescription("Область сканирования")
+        folders_panel.content.addWidget(self.scope_selector, 0, Qt.AlignmentFlag.AlignLeft)
         self.scope_hint = text_label("", "muted", True)
         folders_panel.content.addWidget(self.scope_hint)
         self.folder_controls = QWidget()
@@ -316,7 +169,10 @@ class ScanPage(QWidget):
         controls.addStretch()
         folder_layout.addLayout(controls)
         folders_panel.content.addWidget(self.folder_controls)
-        self.set_scope(ScanScope.FOLDERS)
+        self.set_scope(ScanScope.MAC)
+        advanced = QWidget()
+        advanced_layout = QVBoxLayout(advanced)
+        advanced_layout.setContentsMargins(0, 0, 0, 0)
         options = QHBoxLayout()
         mode_label = text_label("Глубина анализа")
         self.mode_selector = QComboBox()
@@ -324,20 +180,27 @@ class ScanPage(QWidget):
         self.mode_selector.addItem("Полная инвентаризация с SHA-256", ScanMode.FULL.value)
         self.mode_selector.setAccessibleName("Глубина анализа")
         mode_label.setBuddy(self.mode_selector)
-        self.zip_checkbox = QCheckBox("Анализировать содержимое ZIP")
+        self.zip_checkbox = QCheckBox("Сравнивать содержимое ZIP")
         options.addWidget(mode_label)
         options.addWidget(self.mode_selector)
         options.addStretch()
-        folders_panel.content.addLayout(options)
-        folders_panel.content.addWidget(self.zip_checkbox)
+        advanced_layout.addLayout(options)
+        advanced_layout.addWidget(self.zip_checkbox)
+        self.advanced_button = disclosure("Дополнительные параметры", advanced)
+        folders_panel.content.addWidget(self.advanced_button, 0, Qt.AlignmentFlag.AlignLeft)
+        folders_panel.content.addWidget(advanced)
         layout.addWidget(folders_panel)
-        progress_panel = Panel()
+        self.progress_panel = Panel()
+        self.progress_panel.hide()
+        progress_panel = self.progress_panel
         self.stage = text_label("Готово к сканированию", "section")
         progress_panel.content.addWidget(self.stage)
         self.current_file = text_label(
-            "Выберите папки и начните проверку.", "muted", True,
+            "", "muted",
         )
         self.current_file.setMinimumHeight(20)
+        self.current_file.setMinimumWidth(0)
+        self.current_file.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         progress_panel.content.addWidget(self.current_file)
         self.progress = QProgressBar()
         self.progress.setRange(0, 1)
@@ -360,17 +223,15 @@ class ScanPage(QWidget):
         self.results_button = action_button("Посмотреть результаты")
         self.results_button.hide()
         actions.addWidget(self.start_button)
-        actions.addWidget(self.cancel_button)
         actions.addWidget(self.results_button)
         actions.addStretch()
-        progress_panel.content.addLayout(actions)
+        layout.addLayout(actions)
+        progress_panel.content.addWidget(self.cancel_button, 0, Qt.AlignmentFlag.AlignLeft)
         layout.addWidget(progress_panel)
         layout.addStretch()
-        layout.addWidget(text_label(
-            "Без удаления и изменения файлов. Оценка экономии относится "
-            "к логическим размерам и не гарантирует освобождение блоков диска.",
-            "muted", True,
-        ))
+        QWidget.setTabOrder(self.advanced_button, self.mode_selector)
+        QWidget.setTabOrder(self.mode_selector, self.zip_checkbox)
+        QWidget.setTabOrder(self.zip_checkbox, self.start_button)
         for sequence in (Qt.Key.Key_Delete, Qt.Key.Key_Backspace):
             shortcut = QShortcut(QKeySequence(sequence), self.folders)
             shortcut.setContext(Qt.ShortcutContext.WidgetShortcut)
@@ -379,9 +240,9 @@ class ScanPage(QWidget):
     def set_scope(self, scope: ScanScope) -> None:
         self.folder_controls.setVisible(scope == ScanScope.FOLDERS)
         self.scope_hint.setText({
-            ScanScope.FOLDERS: "Добавьте папки по очереди или перетащите их из Finder.",
-            ScanScope.MAC: "Системный том, том данных и другие доступные внутренние тома. Только анализ.",
-            ScanScope.EXTERNAL: "Все подключённые локальные внешние накопители. Только анализ.",
+            ScanScope.FOLDERS: "Добавьте папки или перетащите их из Finder. После проверки можно выбрать подтверждённые копии для переноса в корзину.",
+            ScanScope.MAC: "Проверьте доступные файлы на внутренних дисках и найдите одинаковые копии. Сканирование не изменяет файлы.",
+            ScanScope.EXTERNAL: "Проверьте файлы на подключённых внешних накопителях. Сканирование не изменяет файлы.",
         }[scope])
 
     def set_roots(self, paths: tuple[Path, ...]) -> None:
@@ -453,112 +314,11 @@ class ArchivesPage(QWidget):
             )
             if not self.table.model.groups:
                 text = (
-                    "Анализ содержимого ZIP был выключен при сканировании."
+                    "Включите сравнение содержимого ZIP в дополнительных параметрах сканирования."
                     if position > 0 and not self.snapshot.report.zip_analyzed
                     else f"Нет результатов · {self.titles[position]}"
                 )
                 self.table.empty.setText(text)
-
-
-class ReportsPage(QWidget):
-    export_json = Signal()
-    export_markdown = Signal()
-
-    def __init__(self, theme: ThemeManager) -> None:
-        super().__init__()
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(16)
-        actions = QHBoxLayout()
-        self.json_button = action_button("Экспорт JSON", True)
-        self.markdown_button = action_button("Экспорт Markdown")
-        self.json_button.clicked.connect(self.export_json)
-        self.markdown_button.clicked.connect(self.export_markdown)
-        self.json_button.setEnabled(False)
-        self.markdown_button.setEnabled(False)
-        actions.addWidget(self.json_button)
-        actions.addWidget(self.markdown_button)
-        actions.addStretch()
-        layout.addLayout(actions)
-        self.preview_note = text_label(
-            "Завершите сканирование, чтобы просмотреть и сохранить отчёт.",
-            "muted", True,
-        )
-        layout.addWidget(self.preview_note)
-        self.tabs = QTabWidget()
-        self.preview = QPlainTextEdit()
-        self.preview.setReadOnly(True)
-        self.preview.setAccessibleName("Предпросмотр отчёта Markdown")
-        self.preview.setPlaceholderText("Здесь появится отчёт завершённой проверки.")
-        self.formatted = FormattedReport(theme)
-        self.issues = ResultTable(theme)
-        self.issues.set_category(2)
-        self.tabs.addTab(self.formatted, "Предпросмотр")
-        self.tabs.addTab(self.issues, "Ошибки и ограничения")
-        self.tabs.addTab(self.preview, "Исходный Markdown")
-        layout.addWidget(self.tabs, 1)
-
-    def set_snapshot(self, snapshot: PreparedReport) -> None:
-        self.preview.setPlainText(snapshot.preview)
-        self.formatted.set_snapshot(snapshot)
-        self.preview_note.setText(
-            "Предпросмотр или таблицы сокращены. Экспорт сохранит все данные."
-            if snapshot.preview_truncated or snapshot.tables_truncated else
-            "Экспорт создаёт новый файл. Существующие файлы не перезаписываются."
-        )
-        self.issues.set_groups(snapshot.issues)
-        self.tabs.setTabText(1, f"Ошибки и ограничения · {snapshot.stats.issues}")
-
-
-class ThemeCards(QWidget):
-    currentIndexChanged = Signal(int)
-    modes = ("system", "light", "dark")
-
-    def __init__(self, mode: str) -> None:
-        super().__init__()
-        layout = QHBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        self.group = QButtonGroup(self)
-        for position, title in enumerate(("Системная", "Светлая", "Тёмная")):
-            button = QPushButton(title)
-            button.setProperty("themeCard", True)
-            button.setCheckable(True)
-            button.setAccessibleName(f"Тема · {title}")
-            button.setIconSize(QSize(56, 38))
-            button.setIcon(self.thumbnail(position, button.devicePixelRatioF()))
-            self.group.addButton(button, position)
-            layout.addWidget(button, 1)
-        self.select_theme(self.modes.index(mode))
-        self.group.idToggled.connect(self.toggled)
-
-    @Slot(int, bool)
-    def toggled(self, position: int, checked: bool) -> None:
-        if checked:
-            self.currentIndexChanged.emit(position)
-
-    def select_theme(self, position: int) -> None:
-        button = self.group.button(position)
-        if button is not None:
-            button.setChecked(True)
-
-    @staticmethod
-    def thumbnail(position: int, ratio: float) -> QIcon:
-        pixmap = QPixmap(round(56 * ratio), round(38 * ratio))
-        pixmap.setDevicePixelRatio(ratio)
-        pixmap.fill(Qt.GlobalColor.transparent)
-        painter = QPainter(pixmap)
-        for palette, bounds in (
-            ((DARK if position == 2 else LIGHT), QRect(1, 1, 54, 36)),
-            ((DARK if position != 1 else LIGHT), QRect(28, 1, 27, 36)),
-        ):
-            painter.fillRect(bounds, QColor(palette.background))
-            painter.fillRect(QRect(bounds.x(), 5, 9, 28), QColor(palette.sidebar))
-            painter.fillRect(QRect(bounds.x() + 11, 6, 14, 7), QColor(palette.accent))
-            painter.fillRect(
-                QRect(bounds.x() + 11, 17, 14, 15), QColor(palette.surface)
-            )
-        painter.end()
-        return QIcon(pixmap)
 
 
 class SettingsPage(QWidget):
@@ -570,42 +330,25 @@ class SettingsPage(QWidget):
         layout.setSpacing(20)
         appearance = Panel()
         appearance.content.addWidget(text_label("Внешний вид", "section"))
-        appearance.content.addWidget(text_label("Тема интерфейса", "muted"))
-        self.theme_picker = ThemeCards(theme.mode)
+        theme_row = QHBoxLayout()
+        label = text_label("Тема интерфейса")
+        self.theme_picker = QComboBox()
+        self.theme_picker.setAccessibleName("Тема интерфейса")
+        for title, mode in (("Как в системе", "system"), ("Светлая", "light"), ("Тёмная", "dark")):
+            self.theme_picker.addItem(title, mode)
+        label.setBuddy(self.theme_picker)
+        theme_row.addWidget(label)
+        theme_row.addWidget(self.theme_picker)
+        theme_row.addStretch()
+        appearance.content.addLayout(theme_row)
+        self.sync_theme()
         self.theme_picker.currentIndexChanged.connect(self.change_theme)
         theme.changed.connect(self.sync_theme)
-        appearance.content.addWidget(self.theme_picker)
-        self.motion = QCheckBox("Анимация заголовков при переходе")
-        self.motion.setObjectName("motionToggle")
-        self.motion_state = text_label("", "muted")
-        self.motion.setChecked(theme.motion_enabled)
-        self.motion.toggled.connect(self.theme.set_motion)
-        self.motion.toggled.connect(self.update_motion_label)
-        self.update_motion_label(theme.motion_enabled)
-        motion_row = QHBoxLayout()
-        motion_row.addWidget(self.motion)
-        motion_row.addWidget(self.motion_state)
-        motion_row.addStretch()
-        appearance.content.addLayout(motion_row)
-        appearance.content.addWidget(text_label(
-            "Локально сохраняются тема и положение переключателя анимации.",
-            "muted", True,
-        ))
         layout.addWidget(appearance)
-        safety = Panel()
-        safety.content.addWidget(text_label("Локальная обработка", "section"))
-        safety.content.addWidget(text_label(
-            "Сканирование читает файлы и ZIP без распаковки на диск. "
-            "Перенос дубликатов в корзину требует отдельного подтверждения. "
-            "Данные не отправляются по сети. Запись отчёта выполняется "
-            "только после выбора нового имени файла.", "muted", True,
-        ))
-        layout.addWidget(safety)
         about = Panel()
         about.content.addWidget(text_label("StorageCleaner", "section"))
         about.content.addWidget(text_label(
             f"Версия приложения: {__version__}\n"
-            f"Интерфейс Qt Widgets · Qt {qVersion()}\n"
             "Код StorageCleaner распространяется по MIT.\n"
             "Приложение использует Qt, PySide6 и Shiboken по LGPLv3.",
             "muted", True,
@@ -616,13 +359,14 @@ class SettingsPage(QWidget):
         layout.addWidget(about)
         layout.addStretch()
 
-    @Slot(int)
-    def change_theme(self, position: int) -> None:
-        self.theme.set_mode(self.theme_picker.modes[position])
+    @Slot()
+    def change_theme(self) -> None:
+        self.theme.set_mode(self.theme_picker.currentData())
 
     @Slot()
     def sync_theme(self) -> None:
-        self.theme_picker.select_theme(self.theme_picker.modes.index(self.theme.mode))
+        with QSignalBlocker(self.theme_picker):
+            self.theme_picker.setCurrentIndex(self.theme_picker.findData(self.theme.mode))
 
     @Slot()
     def show_licenses(self) -> None:
@@ -661,7 +405,3 @@ class SettingsPage(QWidget):
         layout.addWidget(buttons)
         dialog.exec()
         dialog.deleteLater()
-
-    @Slot(bool)
-    def update_motion_label(self, enabled: bool) -> None:
-        self.motion_state.setText("Включена" if enabled else "Выключена")
