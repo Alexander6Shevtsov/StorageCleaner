@@ -271,10 +271,15 @@ class DuplicatesPage(QWidget):
     def set_snapshot(self, snapshot: PreparedReport, *, cleanup_enabled: bool = True) -> None:
         self.report = snapshot.report if cleanup_enabled else None
         stats = snapshot.stats
+        truncated = snapshot.tables_truncated and (
+            len(snapshot.duplicates) < stats.duplicate_groups
+            or any(len(group.children) < (group.summary.copies or 0) for group in snapshot.duplicates)
+        )
         self.summary.setText(
             f"За всё сканирование · Группы  {local_number(stats.duplicate_groups)}     "
             f"Пути в группах  {local_number(stats.duplicate_paths)}     "
             f"Потенциальная экономия  {compact_size(stats.savings)}"
+            + ("\nПоказана часть строк. Все группы доступны в экспорте." if truncated else "")
         )
         self.table.tree.selectionModel().clear()
         selection = CleanupSelection(self.report, self.cleanup_mode()) if self.available and self.report is not None else None

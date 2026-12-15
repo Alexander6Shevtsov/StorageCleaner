@@ -8,6 +8,7 @@ from PySide6.QtCore import QObject, QThread
 from core.errors import ScanCancelled
 from models.cleanup import CleanupResult
 from models.recovery import RecoveryItem
+from models.scan_result import ScanProgress
 from qt_ui.presentation import PreparedReport
 
 
@@ -18,6 +19,7 @@ class TaskProgress:
     total: int = 0
     filename: str = ""
     cancellable: bool = True
+    scan: ScanProgress | None = None
 
 
 @dataclass(frozen=True, slots=True)

@@ -5,17 +5,17 @@ English · [Русский](README.md)
 <img src="assets/app_icon.png" alt="StorageCleaner" width="96">
 
 [![CI](https://github.com/Alexander6Shevtsov/StorageCleaner/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Alexander6Shevtsov/StorageCleaner/actions/workflows/ci.yml)
-![Python](https://img.shields.io/badge/Python-3.13%20%7C%203.14-blue)
+![Python](https://img.shields.io/badge/Python-3.14-blue)
 ![Platform](https://img.shields.io/badge/Platform-macOS-lightgrey)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
 A desktop utility for local, read-only storage analysis, exact duplicate detection, confirmed cleanup and ZIP content comparison.
 
-**Version 1.1.0 · Python 3.13 / 3.14 · PySide6 / Qt Widgets · macOS Apple Silicon**
+**Version 1.1.0 · Python 3.14.x · PySide6 / Qt Widgets · macOS Apple Silicon**
 
 ## Features
 
-- Scan multiple folders without modifying or deleting scanned files.
+- Scan your Mac, selected folders, or external drives in the Qt interface.
 - Identify exact duplicates by file size and SHA-256.
 - Select individual copies or extra copies in one or all groups, review the plan, and confirm the move to Trash.
 - Compare ZIP contents without extracting files to disk.
@@ -78,24 +78,34 @@ These screenshots show version 1.1.0 with synthetic demo data. Local paths and s
 | Analysis | Independent scanning, hashing and ZIP comparison core |
 | Data and services | Separate models, cleanup planning, safety checks, Trash and report export |
 | UI | PySide6 / Qt Widgets, Qt Model-View, QThread; Tkinter fallback |
-| Testing | unittest and Qt Test cover analysis, cleanup and the interface on Python 3.13 and 3.14 |
-| CI | GitHub Actions for Python 3.13 and 3.14 on push and pull request |
+| Testing | unittest and Qt Test cover analysis, cleanup and the interface on Python 3.14.10 |
+| CI | GitHub Actions for Python 3.14.10 on push and pull request |
 | Packaging | PyInstaller onedir, ARM64 app bundle and DMG, ad-hoc signature and SHA-256 verification |
 
 ## Run from source
 
-Use Python 3.13 or 3.14 in a virtual environment. The pinned Qt binaries declare macOS 26.0 as their technical minimum; the local packaged app was tested on macOS 27.2.1.
+Python 3.14.x is the supported series. The `.python-version` file pins CPython 3.14.10 for CI and reproducible builds. The pinned Qt binaries declare macOS 26.0 as their technical minimum; the local packaged app was tested on macOS 27.2.1.
 
 ```bash
+python3.14 -m venv .venv
+source .venv/bin/activate
 python -m pip install -r requirements-qt.txt
 python -B main_qt.py
 ```
 
-The optional Tkinter interface supports scanning and reports. Cleanup is available in Qt.
+The optional Tkinter interface supports folder scans and reports. Use Qt for all scan scopes and cleanup.
 
 ```bash
 python -B main.py
 ```
+
+### Scan scope and depth
+
+**Whole Mac** scans eligible internal volumes and defaults to fast duplicate detection. **Selected folders** accepts one or more explicit roots. **External drives** scans eligible connected physical drives. You can independently select full SHA-256 hashing and enable ZIP content analysis.
+
+If macOS restricts access, the scan continues and lists skipped paths and reasons under **Reports → Errors and limitations**. If needed, go to **System Settings → Privacy & Security → Full Disk Access**, enable access for StorageCleaner, and restart the app. Running from source may require granting access to the application that launches Python. [Apple’s file access documentation](https://support.apple.com/en-mide/guide/security-pdf/secddd1d86a6/1/web/1)
+
+Cleanup requires a current scan of explicitly selected folders and the existing file safety checks. [macOS scanning and APFS](docs/MAC_WIDE_SCAN.md)
 
 Run the tests in an environment with Qt and Tkinter installed:
 
@@ -135,7 +145,7 @@ Both modes retain a copy for each distinct resource fork, Finder tags, Finder co
 
 Cleanup requires an eligible directory on a writable local APFS volume with ownership enabled. Links, packages, system and cloud directories, placeholders, files with extended ACLs, special flags or unverifiable metadata are excluded. The app calls the macOS system Trash through Foundation with a file reference bound to the verified inode. If the call fails, the app attempts to restore the file without overwriting anything. The app provides neither permanent deletion nor automatic emptying of Trash.
 
-You can cancel the remaining transfers. The app refreshes the original scan folders after cleanup. Reported sizes are logical file sizes. Moving files to Trash does not itself free disk space.
+You can cancel the remaining transfers. The app refreshes the original scope and analysis settings after cleanup. Reported sizes are logical file sizes. Moving files to Trash does not itself free disk space.
 
 ### Journal and recovery
 
@@ -154,6 +164,7 @@ The app reads both copies again before and after the Foundation call. If it dete
 - [Architecture](docs/REFACTORING.md)
 - [Qt migration](docs/UI_MIGRATION.md)
 - [Benchmarks](docs/QT_BENCHMARK.md)
+- [macOS scanning and APFS](docs/MAC_WIDE_SCAN.md)
 - [CI](docs/CI.md)
 - [macOS build](docs/MACOS_BUILD.md)
 - [Distribution audit](docs/DISTRIBUTION_COMPLIANCE.md)

@@ -1,0 +1,266 @@
+import errno
+import os
+import sys
+import unittest
+from contextlib import contextmanager
+from dataclasses import replace
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from core import macos_files, scan_scope
+from core.errors import ScanCancelled
+from core.hashing import open_directory, open_directory_chain
+from core.scan_scope import Mount, Volume, VolumeKind, automatic_volumes, describe_volumes
+from core.scanner import scan_folders
+from models.scan_result import ScanMode, ScanScope, ScanStage, StorageCapacity
+from services.cleanup_plan import CleanupSelection, validate_plan
+from services.report_service import report_data
+from tests.support import FilesystemTestCase
+
+
+class VolumeTopologyTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.mounted = tuple(
+            Mount(Path(path), f"/dev/{device}" if device else "remote", filesystem, flags, (index, 26))
+            for index, (path, device, filesystem, flags) in enumerate((
+                ("/", "disk3s1s1", "apfs", macos_files.MNT_LOCAL),
+                ("/System/Volumes/Data", "disk3s5", "apfs", macos_files.MNT_LOCAL | macos_files.MNT_NOBROWSE),
+                ("/Volumes/Internal", "disk3s7", "apfs", macos_files.MNT_LOCAL),
+                ("/Volumes/Backup", "disk5s2", "apfs", macos_files.MNT_LOCAL),
+                ("/Volumes/USB", "disk5s1", "apfs", macos_files.MNT_LOCAL),
+                ("/Volumes/USB snapshot", "disk5s1s1", "apfs", macos_files.MNT_LOCAL),
+                ("/Volumes/FAT", "disk4s3", "msdos", macos_files.MNT_LOCAL),
+                ("/Volumes/Image", "disk7s1", "apfs", macos_files.MNT_LOCAL),
+                ("/Volumes/Network", "", "smbfs", 0),
+                ("/home", "", "autofs", 0),
+                ("/Volumes/Other Data", "disk3s8", "apfs", macos_files.MNT_LOCAL),
+            ))
+        )
+        self.physical = {"AllDisksAndPartitions": [
+            {"DeviceIdentifier": "disk0", "Partitions": [{"DeviceIdentifier": "disk0s2"}]},
+            {"DeviceIdentifier": "disk4", "Partitions": [
+                {"DeviceIdentifier": "disk4s2"}, {"DeviceIdentifier": "disk4s3"},
+            ]},
+        ]}
+        self.internal = {"WholeDisks": ["disk0"]}
+        self.apfs = {"Containers": [
+            self.container("int", "disk0s2", {
+                "disk3s1": ["System"], "disk3s5": ["Data"], "disk3s7": [], "disk3s8": ["Data"],
+            }),
+            self.container("ext", "disk4s2", {"disk5s1": [], "disk5s2": ["Backup"]}),
+            self.container("image", "disk6s2", {"disk7s1": []}),
+        ]}
+        self.groups = {"Containers": [{"VolumeGroups": [
+            {"APFSVolumeGroupUUID": "active", "Volumes": [
+                {"DeviceIdentifier": "disk3s1"}, {"DeviceIdentifier": "disk3s5"},
+            ]},
+            {"APFSVolumeGroupUUID": "inactive", "Volumes": [{"DeviceIdentifier": "disk3s8"}]},
+        ]}]}
+
+    @staticmethod
+    def container(uuid: str, store: str, volumes: dict[str, list[str]]) -> dict:
+        return {
+            "APFSContainerUUID": uuid, "CapacityCeiling": 1000, "CapacityFree": 750,
+            "PhysicalStores": [{"DeviceIdentifier": store}],
+            "Volumes": [{"DeviceIdentifier": device, "Roles": roles} for device, roles in volumes.items()],
+        }
+
+    def describe(self) -> tuple[Volume, ...]:
+        return describe_volumes(self.mounted, self.physical, self.internal, self.apfs, self.groups)
+
+    def test_select_boot_group_and_internal_data_and_share_container(self) -> None:
+        boot, data, internal = automatic_volumes(ScanScope.MAC, self.describe())
+        self.assertEqual(boot.mount.path, Path("/"))
+        self.assertEqual(boot.roles, ("System",))
+        self.assertEqual(data.roles, ("Data",))
+        self.assertEqual(boot.group, data.group)
+        self.assertEqual(boot.capacity, data.capacity)
+        self.assertEqual(data.capacity, internal.capacity)
+
+    def test_external_physical_excludes_backups_images_snapshots_and_network(self) -> None:
+        volumes = self.describe()
+        self.assertEqual(
+            {volume.mount.path for volume in automatic_volumes(ScanScope.EXTERNAL, volumes)},
+            {Path("/Volumes/USB"), Path("/Volumes/FAT")},
+        )
+        by_name = {volume.mount.path.name: volume for volume in volumes}
+        self.assertEqual(by_name["Network"].kind, VolumeKind.NETWORK)
+        self.assertEqual(by_name["home"].kind, VolumeKind.VIRTUAL)
+        self.assertEqual(by_name["Image"].kind, VolumeKind.VIRTUAL)
+        self.assertEqual(by_name["USB snapshot"].roles, ("Snapshot",))
+
+    def test_unknown_boot_volume_group_does_not_guess_a_data_volume(self) -> None:
+        self.groups = {"Containers": []}
+        with self.assertRaisesRegex(OSError, "связанный том данных"):
+            automatic_volumes(ScanScope.MAC, self.describe())
+
+
+class ScanScopeTests(FilesystemTestCase):
+    @staticmethod
+    def mounted(path: Path) -> Mount:
+        with open_directory(path) as descriptor:
+            return replace(Mount.from_status(macos_files.filesystem_status(descriptor)), path=path)
+
+    def test_overlapping_roots_and_hardlinks_are_counted_once_by_identity(self) -> None:
+        source = self.write_file("nested/a.bin", b"equal")
+        os.link(source, self.root / "b.bin")
+        self.write_file("elsewhere/c.bin", b"equal")
+        source.with_name("cycle").symlink_to(self.root, target_is_directory=True)
+        for roots in ((source.parent, self.root), (self.root, source.parent)):
+            with self.subTest(roots=roots):
+                report = scan_folders(roots, self.cancel, mode=ScanMode.FAST)
+                self.assertEqual(report.file_count, 3)
+                self.assertEqual(report.total_bytes, 15)
+                self.assertEqual(report.unique_file_bytes, 10)
+                self.assertEqual(report.exact_duplicates[0].distinct_file_identities, 2)
+                self.assertEqual(report.issues[0].kind, "skip")
+
+    @unittest.skipUnless(sys.platform == "darwin", "Нужны firmlinks загрузочной группы APFS")
+    def test_native_data_firmlink_alias_of_synthetic_directory(self) -> None:
+        data = Path("/System/Volumes/Data")
+        if not (data / "private/tmp").exists():
+            self.skipTest("У стартового тома нет ожидаемого пути к тестовой папке")
+        with TemporaryDirectory(dir="/private/tmp") as directory:
+            canonical = Path(directory)
+            alias = data / canonical.relative_to("/")
+            if not alias.is_dir():
+                self.skipTest("Путь к тестовой папке через том данных недоступен")
+            (canonical / "only.bin").write_bytes(b"synthetic")
+            result = scan_folders((alias, canonical), self.cancel, mode=ScanMode.FAST)
+            self.assertEqual(result.file_count, 1)
+            self.assertEqual(result.unique_file_bytes, 9)
+            self.assertEqual(result.issues, ())
+
+    @unittest.skipUnless(sys.platform == "darwin", "Точки монтирования читаются через macOS")
+    def test_known_mount_is_skipped_until_explicitly_selected(self) -> None:
+        child = self.write_file("mount/hidden.bin", b"mounted")
+        self.write_file("visible.bin")
+        with patch("core.scan_scope.mounts", return_value=(self.mounted(child.parent),)):
+            outer = scan_folders((self.root,), self.cancel)
+            both = scan_folders((self.root, child.parent), self.cancel)
+        self.assertEqual(outer.file_count, 1)
+        self.assertIn("точка монтирования", outer.issues[0].error)
+        self.assertEqual(both.file_count, 2)
+
+    @unittest.skipUnless(sys.platform == "darwin", "Нативная проверка fsid")
+    def test_firmlink_with_same_device_and_different_filesystem_is_not_descended(self) -> None:
+        child = self.write_file("firmlink/hidden.bin")
+        visible = self.write_file("visible.bin")
+        original = macos_files.filesystem_status
+
+        def status(descriptor: int) -> macos_files.StatFS:
+            value = original(descriptor)
+            if macos_files.directory_path(descriptor) == child.parent:
+                value.fsid[0] += 1
+            return value
+
+        self.assertEqual(visible.stat().st_dev, child.stat().st_dev)
+        with patch("core.macos_files.filesystem_status", side_effect=status):
+            result = scan_folders((self.root,), self.cancel)
+        self.assertEqual(tuple(record.path for record in result.inventory), (visible,))
+        self.assertIn("firmlink", result.issues[0].error)
+
+    def test_permission_failure_reports_path_and_continues(self) -> None:
+        self.write_file("blocked/secret.bin")
+        allowed = self.write_file("allowed.bin")
+
+        @contextmanager
+        def open_chain(path, *args, **kwargs):
+            if path.name == "blocked":
+                raise PermissionError(errno.EACCES, "Отказано в доступе")
+            with open_directory_chain(path, *args, **kwargs) as result:
+                yield result
+
+        with patch("core.scanner.open_directory_chain", open_chain):
+            result = scan_folders((self.root,), self.cancel, detailed_progress=True)
+        self.assertEqual(result.inventory[0].path, allowed)
+        issue, = result.issues
+        self.assertTrue(issue.file.endswith("/blocked"))
+        self.assertEqual(issue.kind, "access")
+
+    @unittest.skipUnless(sys.platform == "darwin", "Автоматические области требуют macOS")
+    def test_external_root_removed_mid_scan_is_reported_without_reading_replacement(self) -> None:
+        volume = self.write_file("external/only.bin", b"original").parent
+        mounted = (Volume(self.mounted(volume), VolumeKind.EXTERNAL),)
+
+        def unplug(update) -> None:
+            if update.stage == ScanStage.ANALYSIS and update.current == 1:
+                volume.rename(self.root / "gone")
+                self.write_file("external/only.bin", b"replaced")
+
+        with patch("core.scan_scope.discover_volumes", return_value=mounted):
+            report = scan_folders((), self.cancel, unplug, scope=ScanScope.EXTERNAL, detailed_progress=True)
+        self.assertEqual(report.mode, ScanMode.FAST)
+        self.assertFalse(report.zip_analyzed)
+        self.assertEqual(report.file_count, 0)
+        self.assertTrue(any("изменилась" in issue.error for issue in report.issues))
+        self.assertEqual((volume / "only.bin").read_bytes(), b"replaced")
+
+    @unittest.skipUnless(sys.platform == "darwin", "Автоматические области требуют macOS")
+    def test_automatic_scan_has_no_cleanup_evidence_even_in_previously_eligible_folder(self) -> None:
+        self.write_file("a.bin", b"equal")
+        self.write_file("b.bin", b"equal")
+        explicit = scan_folders((self.root,), self.cancel)
+        selection = CleanupSelection(explicit)
+        target = next(record for record in explicit.inventory if selection.can_select(record))
+        self.assertTrue(selection.set_selected(target, True))
+        mounted = (Volume(self.mounted(self.root), VolumeKind.EXTERNAL),)
+        with patch("core.scan_scope.discover_volumes", return_value=mounted):
+            report = scan_folders((), self.cancel, scope=ScanScope.EXTERNAL)
+        self.assertEqual(len(report.exact_duplicates), 1)
+        self.assertTrue(all(record.cleanup is None for record in report.inventory))
+        with self.assertRaisesRegex(ValueError, "явно выбранные"):
+            validate_plan(replace(explicit, scope=ScanScope.EXTERNAL), selection.plan())
+
+    @unittest.skipUnless(sys.platform == "darwin", "Автоматические области требуют macOS")
+    def test_report_lists_capacity_once_for_two_volumes_in_same_container(self) -> None:
+        primary = self.write_file("primary/a.bin").parent
+        secondary = self.write_file("secondary/b.bin").parent
+        capacity = StorageCapacity("container", 10_000, 6_000)
+        mounted = tuple(
+            Volume(self.mounted(folder), VolumeKind.EXTERNAL, capacity=capacity)
+            for folder in (primary, secondary)
+        )
+        with patch("core.scan_scope.discover_volumes", return_value=mounted):
+            report = scan_folders((), self.cancel, scope=ScanScope.EXTERNAL)
+        self.assertEqual(report.file_count, 2)
+        self.assertEqual(report.storage_capacities, (capacity,))
+        self.assertEqual(report_data(report)["apfs_containers"], [
+            {"uuid": "container", "total_bytes": 10_000, "free_bytes": 6_000},
+        ])
+
+    @unittest.skipUnless(sys.platform == "darwin", "Доказательства очистки проверяются в macOS")
+    def test_protected_directories_remain_read_only_in_explicit_selection(self) -> None:
+        self.write_file("Library/a.bin", b"equal")
+        self.write_file("Library/b.bin", b"equal")
+        report = scan_folders((self.root / "Library",), self.cancel)
+        self.assertEqual(len(report.exact_duplicates), 1)
+        self.assertTrue(all(record.cleanup is None and record.cleanup_blocker for record in report.inventory))
+
+    def test_bound_refresh_preserves_roots_policy_and_rejects_replaced_root(self) -> None:
+        original = self.write_file("original/a.bin", b"original").parent
+        other = self.write_file("other/a.bin", b"other").parent
+        initial = scan_folders((original,), self.cancel, mode=ScanMode.FAST, analyze_zip=True)
+        refreshed = scan_folders(
+            (other,), self.cancel, mode=initial.mode, analyze_zip=initial.zip_analyzed,
+            scope=initial.scope, root_bindings=initial.root_bindings,
+        )
+        self.assertEqual(refreshed.scan_roots, initial.scan_roots)
+        self.assertTrue(refreshed.zip_analyzed)
+        self.assertEqual(report_data(refreshed)["scope"], "folders")
+        original.rename(self.root / "gone")
+        self.write_file("original/a.bin", b"replacement")
+        with self.assertRaisesRegex(OSError, "исходная точка"):
+            scan_folders((), self.cancel, root_bindings=initial.root_bindings)
+
+    def test_detailed_progress_cancels_during_inventory_without_total(self) -> None:
+        self.write_file("only.bin")
+
+        def stop(update) -> None:
+            self.assertEqual(update.stage, ScanStage.INVENTORY)
+            self.assertEqual(update.total, 0)
+            self.cancel.set()
+
+        with self.assertRaises(ScanCancelled):
+            scan_folders((self.root,), self.cancel, stop, detailed_progress=True)

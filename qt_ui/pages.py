@@ -45,7 +45,7 @@ from PySide6.QtWidgets import (
 
 from app_resources import license_documents
 from app_version import __version__
-from models.scan_result import ScanMode
+from models.scan_result import ScanMode, ScanScope
 from qt_ui.presentation import (
     CATEGORY_NAMES, PreparedReport, compact_size, local_date, local_number,
     savings_share, share,
@@ -174,7 +174,7 @@ class OverviewPage(QScrollArea):
         self.update_chart()
         finished = local_date(snapshot.report.created_utc)
         self.last_scan.setText(
-            f"Завершено {finished} · папок: {len(snapshot.report.folders)}\n"
+            f"Завершено {finished} · {snapshot.report.scope.title} · корней: {len(snapshot.report.folders)}\n"
             "Результат этой сессии, без отслеживания последующих изменений."
         )
 
@@ -287,12 +287,17 @@ class ScanPage(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(20)
         folders_panel = Panel()
-        folders_panel.content.addWidget(text_label("Папки для проверки", "section"))
-        folders_panel.content.addWidget(text_label(
-            "Добавьте несколько папок по очереди или перетащите их из Finder. "
-            "Пересекающиеся папки ядро учитывает без повторного обхода.",
-            "muted", True,
-        ))
+        folders_panel.content.addWidget(text_label("Область сканирования", "section"))
+        self.scope_selector = QComboBox()
+        for scope in ScanScope:
+            self.scope_selector.addItem(scope.title, scope.value)
+        self.scope_selector.setAccessibleName("Область сканирования")
+        folders_panel.content.addWidget(self.scope_selector)
+        self.scope_hint = text_label("", "muted", True)
+        folders_panel.content.addWidget(self.scope_hint)
+        self.folder_controls = QWidget()
+        folder_layout = QVBoxLayout(self.folder_controls)
+        folder_layout.setContentsMargins(0, 0, 0, 0)
         self.folders = FolderList()
         self.folder_model = QStandardItemModel(self)
         self.folders.setModel(self.folder_model)
@@ -300,8 +305,7 @@ class ScanPage(QWidget):
         self.folders.setMinimumHeight(90)
         self.folders.setMaximumHeight(124)
         self.folders.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        folders_panel.content.addWidget(self.folders)
-        folders_panel.content.addWidget(text_label("Перетащите папки в список", "muted"))
+        folder_layout.addWidget(self.folders)
         controls = QHBoxLayout()
         self.add_button = action_button("Добавить папку")
         self.remove_button = action_button("Убрать из списка")
@@ -310,13 +314,15 @@ class ScanPage(QWidget):
         controls.addWidget(self.add_button)
         controls.addWidget(self.remove_button)
         controls.addStretch()
-        folders_panel.content.addLayout(controls)
+        folder_layout.addLayout(controls)
+        folders_panel.content.addWidget(self.folder_controls)
+        self.set_scope(ScanScope.FOLDERS)
         options = QHBoxLayout()
-        mode_label = text_label("Режим сканирования")
+        mode_label = text_label("Глубина анализа")
         self.mode_selector = QComboBox()
         self.mode_selector.addItem("Быстрый поиск дубликатов", ScanMode.FAST.value)
         self.mode_selector.addItem("Полная инвентаризация с SHA-256", ScanMode.FULL.value)
-        self.mode_selector.setAccessibleName("Режим сканирования")
+        self.mode_selector.setAccessibleName("Глубина анализа")
         mode_label.setBuddy(self.mode_selector)
         self.zip_checkbox = QCheckBox("Анализировать содержимое ZIP")
         options.addWidget(mode_label)
@@ -340,7 +346,7 @@ class ScanPage(QWidget):
         self.progress.setAccessibleName("Состояние сканирования")
         progress_panel.content.addWidget(self.progress)
         counters = QHBoxLayout()
-        self.processed = text_label("Обработано: —", "muted")
+        self.processed = text_label("Найдено: —", "muted", True)
         self.elapsed = text_label("Прошло: 0,00 с", "muted")
         counters.addWidget(self.processed)
         counters.addStretch()
@@ -369,6 +375,14 @@ class ScanPage(QWidget):
             shortcut = QShortcut(QKeySequence(sequence), self.folders)
             shortcut.setContext(Qt.ShortcutContext.WidgetShortcut)
             shortcut.activated.connect(self.remove_selected)
+
+    def set_scope(self, scope: ScanScope) -> None:
+        self.folder_controls.setVisible(scope == ScanScope.FOLDERS)
+        self.scope_hint.setText({
+            ScanScope.FOLDERS: "Добавьте папки по очереди или перетащите их из Finder.",
+            ScanScope.MAC: "Системный том, том данных и другие доступные внутренние тома. Только анализ.",
+            ScanScope.EXTERNAL: "Все подключённые локальные внешние накопители. Только анализ.",
+        }[scope])
 
     def set_roots(self, paths: tuple[Path, ...]) -> None:
         self.folder_model.clear()
@@ -488,8 +502,8 @@ class ReportsPage(QWidget):
         self.preview.setPlainText(snapshot.preview)
         self.formatted.set_snapshot(snapshot)
         self.preview_note.setText(
-            "Показано начало большого отчёта. Экспорт сохранит полные данные."
-            if snapshot.preview_truncated else
+            "Предпросмотр или таблицы сокращены. Экспорт сохранит все данные."
+            if snapshot.preview_truncated or snapshot.tables_truncated else
             "Экспорт создаёт новый файл. Существующие файлы не перезаписываются."
         )
         self.issues.set_groups(snapshot.issues)

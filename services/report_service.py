@@ -71,10 +71,16 @@ def _zip_match_data(report: ScanResult) -> Iterator[JsonValue]:
 def _report_fields(report: ScanResult) -> Iterator[tuple[str, JsonValue | Iterator[JsonValue]]]:
     yield "version", report.version
     yield "created_utc", report.created_utc.isoformat()
+    yield "scope", report.scope.value
     yield "mode", report.mode.value
     yield "zip_analyzed", report.zip_analyzed
     yield "folders", list(report.folders)
+    yield "found_count", report.file_count if report.found_count is None else report.found_count
     yield "file_count", report.file_count
+    yield "apfs_containers", [{
+        "uuid": capacity.container_uuid, "total_bytes": capacity.total_bytes,
+        "free_bytes": capacity.free_bytes,
+    } for capacity in report.storage_capacities]
     yield "total_bytes", report.total_bytes
     yield "unique_file_bytes", report.unique_file_bytes
     yield "possible_local_bytes", report.possible_local_bytes
@@ -86,7 +92,7 @@ def _report_fields(report: ScanResult) -> Iterator[tuple[str, JsonValue | Iterat
         "distinct_file_identities": duplicate.distinct_file_identities,
     } for duplicate in report.exact_duplicates)
     yield "zip_content_matches", _zip_match_data(report)
-    yield "issues", ({"file": issue.file, "error": issue.error} for issue in report.issues)
+    yield "issues", ({"file": issue.file, "error": issue.error, "kind": issue.kind} for issue in report.issues)
     yield "inventory", (_file_data(record) for record in report.inventory)
 
 
@@ -141,6 +147,7 @@ def _markdown_lines(report: ScanResult, cancel: Event | None) -> Iterator[str]:
         "# StorageCleaner — локальный аудит",
         "",
         f"Дата UTC: {report.created_utc.isoformat()}",
+        f"Область сканирования — {report.scope.title}",
         f"Режим: {scan_mode}. Анализ содержимого ZIP: {zip_state}.",
         f"Проверено путей к файлам: {report.file_count}",
         f"Логический объём всех путей: {format_bytes(report.total_bytes)}",
@@ -163,7 +170,7 @@ def _markdown_lines(report: ScanResult, cancel: Event | None) -> Iterator[str]:
         "метаданных или взаимозаменяемости архивов. Оно не включается в "
         "оценку экономии. Отчёт не подтверждает идентичность облачных копий.",
         "",
-        "## Выбранные папки",
+        "## Корни сканирования",
     )
     for folder in report.folders:
         checkpoint()

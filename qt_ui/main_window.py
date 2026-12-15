@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from PySide6.QtCore import QSettings, Qt, QTimer, Slot
+from PySide6.QtCore import QSettings, QSignalBlocker, Qt, QTimer, Slot
 from PySide6.QtGui import QAction, QCloseEvent, QKeySequence
 from PySide6.QtWidgets import (
     QApplication,
@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
 from app_version import __version__
 from models.cleanup import CleanupPlan
 from models.recovery import RecoveryItem
-from models.scan_result import FileRecord, ScanMode
+from models.scan_result import FileRecord, ScanMode, ScanScope, ScanStage
 from qt_ui.archive_view import ArchiveDialog
 from qt_ui.duplicates_page import DuplicatesPage
 from qt_ui.icons import icon
@@ -28,7 +28,7 @@ from qt_ui.pages import (
     ScanPage,
     SettingsPage,
 )
-from qt_ui.presentation import PreparedReport, local_number
+from qt_ui.presentation import PreparedReport, compact_size, local_number
 from qt_ui.recovery_view import RecoveryDialog
 from qt_ui.tasks import TaskProgress
 from qt_ui.theme import ThemeManager
@@ -38,7 +38,7 @@ from services.cleanup_journal import CleanupJournal
 
 DESCRIPTIONS = (
     "Фактические результаты последней завершённой проверки",
-    "Выберите папки. Все операции анализа выполняются только для чтения",
+    "Выберите область и глубину анализа",
     "Группы файлов с одинаковым размером и SHA-256",
     "Байтовая идентичность, содержимое и ограничения анализа",
     "Просмотр результатов и безопасный экспорт в новый файл",
@@ -139,6 +139,7 @@ class MainWindow(QMainWindow):
             self.update_controls
         )
         self.scan.start_button.clicked.connect(self.view_model.start_scan)
+        self.scan.scope_selector.currentIndexChanged.connect(self.update_scan_scope)
         self.scan.mode_selector.currentIndexChanged.connect(self.update_scan_options)
         self.scan.zip_checkbox.toggled.connect(self.update_scan_options)
         self.scan.cancel_button.clicked.connect(self.cancel_scan)
@@ -231,7 +232,7 @@ class MainWindow(QMainWindow):
 
     @Slot()
     def choose_folder(self) -> None:
-        if self.view_model.busy:
+        if self.view_model.busy or self.view_model.scope != ScanScope.FOLDERS:
             return
         selected = QFileDialog.getExistingDirectory(
             self, "Выберите папку для сканирования", "",
@@ -260,21 +261,36 @@ class MainWindow(QMainWindow):
         self.update_controls()
 
     @Slot()
+    def update_scan_scope(self) -> None:
+        scope = ScanScope(self.scan.scope_selector.currentData())
+        self.view_model.update_scope(scope)
+        with QSignalBlocker(self.scan.mode_selector), QSignalBlocker(self.scan.zip_checkbox):
+            self.scan.mode_selector.setCurrentIndex(
+                self.scan.mode_selector.findData(self.view_model.scan_mode.value)
+            )
+            self.scan.zip_checkbox.setChecked(self.view_model.analyze_zip)
+        self.scan.set_scope(self.view_model.scope)
+        self.update_controls()
+
+    @Slot()
     def update_scan_options(self) -> None:
-        self.view_model.scan_mode = ScanMode(self.scan.mode_selector.currentData())
-        self.view_model.analyze_zip = self.scan.zip_checkbox.isChecked()
+        self.view_model.update_scan_policy(
+            ScanMode(self.scan.mode_selector.currentData()), self.scan.zip_checkbox.isChecked(),
+        )
 
     @Slot()
     def update_controls(self) -> None:
         model = self.view_model
         enabled = not model.busy and not model.closing
-        self.scan.add_button.setEnabled(enabled)
-        self.scan.folders.setEnabled(enabled)
+        selects_folders = model.scope == ScanScope.FOLDERS
+        self.scan.scope_selector.setEnabled(enabled)
+        self.scan.add_button.setEnabled(enabled and selects_folders)
+        self.scan.folders.setEnabled(enabled and selects_folders)
         self.scan.mode_selector.setEnabled(enabled)
         self.scan.zip_checkbox.setEnabled(enabled)
         selected = bool(self.scan.folders.selectionModel().selectedRows())
-        self.scan.remove_button.setEnabled(enabled and selected)
-        self.scan.start_button.setEnabled(enabled and bool(model.roots))
+        self.scan.remove_button.setEnabled(enabled and selects_folders and selected)
+        self.scan.start_button.setEnabled(enabled and (not selects_folders or bool(model.roots)))
         worker = model.worker
         self.scan.cancel_button.setVisible(
             model.task_kind == "scan" and worker is not None
@@ -297,7 +313,7 @@ class MainWindow(QMainWindow):
         if self.active_kind == "scan" and busy:
             self.set_scan_complete(False)
             self.scan.progress.setRange(0, 0)
-            self.scan.processed.setText("Обработано: — · сбор списка")
+            self.scan.processed.setText("Найдено: 0 · Объём: 0 Б · Ошибок: 0 · Пропусков: 0")
             self.scan.elapsed.setText("Прошло: 0,00 с")
             self.scan.current_file.setText("Подготовка списка файлов…")
         elif self.active_kind == "scan":
@@ -314,10 +330,10 @@ class MainWindow(QMainWindow):
         if not busy and self.pending_recovery is not None:
             QTimer.singleShot(0, self.start_pending_recovery)
 
-    def set_scan_complete(self, complete: bool) -> None:
+    def set_scan_complete(self, complete: bool, *, limited: bool = False) -> None:
         for widget in (self.scan.progress, self.scan.stage):
             widget.setProperty("complete", complete)
-            widget.setProperty("tone", "success" if complete else "")
+            widget.setProperty("tone", "warning" if complete and limited else "success" if complete else "")
             widget.style().unpolish(widget)
             widget.style().polish(widget)
 
@@ -408,11 +424,22 @@ class MainWindow(QMainWindow):
         else:
             self.scan.current_file.clear()
             self.scan.current_file.setAccessibleDescription("")
-        if progress.total:
-            self.scan.processed.setText(
-                f"Обработано не менее {local_number(progress.processed)} "
-                f"из {local_number(progress.total)}"
-            )
+        scan = progress.scan
+        if scan is not None:
+            self.update_scan_counters(scan.found, scan.analyzed_bytes, scan.errors, scan.skipped)
+            if scan.stage == ScanStage.ANALYSIS and scan.total:
+                self.scan.progress.setRange(0, scan.total)
+                self.scan.progress.setValue(max(0, scan.current - 1))
+            else:
+                self.scan.progress.setRange(0, 0)
+        elif self.scan.progress.maximum() != 0:
+            self.scan.progress.setRange(0, 0)
+
+    def update_scan_counters(self, found: int, analyzed_bytes: int, errors: int, skipped: int) -> None:
+        self.scan.processed.setText(
+            f"Найдено: {local_number(found)} · Объём: {compact_size(analyzed_bytes)} · "
+            f"Ошибок: {local_number(errors)} · Пропусков: {local_number(skipped)}"
+        )
 
     @Slot(float)
     def show_elapsed(self, seconds: float) -> None:
@@ -424,13 +451,14 @@ class MainWindow(QMainWindow):
         self.notice_timeout.stop()
         self.notice_label.setText(message[:700])
         self.notice_label.setProperty("error", error)
-        scan_complete = message.startswith("Сканирование завершено.")
+        scan_complete = message.startswith("Сканирование завершено")
         cancelled = message.startswith(("Запрошена отмена", "Сканирование отменено"))
         success = not error and message.startswith((
             "Отчёт сохранён:", "Файл показан в Finder.", "Путь скопирован.",
             "SHA-256 скопирован.",
         ))
-        self.notice_label.setProperty("scanComplete", scan_complete)
+        self.notice_label.setProperty("scanComplete", scan_complete and not error)
+        self.notice_label.setProperty("scanPartial", scan_complete and error)
         self.notice_label.setProperty(
             "tone", "success" if success else "warning" if cancelled else "",
         )
@@ -439,11 +467,13 @@ class MainWindow(QMainWindow):
         self.update_notice_visibility()
         if not self.view_model.busy:
             if scan_complete or cancelled:
-                self.set_scan_complete(scan_complete)
-                self.scan.stage.setText(
-                    "Сканирование завершено" if scan_complete
-                    else "Сканирование отменено"
-                )
+                self.set_scan_complete(scan_complete, limited=error)
+                if scan_complete and error:
+                    self.scan.stage.setText("Сканирование завершено с ограничениями")
+                else:
+                    self.scan.stage.setText(
+                        "Сканирование завершено" if scan_complete else "Сканирование отменено"
+                    )
                 self.scan.current_file.setText(
                     "" if scan_complete else "Операция чтения остановлена."
                 )
@@ -457,7 +487,9 @@ class MainWindow(QMainWindow):
 
     @Slot(str)
     def show_copy_notice(self, message: str) -> None:
-        if not self.view_model.busy and not self.notice_label.property("error"):
+        if not self.view_model.busy and (
+            not self.notice_label.property("error") or self.notice_label.property("scanPartial")
+        ):
             self.show_notice(message, False)
 
     @Slot()
@@ -479,8 +511,10 @@ class MainWindow(QMainWindow):
         self.duplicates.set_snapshot(prepared, cleanup_enabled=self.view_model.cleanup_current)
         self.archives.set_snapshot(prepared)
         self.reports.set_snapshot(prepared)
-        self.scan.processed.setText(
-            f"Проверено путей: {local_number(prepared.stats.files)}"
+        found = prepared.report.found_count
+        self.update_scan_counters(
+            prepared.stats.files if found is None else found, prepared.stats.logical_bytes,
+            prepared.stats.issues - prepared.stats.limitations, prepared.stats.limitations,
         )
 
     @Slot()

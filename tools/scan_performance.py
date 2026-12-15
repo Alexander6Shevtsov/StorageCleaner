@@ -17,12 +17,21 @@ from services.report_service import export_report
 from tools.benchmark import environment_data, peak_rss_bytes
 
 SIZES = (10_000, 100_000, 500_000)
+SCALE_CASES = {f"sparse-{count}": count for count in (100_000, 500_000, 1_000_000)}
 LARGE_CASES = {"unique": 48, "different": 48, "copies": 24, "links": 24, "deep": 500, "zip": 128}
-CASES = {**{f"tiny-{count}": count for count in SIZES}, **LARGE_CASES}
+CASES = {**{f"tiny-{count}": count for count in SIZES}, **LARGE_CASES, **SCALE_CASES}
 
 
 def generate(root: Path, case: str) -> None:
     root.mkdir(mode=0o700)
+    if case in SCALE_CASES:
+        for first in range(0, CASES[case], 500):
+            folder = root / f"{first:07d}"
+            folder.mkdir()
+            for size in range(first + 1, first + 501):
+                with (folder / f"{size:07d}.dat").open("xb") as stream:
+                    stream.truncate(size)
+        return
     block = shake_256(b"StorageCleaner performance fixture").digest(1024**2)
     for index in range(CASES[case]):
         folder = root / f"{index // 500:04d}"
@@ -150,10 +159,14 @@ def verify(report, case: str, mode: str) -> None:
     digests = sum(record.sha256 is not None for record in report.inventory)
     if mode != "fast" and digests != CASES[case]:
         raise ValueError(f"{case}: only {digests} full inventory digests")
-    if mode == "fast" and case in ("unique", "different", "copies", "links") and digests != (
-        CASES[case] if case in ("copies", "links") else 0
-    ):
+    if mode == "fast" and (
+        case in SCALE_CASES or case in ("unique", "different", "copies", "links")
+    ) and digests != (CASES[case] if case in ("copies", "links") else 0):
         raise ValueError(f"{case}: unexpected {digests} fast inventory digests")
+    if case in SCALE_CASES:
+        count = CASES[case]
+        if report.unique_file_bytes != count * (count + 1) // 2:
+            raise ValueError(f"{case}: the inventory double-counted or missed data")
 
 
 def measure(root: Path, case: str, mode: str, destination: Path | None, qt: bool) -> dict:
@@ -163,7 +176,10 @@ def measure(root: Path, case: str, mode: str, destination: Path | None, qt: bool
         "analyze_zip": mode == "deep",
     }
     def scan(roots, cancel, notify=None, **options):
-        return scanner.scan_folders(roots, cancel, notify, **arguments)
+        if mode == "legacy":
+            options.pop("mode", None)
+            options.pop("analyze_zip", None)
+        return scanner.scan_folders(roots, cancel, notify, **(options | arguments))
 
     if qt:
         from PySide6.QtCore import QSettings

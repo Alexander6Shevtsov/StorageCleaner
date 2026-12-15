@@ -6,6 +6,7 @@ import traceback
 import unittest
 import zipfile
 from collections.abc import Iterable
+from dataclasses import replace
 from pathlib import Path
 from threading import Event
 from types import TracebackType
@@ -50,7 +51,7 @@ from core.errors import ScanCancelled
 from core.scanner import ProgressCallback, scan_folders
 from models.cleanup import CleanupStatus
 from models.recovery import CleanupPhase, RecoveryState
-from models.scan_result import DirectoryIdentity, ScanMode, ScanProgress, ScanResult
+from models.scan_result import DirectoryIdentity, ScanIssue, ScanMode, ScanProgress, ScanResult, ScanScope
 from qt_ui.application import create_application
 from qt_ui.main_window import MainWindow
 from qt_ui.archive_view import ArchiveDialog, ArchiveRows
@@ -190,9 +191,11 @@ class QtInterfaceTests(FilesystemTestCase):
     def slow_scan(
         self, roots: Iterable[Path], cancel: Event,
         notify: ProgressCallback | None = None,
-        *, mode: ScanMode, analyze_zip: bool,
+        *, mode: ScanMode, analyze_zip: bool, scope: ScanScope, detailed_progress: bool,
     ) -> ScanResult:
         self.assertEqual(tuple(roots), self.model.roots)
+        self.assertEqual(scope, ScanScope.FOLDERS)
+        self.assertTrue(detailed_progress)
         if notify is not None:
             notify(ScanProgress(1, 1, "Folder/controlled.bin"))
         if not cancel.wait(2):
@@ -394,6 +397,7 @@ class QtInterfaceTests(FilesystemTestCase):
             self.model.start_scan()
             self.wait_idle()
         self.assertIn("PermissionError", self.window.notice_label.text())
+        self.assertIn("Полный доступ к диску", self.window.notice_label.text())
         self.assertTrue(self.window.notice_label.property("error"))
         self.assertIsNone(self.model.snapshot)
 
@@ -612,6 +616,51 @@ class QtInterfaceTests(FilesystemTestCase):
         self.assertTrue(page.all_button.isEnabled())
 
     @unittest.skipUnless(sys.platform == "darwin", "Очистка работает в macOS")
+    def test_scope_change_keeps_old_report_and_disarms_cleanup_when_scan_fails(self) -> None:
+        self.scan_cleanup_files()
+        page = self.window.duplicates
+        page.all_button.click()
+        plan = page.model.selection.plan()
+        self.window.scan.mode_selector.setCurrentIndex(
+            self.window.scan.mode_selector.findData(ScanMode.FULL.value)
+        )
+        self.window.scan.zip_checkbox.setChecked(True)
+        self.model.start_scan()
+        self.wait_idle()
+        previous = self.model.snapshot
+        self.assertTrue(self.model.cleanup_current)
+        scopes = self.window.scan.scope_selector
+        scopes.setCurrentIndex(scopes.findData(ScanScope.MAC.value))
+        self.assertEqual(self.model.scope, ScanScope.MAC)
+        self.assertEqual(self.model.scan_mode, ScanMode.FAST)
+        self.assertFalse(self.model.analyze_zip)
+        self.assertTrue(self.window.scan.start_button.isEnabled())
+        self.assertFalse(page.move_button.isEnabled())
+        with (
+            patch("qt_ui.view_model.scan_folders", side_effect=OSError("disk unavailable")) as scan,
+            patch("qt_ui.view_model.run_cleanup") as cleanup,
+        ):
+            self.model.start_scan()
+            self.wait_idle()
+            self.model.start_cleanup(plan)
+            cleanup.assert_not_called()
+        self.assertEqual(scan.call_args.args[0], ())
+        self.assertEqual(scan.call_args.kwargs["scope"], ScanScope.MAC)
+        self.assertTrue(scan.call_args.kwargs["detailed_progress"])
+        self.assertIs(self.model.snapshot, previous)
+        self.assertFalse(self.model.cleanup_current)
+        self.assertTrue(self.window.reports.json_button.isEnabled())
+        scopes.setCurrentIndex(scopes.findData(ScanScope.FOLDERS.value))
+        self.model.start_scan()
+        self.wait_idle()
+        self.assertTrue(self.model.cleanup_current)
+        with patch("qt_ui.view_model.run_cleanup") as cleanup:
+            self.model.start_cleanup(plan)
+            self.assertFalse(self.model.busy)
+            cleanup.assert_not_called()
+        self.assertIn("текущем отчёте", self.window.notice_label.text())
+
+    @unittest.skipUnless(sys.platform == "darwin", "Очистка работает в macOS")
     def test_cleanup_checkbox_keeper_and_group_selection_in_qt(self) -> None:
         keeper, target, other = self.scan_cleanup_files()
         page = self.window.duplicates
@@ -742,6 +791,7 @@ class QtInterfaceTests(FilesystemTestCase):
         self.scan_cleanup_files()
         page = self.window.duplicates
         page.all_button.click()
+        previous = self.model.snapshot
 
         with (
             patch("qt_ui.duplicates_page.confirm_cleanup", return_value=True),
@@ -750,11 +800,11 @@ class QtInterfaceTests(FilesystemTestCase):
         ):
             page.move_button.click()
             self.wait_idle()
-        self.assertIsNone(self.model.snapshot)
+        self.assertIs(self.model.snapshot, previous)
         self.assertTrue(page.log_button.isEnabled())
         self.assertFalse(page.move_button.isEnabled())
         self.assertFalse(page.all_button.isEnabled())
-        self.assertFalse(self.window.reports.json_button.isEnabled())
+        self.assertTrue(self.window.reports.json_button.isEnabled())
         self.assertIn("устарели", page.summary.text())
         self.assertEqual([entry.status for entry in page.logs[0].entries], [CleanupStatus.FAILED] * 2)
 
@@ -915,6 +965,25 @@ class QtInterfaceTests(FilesystemTestCase):
         ])
         self.assertEqual(len(deep.issues), 1)
         self.assertTrue(deep.issues[0].error.startswith("ZIP:"))
+
+    def test_automatic_report_caps_rows_and_prioritizes_permission_issues(self) -> None:
+        for index in range(5):
+            self.write_file(f"copy-{index}.bin", b"equal")
+        original = scan_folders((self.root,), self.cancel)
+        report = replace(original, scope=ScanScope.MAC, issues=(
+            *(ScanIssue(f"skip-{index}", "Ссылка", "skip") for index in range(5)),
+            ScanIssue("protected", "Отказано в доступе", "access"),
+        ))
+        with patch("qt_ui.presentation.TABLE_ROW_LIMIT", 4):
+            prepared = prepare_report(report, self.cancel)
+        group, = prepared.duplicates
+        self.assertEqual(group.summary.copies, 5)
+        self.assertEqual(len(group.children), 3)
+        self.assertEqual(len(prepared.issues), 4)
+        self.assertEqual(prepared.issues[0].summary.name, "protected")
+        self.assertEqual(prepared.stats.issues, 6)
+        self.assertTrue(prepared.tables_truncated)
+        self.assertIn("protected", prepared.preview)
 
     def test_preview_is_bounded_but_export_is_complete(self) -> None:
         with patch("qt_ui.presentation.PREVIEW_LIMIT", 100):

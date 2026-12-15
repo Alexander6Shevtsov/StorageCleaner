@@ -10,13 +10,9 @@ permissions:
 
 jobs:
   test:
-    name: Python ${{ matrix.python-version }} on macOS
-    runs-on: macos-15
+    name: Python 3.14 on macOS
+    runs-on: macos-26
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version: ['3.13', '3.14']
     defaults:
       run:
         shell: bash
@@ -31,7 +27,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: ${{ matrix.python-version }}
+          python-version-file: .python-version
           cache: pip
           cache-dependency-path: requirements-qt.txt
 

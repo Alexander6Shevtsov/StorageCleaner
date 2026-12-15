@@ -5,12 +5,12 @@ request. Для ручного запуска выберите **Actions → CI 
 Кнопка ручного запуска появится после добавления workflow в ветку по умолчанию.
 [Событие workflow_dispatch](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch)
 
-Каждое задание выполняется на стандартном GitHub-hosted runner `macos-15`
-(arm64) с CPython 3.13 или 3.14. Лимит задания составляет 15 минут. Обе
-версии выполняют проверки независимо, чтобы сбой одной оставлял результат
-другой. Токену достаточно доступа `contents: read`, а checkout не сохраняет
+Задание выполняется на GitHub-hosted runner `macos-26` (ARM64) с CPython
+3.14.10 из `.python-version`. Поддерживается серия 3.14.x. Лимит задания
+составляет 15 минут. Токену достаточно доступа `contents: read`, а checkout не сохраняет
 его для последующих команд Git.
-[Образ runner](https://github.com/actions/runner-images/blob/main/images/macos/macos-15-arm64-Readme.md)
+[Образ runner](https://github.com/actions/runner-images/blob/main/images/macos/macos-26-arm64-Readme.md) ·
+[Архив CPython 3.14.10 для macOS ARM64](https://github.com/actions/python-versions/releases/tag/3.14.10-40336797752)
 
 Используются официальные `actions/checkout` v7.0.1 и `actions/setup-python`
 v7.1.0, закреплённые по хешам коммитов. Ключ кеша pip учитывает
@@ -21,8 +21,7 @@ v7.1.0, закреплённые по хешам коммитов. Ключ ке
 
 Для PySide6 Essentials и shiboken6 версии 6.12.1 опубликованы wheels
 `cp310-abi3-macosx_14_0_universal2` с диапазоном Python `>=3.10,<3.16`.
-Эти метаданные подходят обеим версиям матрицы на macOS 15 arm64.
-Результат тестов в среде GitHub виден отдельно для каждого задания.
+Закреплённые колёса подходят для CPython 3.14 на macOS 26 ARM64.
 [PySide6 Essentials](https://pypi.org/project/PySide6-Essentials/6.12.1/#files)
 [shiboken6](https://pypi.org/project/shiboken6/6.12.1/#files)
 
@@ -41,7 +40,7 @@ v7.1.0, закреплённые по хешам коммитов. Ключ ке
    Qt-модуль из-за отсутствия PySide6.
 4. `python -B -W error -m unittest discover -v` запускает полный набор
    с `QT_QPA_PLATFORM=offscreen`. Ошибка или провал теста завершает задание
-   с ошибкой. В текущем наборе 221 тест, из них 53 используют Qt.
+   с ошибкой.
 
 ## Проверка интерфейса
 
@@ -55,7 +54,8 @@ v7.1.0, закреплённые по хешам коммитов. Ключ ке
 [Платформенные плагины Qt](https://doc.qt.io/qt-6/qguiapplication.html#platformName-prop)
 
 ```bash
-QT_QPA_PLATFORM=cocoa python -B -W error -m unittest discover -v
+QT_QPA_PLATFORM=cocoa STORAGECLEANER_RUN_COCOA_E2E=1 \
+  python -B -W error -m unittest -v tests.test_cleanup_cocoa
 ```
 
 Для воспроизведения CI используйте команду с `offscreen` из раздела
