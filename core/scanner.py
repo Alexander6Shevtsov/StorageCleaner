@@ -220,8 +220,10 @@ def _collect_candidates(
                                 elif stat.S_ISREG(status.st_mode):
                                     if display_directory not in directories:
                                         directories[display_directory] = location
+                                    blocks = getattr(status, "st_blocks", -1)
                                     candidates.append(FileRecord(
                                         path, display, None, FileFingerprint.from_stat(status),
+                                        allocated_blocks=blocks if blocks >= 0 else None, scan_root=root,
                                     ))
                                     if notify is not None and len(candidates) >= next_update:
                                         notify(ScanProgress(

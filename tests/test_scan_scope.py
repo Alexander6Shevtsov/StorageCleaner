@@ -13,6 +13,7 @@ from core.errors import ScanCancelled
 from core.hashing import open_directory_chain
 from core.scan_scope import Mount, Volume, VolumeKind, automatic_volumes, describe_volumes
 from core.scanner import scan_folders
+from core.storage_analysis import analyze_folders
 from models.scan_result import ScanMode, ScanScope, ScanStage, StorageCapacity
 from services.cleanup_plan import CleanupSelection, validate_plan
 from services.report_service import report_data
@@ -129,6 +130,9 @@ class ScanScopeTests(FilesystemTestCase):
             self.assertEqual(result.file_count, 1)
             self.assertEqual(result.unique_file_bytes, 9)
             self.assertEqual(result.issues, ())
+        analysis = analyze_folders(replace(result, root_bindings=()), self.cancel)
+        self.assertEqual(analysis.total.files, 1)
+        self.assertEqual(len(analysis.total.children), 1)
 
     @unittest.skipUnless(sys.platform == "darwin", "Точки монтирования читаются через macOS")
     def test_known_mount_is_skipped_until_explicitly_selected(self) -> None:
@@ -140,6 +144,9 @@ class ScanScopeTests(FilesystemTestCase):
         self.assertEqual(outer.file_count, 1)
         self.assertIn("точка монтирования", outer.issues[0].error)
         self.assertEqual(both.file_count, 2)
+        analysis = analyze_folders(replace(both, root_bindings=()), self.cancel)
+        self.assertEqual({folder.path for folder in analysis.total.children}, {str(self.root), str(child.parent)})
+        self.assertEqual(analysis.total.logical_bytes, both.unique_file_bytes)
 
     @unittest.skipUnless(sys.platform == "darwin", "Нативная проверка fsid")
     def test_firmlink_with_same_device_and_different_filesystem_is_not_descended(self) -> None:
@@ -158,6 +165,9 @@ class ScanScopeTests(FilesystemTestCase):
             result = scan_folders((self.root,), self.cancel)
         self.assertEqual(tuple(record.path for record in result.inventory), (visible,))
         self.assertIn("firmlink", result.issues[0].error)
+        analysis = analyze_folders(replace(result, root_bindings=()), self.cancel)
+        self.assertTrue(analysis.incomplete)
+        self.assertEqual(analysis.total.files, 1)
 
     def test_permission_failure_reports_path_and_continues(self) -> None:
         self.write_file("blocked/secret.bin")

@@ -146,10 +146,16 @@ class FileRecord:
     archive: ZipManifest | None = None
     cleanup: CleanupEvidence | None = None
     cleanup_blocker: str = ""
+    allocated_blocks: int | None = None
+    scan_root: Path | None = None
 
     @property
     def size(self) -> int:
         return self.fingerprint.size
+
+    @property
+    def allocated_bytes(self) -> int | None:
+        return None if self.allocated_blocks is None else self.allocated_blocks * 512
 
 
 @dataclass(frozen=True, slots=True)
