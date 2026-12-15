@@ -565,7 +565,9 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event: QCloseEvent) -> None:
         if self.view_model.request_close():
-            self.results.storage_worker.shutdown()
+            self.results.release_report()
+            self.view_model.snapshot = None
+            self.view_model.cleanup_current = False
             self.recovery_timer.stop()
             event.accept()
         else:

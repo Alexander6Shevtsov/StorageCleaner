@@ -196,22 +196,24 @@ def _collect_candidates(
                     with os.scandir(descriptor) as entries:
                         for entry in entries:
                             check_cancel(cancel)
-                            path = directory / entry.name
-                            display = f"{display_directory}/{entry.name}"
+                            name = entry.name
+                            display = f"{display_directory}/{name}"
                             try:
-                                if entry.name in mounted_children:
+                                if name in mounted_children:
                                     issues.add(display, "Пропущена отдельная точка монтирования", skip=True)
                                     continue
-                                if scope != ScanScope.FOLDERS and entry.name.casefold() in _AUTOMATIC_EXCLUSIONS:
+                                folded = name.casefold()
+                                if scope != ScanScope.FOLDERS and folded in _AUTOMATIC_EXCLUSIONS:
                                     issues.add(display, "Пропущены служебные данные или резервные копии", skip=True)
                                     continue
                                 status = entry.stat(follow_symlinks=False)
                                 if status.st_dev != root_device:
                                     issues.add(display, "Пропущен переход на другой том", skip=True)
-                                elif getattr(status, "st_flags", 0) & SF_DATALESS or entry.name.casefold().endswith(".icloud"):
+                                elif getattr(status, "st_flags", 0) & SF_DATALESS or folded.endswith(".icloud"):
                                     issues.add(display, "Пропущен облачный placeholder", skip=True)
                                 elif stat.S_ISDIR(status.st_mode):
-                                    if entry.name.casefold().startswith(STAGING_PREFIX):
+                                    path = directory / name
+                                    if folded.startswith(STAGING_PREFIX):
                                         with open_directory(path) as recovery, os.scandir(recovery) as contents:
                                             if next(contents, None) is not None:
                                                 issues.add(display, f"Проверьте папку восстановления {str(path)!r}", skip=True)
@@ -222,7 +224,8 @@ def _collect_candidates(
                                         directories[display_directory] = location
                                     blocks = getattr(status, "st_blocks", -1)
                                     candidates.append(FileRecord(
-                                        path, display, None, FileFingerprint.from_stat(status),
+                                        file=display, fingerprint=FileFingerprint.from_stat(status),
+                                        directory=directory, name=name,
                                         allocated_blocks=blocks if blocks >= 0 else None, scan_root=root,
                                     ))
                                     if notify is not None and len(candidates) >= next_update:
@@ -261,8 +264,7 @@ def _select_hash_candidates(
     candidates: list[FileRecord], sizes: Counter[int], cancel: Event,
     notify: ProgressCallback | None, issues: _Issues,
 ) -> tuple[set[str], set[str]]:
-    first_by_sample: dict[tuple[int, bytes], str] = {}
-    collisions: set[tuple[int, bytes]] = set()
+    first_by_sample: dict[tuple[int, bytes], str | None] = {}
     failed: set[str] = set()
     total = len(candidates)
     for index, candidate in enumerate(candidates, 1):
@@ -281,14 +283,11 @@ def _select_hash_candidates(
             failed.add(candidate.file)
             continue
         key = size, sample
-        if key in first_by_sample:
-            collisions.add(key)
-        else:
-            first_by_sample[key] = candidate.file
+        first_by_sample[key] = None if key in first_by_sample else candidate.file
     excluded: set[str] = set()
-    for key, name in first_by_sample.items():
+    for name in first_by_sample.values():
         check_cancel(cancel)
-        if key not in collisions:
+        if name is not None:
             excluded.add(name)
     return excluded, failed
 
@@ -326,20 +325,20 @@ def _validate_inventory(
     candidates: list[FileRecord], directories: dict[str, _Directory],
     failed: set[str], cancel: Event, issues: _Issues,
 ) -> list[FileRecord]:
-    stable: list[FileRecord] = []
+    stable_count = 0
     present = (record for record in candidates if record.file not in failed) if failed else iter(candidates)
     for name, siblings in groupby(present, key=lambda record: record.file.rpartition("/")[0]):
         parents = directories[name].parents
         for batch in batched(siblings, 256):
             check_cancel(cancel)
-            directory_path = batch[0].path.parent
+            directory_path = batch[0].directory
             checked: list[FileRecord] = []
             try:
                 with open_directory_chain(directory_path, parents, capture=False) as (directory, _):
                     for record in batch:
                         check_cancel(cancel)
                         try:
-                            if read_fingerprint_at(directory, record.path.name) != record.fingerprint:
+                            if read_fingerprint_at(directory, record.name) != record.fingerprint:
                                 raise FileChangedError("Файл изменился во время проверки")
                             checked.append(record)
                         except OSError as failure:
@@ -349,8 +348,11 @@ def _validate_inventory(
             except OSError as failure:
                 issues.add(name, failure)
             else:
-                stable.extend(checked)
-    return stable
+                next_count = stable_count + len(checked)
+                candidates[stable_count:next_count] = checked
+                stable_count = next_count
+    del candidates[stable_count:]
+    return candidates
 
 
 def _verify_duplicates(
@@ -486,15 +488,16 @@ def scan_folders(
         if failed and record.file in failed:
             continue
         try:
-            is_zip = analyze_zip and record.path.suffix.casefold() == ".zip"
+            is_zip = analyze_zip and record.suffix.casefold() == ".zip"
             fingerprint = record.fingerprint
             if is_zip or mode == ScanMode.FULL or (
                 sizes[fingerprint.size] > 1 and record.file not in excluded
             ):
+                path = record.path
                 if fingerprint.links > 1:
-                    digest, fingerprint = hash_file(record.path, cancel, fingerprint, hardlinks=hardlinks)
+                    digest, fingerprint = hash_file(path, cancel, fingerprint, hardlinks=hardlinks)
                 else:
-                    digest, fingerprint = hash_file(record.path, cancel, fingerprint)
+                    digest, fingerprint = hash_file(path, cancel, fingerprint)
                 manifest = _read_archive(record, cancel, archive_limits, issues) if is_zip else None
                 candidates[index - 1] = replace(record, sha256=digest, fingerprint=fingerprint, archive=manifest)
             if detailed_progress and (fingerprint.links == 1 or fingerprint.identity not in aliases):
@@ -511,7 +514,7 @@ def scan_folders(
     if detailed_progress:
         publish(ScanProgress(total, total, "", stage=ScanStage.VERIFICATION))
     records = _validate_inventory(candidates, directories, failed, cancel, issues)
-    candidates.clear()
+    del candidates
     failed.clear()
     available_roots = scanned_roots
     while True:

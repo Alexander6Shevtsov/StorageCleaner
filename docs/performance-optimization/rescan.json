@@ -1,0 +1,84 @@
+{
+  "main": {
+    "platform": "cocoa",
+    "cycles": [
+      {
+        "files": 100000,
+        "seconds": 2.8770805411040783,
+        "delay_ms_p99": 46.998250083997846,
+        "resident_mib": 388.671875
+      },
+      {
+        "files": 100000,
+        "seconds": 1.7572966669686139,
+        "delay_ms_p99": 201.42783412709832,
+        "resident_mib": 474.65625
+      },
+      {
+        "files": 100000,
+        "seconds": 1.58528829109855,
+        "delay_ms_p99": 149.41116703674197,
+        "resident_mib": 478.1875
+      }
+    ],
+    "cancellation": {
+      "status": "cancelled_while_worker_active",
+      "previous_snapshot_preserved": true,
+      "requested_delay_ms": 50,
+      "signal_to_ui_idle_ms": 5.6223340798169374,
+      "heartbeat": {
+        "samples": 3,
+        "median_ms": 1.5029579121619463,
+        "p95_ms": 135.40687507018447,
+        "max_ms": 135.40687507018447
+      }
+    },
+    "scan_worker_joined": true,
+    "storage_worker_joined": true,
+    "snapshot_released": false,
+    "remaining_child_processes": [],
+    "resident_after_close_mib": 479.421875,
+    "peak_rss": 542343168
+  },
+  "feature": {
+    "platform": "cocoa",
+    "cycles": [
+      {
+        "files": 100000,
+        "seconds": 1.1916683341842145,
+        "delay_ms_p99": 48.42899997718632,
+        "resident_mib": 313.375
+      },
+      {
+        "files": 100000,
+        "seconds": 1.1427788340952247,
+        "delay_ms_p99": 10.011916998773813,
+        "resident_mib": 367.171875
+      },
+      {
+        "files": 100000,
+        "seconds": 1.2182454580906779,
+        "delay_ms_p99": 37.30833392590284,
+        "resident_mib": 367.328125
+      }
+    ],
+    "cancellation": {
+      "status": "cancelled_while_worker_active",
+      "previous_snapshot_preserved": true,
+      "requested_delay_ms": 50,
+      "signal_to_ui_idle_ms": 10.937457904219627,
+      "heartbeat": {
+        "samples": 3,
+        "median_ms": 0.13491583056747913,
+        "p95_ms": 2.3090420477092266,
+        "max_ms": 2.3090420477092266
+      }
+    },
+    "scan_worker_joined": true,
+    "storage_worker_joined": true,
+    "snapshot_released": true,
+    "remaining_child_processes": [],
+    "resident_after_close_mib": 339.921875,
+    "peak_rss": 385581056
+  }
+}

@@ -1,4 +1,5 @@
 import argparse
+import gc
 import io
 import json
 import os
@@ -18,7 +19,8 @@ from tools.benchmark import environment_data, peak_rss_bytes
 
 SIZES = (10_000, 100_000, 500_000)
 SCALE_CASES = {f"sparse-{count}": count for count in (100_000, 500_000, 1_000_000)}
-LARGE_CASES = {"unique": 48, "different": 48, "copies": 24, "links": 24, "deep": 500, "zip": 128}
+LARGE_CASES = {"unique": 48, "different": 48, "copies": 24, "links": 24, "deep": 500, "zip": 128,
+               "wide": 10_000}
 CASES = {**{f"tiny-{count}": count for count in SIZES}, **LARGE_CASES, **SCALE_CASES}
 
 
@@ -37,6 +39,8 @@ def generate(root: Path, case: str) -> None:
         folder = root / f"{index // 500:04d}"
         if case == "deep":
             folder = folder.joinpath(*(f"d{depth:02d}" for depth in range(32)), str(index // 50))
+        if case == "wide":
+            folder /= str(index)
         folder.mkdir(parents=True, exist_ok=True)
         suffix = ".zip" if case == "zip" else ".bin"
         path = folder / f"{index:07d}{suffix}"
@@ -204,7 +208,23 @@ def measure(root: Path, case: str, mode: str, destination: Path | None, qt: bool
         probe.start_heartbeat()
     started = perf_counter()
     cpu_start = process_time()
-    with metrics.instrument():
+    gc_starts = {}
+    pauses = []
+
+    def observe_gc(action, details):
+        generation = details["generation"]
+        if action == "start":
+            gc_starts[generation] = perf_counter()
+        else:
+            duration = (perf_counter() - gc_starts.pop(generation)) * 1000
+            if generation == 2 or duration >= 10:
+                pauses.append({"generation": generation, "ms": duration, "phase": metrics.phase,
+                               "collected": details["collected"], "uncollectable": details["uncollectable"]})
+
+    with ExitStack() as stack:
+        gc.callbacks.append(observe_gc)
+        stack.callback(gc.callbacks.remove, observe_gc)
+        stack.enter_context(metrics.instrument())
         if qt:
             with (
                 patch("qt_ui.view_model.scan_folders", metrics.timed(scan, "scan")),
@@ -226,7 +246,7 @@ def measure(root: Path, case: str, mode: str, destination: Path | None, qt: bool
         "case": case, "mode": mode, "wall_s": elapsed, "cpu_s": cpu,
         "cpu_percent_of_one_core": 100 * cpu / elapsed, "peak_scan_rss": rss,
         "seconds": dict(metrics.seconds), "raw_file_bytes": dict(metrics.bytes),
-        "successful_calls": dict(metrics.calls), "qt": None,
+        "successful_calls": dict(metrics.calls), "gc_pauses": pauses, "qt": None,
     }
     if qt:
         from tools.gui_probe import delay_summary

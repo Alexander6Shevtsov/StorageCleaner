@@ -137,9 +137,10 @@ class ZipManifest:
         return not self.name_ambiguities
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, init=False)
 class FileRecord:
-    path: Path
+    directory: Path
+    name: str
     file: str
     sha256: str | None
     fingerprint: FileFingerprint
@@ -148,6 +149,38 @@ class FileRecord:
     cleanup_blocker: str = ""
     allocated_blocks: int | None = None
     scan_root: Path | None = None
+
+    def __init__(
+        self, path: Path | None = None, file: str | None = None, sha256: str | None = None,
+        fingerprint: FileFingerprint | None = None, archive: ZipManifest | None = None,
+        cleanup: CleanupEvidence | None = None, cleanup_blocker: str = "",
+        allocated_blocks: int | None = None, scan_root: Path | None = None,
+        *, directory: Path | None = None, name: str = "",
+    ) -> None:
+        if path is not None:
+            directory, name = path.parent, path.name
+        if directory is None or file is None or fingerprint is None:
+            raise TypeError("FileRecord requires a path, display name and fingerprint")
+        object.__setattr__(self, "directory", directory)
+        object.__setattr__(self, "name", name)
+        object.__setattr__(self, "file", file)
+        object.__setattr__(self, "sha256", sha256)
+        object.__setattr__(self, "fingerprint", fingerprint)
+        object.__setattr__(self, "archive", archive)
+        object.__setattr__(self, "cleanup", cleanup)
+        object.__setattr__(self, "cleanup_blocker", cleanup_blocker)
+        object.__setattr__(self, "allocated_blocks", allocated_blocks)
+        object.__setattr__(self, "scan_root", scan_root)
+
+    @property
+    def path(self) -> Path:
+        return self.directory / self.name
+
+    @property
+    def suffix(self) -> str:
+        name = self.name.lstrip(".")
+        dot = name.rfind(".")
+        return name[dot:] if dot != -1 else ""
 
     @property
     def size(self) -> int:
