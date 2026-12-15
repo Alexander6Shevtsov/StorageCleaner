@@ -4,7 +4,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from models.cleanup import CleanupItem, CleanupMode, CleanupPlan
-from models.scan_result import CleanupMetadata, FileRecord, ScanResult
+from models.scan_result import CleanupMetadata, FileRecord, ScanResult, ScanScope
 
 type GroupKey = tuple[int, str]
 type VariantKey = tuple[GroupKey, CleanupMetadata]
@@ -70,6 +70,7 @@ class CleanupSelection:
         names = {name for group in report.exact_duplicates for name in group.files}
         records = {record.file: record for record in report.inventory if record.file in names} if names else {}
         self.mode = mode
+        self.report_created_utc = report.created_utc
         self.groups: dict[GroupKey, tuple[FileRecord, ...]] = {}
         self.variants: dict[Path, VariantKey] = {}
         self.keepers: dict[VariantKey, FileRecord] = {}
@@ -177,10 +178,14 @@ class CleanupSelection:
         return CleanupPlan(tuple(
             CleanupItem(self.keepers[self.variants[record.path]], record)
             for record in sorted(self.selected.values(), key=lambda record: str(record.path))
-        ), self.mode)
+        ), self.mode, self.report_created_utc)
 
 
 def validate_plan(report: ScanResult, plan: CleanupPlan) -> None:
+    if report.scope != ScanScope.FOLDERS:
+        raise ValueError("Для очистки просканируйте явно выбранные папки.")
+    if plan.report_created_utc is not None and plan.report_created_utc != report.created_utc:
+        raise ValueError("План очистки относится к предыдущему сканированию.")
     if not plan.items:
         raise ValueError("Нет выбранных файлов")
     if not isinstance(plan.mode, CleanupMode):

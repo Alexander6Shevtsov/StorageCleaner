@@ -17,6 +17,7 @@ XATTR_SHOWCOMPRESSION = 0x20
 RENAME_EXCL = 0x04
 MNT_RDONLY = 0x0001
 MNT_LOCAL = 0x1000
+MNT_NOBROWSE = 0x00100000
 MNT_IGNORE_OWNERSHIP = 0x00200000
 F_GETPATH = 50
 AT_FDCWD = -2
@@ -65,6 +66,7 @@ def _system():
     string = c.c_char_p
     _function(library, "renameatx_np", integer, integer, string, integer, string, c.c_uint)
     _function(library, "fstatfs", integer, integer, c.POINTER(StatFS))
+    _function(library, "getfsstat", integer, c.POINTER(StatFS), integer, integer)
     _function(library, "fgetattrlist", integer, integer, c.POINTER(AttrList), pointer, c.c_size_t, c.c_ulong)
     _function(library, "getiopolicy_np", integer, integer, integer)
     _function(library, "setiopolicy_np", integer, integer, integer, integer)
@@ -105,10 +107,32 @@ def without_materialization() -> Iterator[None]:
             raise _error()
 
 
-def _volume_status(descriptor: int) -> StatFS:
+def mounted_filesystems() -> tuple[StatFS, ...]:
+    getfsstat = _system().getfsstat
+    no_wait = 2
+    count = getfsstat(None, 0, no_wait)
+    if count < 0:
+        raise _error()
+    for _ in range(3):
+        buffer = (StatFS * (count + 16))()
+        count = getfsstat(buffer, c.sizeof(buffer), no_wait)
+        if count < 0:
+            raise _error()
+        if count < len(buffer):
+            return tuple(buffer[:count])
+        count = len(buffer)
+    raise OSError("Список точек монтирования изменился. Повторите сканирование.")
+
+
+def filesystem_status(descriptor: int) -> StatFS:
     status = StatFS()
     if _system().fstatfs(descriptor, c.byref(status)):
         raise _error()
+    return status
+
+
+def _volume_status(descriptor: int) -> StatFS:
+    status = filesystem_status(descriptor)
     if (
         status.name != b"apfs" or not status.flags & MNT_LOCAL
         or status.flags & (MNT_RDONLY | MNT_IGNORE_OWNERSHIP)

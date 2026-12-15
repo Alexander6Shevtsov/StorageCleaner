@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import datetime
 from enum import StrEnum
 from pathlib import Path
 
@@ -20,6 +21,7 @@ class CleanupItem:
 class CleanupPlan:
     items: tuple[CleanupItem, ...]
     mode: CleanupMode = CleanupMode.STRICT
+    report_created_utc: datetime | None = None
 
     @property
     def logical_bytes(self) -> int:

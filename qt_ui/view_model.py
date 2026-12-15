@@ -13,7 +13,7 @@ from core.macos_trash import move_reference_to_trash
 from core.scanner import scan_folders
 from models.cleanup import CleanupPlan, CleanupStatus
 from models.recovery import CleanupPhase, RecoveryState
-from models.scan_result import FileRecord, ScanMode, ScanProgress
+from models.scan_result import FileRecord, ScanMode, ScanProgress, ScanResult, ScanScope
 from qt_ui.presentation import PreparedReport, prepare_report
 from qt_ui.system_trash import move_to_system_trash, supports_trash
 from qt_ui.tasks import CleanupOutcome, RecoveryOutcome, ProgressSink, TaskOperation, TaskProgress, TaskThread
@@ -22,6 +22,11 @@ from services.cleanup_service import run_cleanup
 from services.recovery_service import inspect_operations, register_legacy, restore_operation
 from services.report_service import export_report
 from services.trash_service import TrashMover
+
+FULL_DISK_ACCESS_HELP = (
+    "Для доступа откройте «Системные настройки → Конфиденциальность и "
+    "безопасность → Полный доступ к диску» и перезапустите приложение."
+)
 
 
 class CleanerViewModel(QObject):
@@ -40,6 +45,7 @@ class CleanerViewModel(QObject):
     def __init__(self, parent: QObject | None = None, journal: CleanupJournal | None = None) -> None:
         super().__init__(parent)
         self.roots: tuple[Path, ...] = ()
+        self.scope = ScanScope.FOLDERS
         self.scan_mode = ScanMode.FAST
         self.analyze_zip = False
         self.journal = journal
@@ -59,7 +65,7 @@ class CleanerViewModel(QObject):
         return self.worker is not None
 
     def add_roots(self, paths: tuple[Path, ...]) -> None:
-        if self.busy or self.closing:
+        if self.busy or self.closing or self.scope != ScanScope.FOLDERS:
             return
         roots = list(self.roots)
         for path in paths:
@@ -69,48 +75,82 @@ class CleanerViewModel(QObject):
         self.update_roots(tuple(roots))
 
     def remove_roots(self, positions: tuple[int, ...]) -> None:
-        if self.busy or self.closing:
+        if self.busy or self.closing or self.scope != ScanScope.FOLDERS:
             return
         self.update_roots(tuple(
             path for position, path in enumerate(self.roots)
             if position not in positions
         ))
 
+    def _invalidate_cleanup(self) -> None:
+        self.cleanup_current = False
+        self.report_invalid.emit()
+
     def update_roots(self, roots: tuple[Path, ...]) -> None:
-        if roots != self.roots and self.cleanup_current:
-            self.cleanup_current = False
-            self.report_invalid.emit()
+        if self.busy or self.closing:
+            return
+        if roots != self.roots and self.snapshot is not None:
+            self._invalidate_cleanup()
         self.roots = roots
         self.roots_changed.emit()
+
+    def update_scope(self, scope: ScanScope) -> None:
+        if self.busy or self.closing or scope == self.scope:
+            return
+        self.scope = scope
+        if scope == ScanScope.MAC:
+            self.scan_mode = ScanMode.FAST
+            self.analyze_zip = False
+        if self.snapshot is not None:
+            self._invalidate_cleanup()
+
+    def update_scan_policy(self, mode: ScanMode, analyze_zip: bool) -> None:
+        if self.busy or self.closing or (mode, analyze_zip) == (self.scan_mode, self.analyze_zip):
+            return
+        self.scan_mode, self.analyze_zip = mode, analyze_zip
+        if self.snapshot is not None:
+            self._invalidate_cleanup()
 
     @Slot()
     def start_scan(self) -> None:
         if self.busy or self.closing:
             return
-        if not self.roots:
+        scope = self.scope
+        if scope == ScanScope.FOLDERS and not self.roots:
             self.notice.emit("Добавьте хотя бы одну папку для сканирования.", True)
             return
-        roots = self.roots
+        roots = self.roots if scope == ScanScope.FOLDERS else ()
         mode = self.scan_mode
         analyze_zip = self.analyze_zip
 
         def operation(cancel: Event, publish: ProgressSink) -> PreparedReport:
-            publish(TaskProgress("Сбор списка файлов"))
-
             def notify(update: ScanProgress) -> None:
-                stage = "Выборочное чтение крупных файлов" if update.sampling else "Проверка файлов"
-                publish(TaskProgress(
-                    stage,
-                    max(update.current - 1, 0), update.total, update.file,
-                ))
+                publish(TaskProgress(update.stage.value, filename=update.file, scan=update))
 
-            report = scan_folders(roots, cancel, notify, mode=mode, analyze_zip=analyze_zip)
+            report = scan_folders(
+                roots, cancel, notify, mode=mode, analyze_zip=analyze_zip,
+                scope=scope, detailed_progress=True,
+            )
+            if scope == ScanScope.FOLDERS and not report.scan_roots:
+                access = next((issue for issue in report.issues if issue.kind == "access"), None)
+                if access is not None:
+                    raise PermissionError(f"Выбранные папки недоступны. {access.error}")
+                reason = report.issues[0].error if report.issues else ""
+                raise OSError(f"Выбранные папки недоступны. {reason}")
             publish(TaskProgress("Подготовка таблиц и отчёта"))
             prepared = prepare_report(report, cancel)
             check_cancel(cancel)
             return prepared
 
         self.begin_task(operation, "scan")
+
+    @staticmethod
+    def _refresh_report(report: ScanResult, cancel: Event) -> PreparedReport:
+        updated = scan_folders(
+            report.scan_roots, cancel, mode=report.mode, analyze_zip=report.zip_analyzed,
+            scope=report.scope, root_bindings=report.root_bindings, storage_capacities=report.storage_capacities,
+        )
+        return prepare_report(updated, cancel)
 
     def start_export(self, destination: Path) -> None:
         snapshot = self.snapshot
@@ -130,10 +170,13 @@ class CleanerViewModel(QObject):
         snapshot = self.snapshot
         if self.busy or self.closing or snapshot is None or not supports_trash():
             return
-        if not self.cleanup_current:
+        if not self.cleanup_current or self.scope != ScanScope.FOLDERS:
             self.notice.emit("Для очистки запустите новое сканирование выбранных папок.", True)
             return
         report = snapshot.report
+        if plan.report_created_utc != report.created_utc:
+            self.notice.emit("Результаты обновились. Выберите дубликаты в текущем отчёте.", True)
+            return
 
         def operation(cancel: Event, publish: ProgressSink) -> CleanupOutcome:
             def notify(update: ScanProgress) -> None:
@@ -155,10 +198,7 @@ class CleanerViewModel(QObject):
             publish(TaskProgress("Обновление результатов сканирования", cancellable=False))
             refresh = Event()
             try:
-                result_report = scan_folders(
-                    report.scan_roots, refresh, mode=report.mode, analyze_zip=report.zip_analyzed,
-                )
-                prepared = prepare_report(result_report, refresh)
+                prepared = self._refresh_report(report, refresh)
             except Exception as failure:
                 return CleanupOutcome(result, None, str(failure), recovery)
             return CleanupOutcome(result, prepared, recovery=recovery)
@@ -172,12 +212,9 @@ class CleanerViewModel(QObject):
         if journal is None or self.busy or self.closing:
             return
         previous = self.snapshot
-        mode = previous.report.mode if previous is not None else self.scan_mode
-        analyze_zip = previous.report.zip_analyzed if previous is not None else self.analyze_zip
 
         def operation(cancel: Event, publish: ProgressSink) -> RecoveryOutcome:
             restored: list[Path] = []
-            restored_roots: list[Path] = []
             errors: list[str] = []
             with journal.open() as session:
                 ids = request if isinstance(request, tuple) else (request,) if isinstance(request, str) else ()
@@ -219,18 +256,12 @@ class CleanerViewModel(QObject):
                         except JournalError as journal_failure:
                             errors.append(str(journal_failure))
                             break
-                    else:
-                        restored_roots.append(target.cleanup.root if target.cleanup else target.path.parent)
                 items = inspect_operations(session, cancel)
-            if not restored:
-                return RecoveryOutcome(items, errors=tuple(errors))
+            if not restored or previous is None:
+                return RecoveryOutcome(items, tuple(restored), tuple(errors))
             publish(TaskProgress("Обновление результатов сканирования", cancellable=False))
-            scan_roots = previous.report.scan_roots if previous is not None else ()
-            roots = tuple(dict.fromkeys((*scan_roots, *restored_roots)))
             try:
-                refreshed = prepare_report(
-                    scan_folders(roots, cancel, mode=mode, analyze_zip=analyze_zip), cancel,
-                )
+                refreshed = self._refresh_report(previous.report, cancel)
             except Exception as failure:
                 return RecoveryOutcome(items, tuple(restored), tuple(errors), refresh_error=str(failure))
             return RecoveryOutcome(items, tuple(restored), tuple(errors), snapshot=refreshed)
@@ -348,25 +379,35 @@ class CleanerViewModel(QObject):
             )
             self.notice.emit("Сканирование отменено." + suffix, False)
         elif outcome.error:
-            if kind == "cleanup":
-                self.snapshot = None
-                self.cleanup_current = False
-                self.report_invalid.emit()
+            if kind == "cleanup" or kind == "scan" and self.snapshot is not None:
+                self._invalidate_cleanup()
             elif kind == "recovery":
                 self.recovery_unavailable.emit(outcome.error)
-            self.notice.emit(outcome.error, True)
+            message = outcome.error
+            if kind == "scan" and message.startswith("PermissionError"):
+                message += f" {FULL_DISK_ACCESS_HELP}"
+            self.notice.emit(message, True)
         elif isinstance(outcome.value, PreparedReport):
             self.snapshot = outcome.value
-            self.cleanup_current = True
+            self.cleanup_current = outcome.value.report.scope == ScanScope.FOLDERS
             self.report_ready.emit(outcome.value)
-            self.notice.emit("Сканирование завершено. Результаты готовы.", False)
+            issues = outcome.value.report.issues
+            if issues:
+                message = (
+                    f"Сканирование завершено с ограничениями ({len(issues)}). "
+                    "Пути и причины указаны в «Отчёты → Ошибки и ограничения»."
+                )
+                if any(issue.kind == "access" for issue in issues):
+                    message += f" {FULL_DISK_ACCESS_HELP}"
+                self.notice.emit(message, True)
+            else:
+                self.notice.emit("Сканирование завершено. Результаты готовы.", False)
         elif isinstance(outcome.value, CleanupOutcome):
             cleanup = outcome.value
-            self.snapshot = cleanup.snapshot
             if cleanup.snapshot is None:
-                self.cleanup_current = False
-                self.report_invalid.emit()
+                self._invalidate_cleanup()
             else:
+                self.snapshot = cleanup.snapshot
                 self.report_ready.emit(cleanup.snapshot)
             self.cleanup_ready.emit(cleanup.result)
             if cleanup.recovery is not None:
@@ -386,15 +427,11 @@ class CleanerViewModel(QObject):
             recovery = outcome.value
             self.recovery_ready.emit(recovery.items)
             if recovery.restored:
-                if self.snapshot is None or recovery.snapshot is None or not set(
-                    recovery.snapshot.report.scan_roots
-                ).issubset(self.snapshot.report.scan_roots):
-                    self.cleanup_current = False
-                self.snapshot = recovery.snapshot
-                if recovery.snapshot is None:
-                    self.report_invalid.emit()
-                else:
+                if recovery.snapshot is not None:
+                    self.snapshot = recovery.snapshot
                     self.report_ready.emit(recovery.snapshot)
+                elif recovery.refresh_error:
+                    self._invalidate_cleanup()
                 message = f"Восстановлено файлов: {len(recovery.restored)}."
                 if recovery.errors:
                     message += f" Ошибок: {len(recovery.errors)}. {recovery.errors[0]}"

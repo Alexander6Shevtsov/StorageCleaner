@@ -11,6 +11,27 @@ class ScanMode(StrEnum):
     FULL = "full"
 
 
+class ScanScope(StrEnum):
+    FOLDERS = "folders"
+    MAC = "mac"
+    EXTERNAL = "external"
+
+    @property
+    def title(self) -> str:
+        return {
+            ScanScope.FOLDERS: "Выбранные папки",
+            ScanScope.MAC: "Весь Mac",
+            ScanScope.EXTERNAL: "Внешние накопители",
+        }[self]
+
+
+class ScanStage(StrEnum):
+    INVENTORY = "Сбор списка файлов"
+    SAMPLING = "Выборочное чтение крупных файлов"
+    ANALYSIS = "Анализ файлов"
+    VERIFICATION = "Проверка результатов"
+
+
 @dataclass(frozen=True, slots=True)
 class FileFingerprint:
     device: int
@@ -51,6 +72,22 @@ class DirectoryIdentity:
         return cls(
             status.st_dev, status.st_ino, birth_ns, getattr(status, "st_gen", 0),
         )
+
+
+@dataclass(frozen=True, slots=True)
+class ScanRoot:
+    path: Path
+    label: str
+    chain: tuple[DirectoryIdentity, ...]
+    fsid: tuple[int, int] | None = None
+    volume_uuid: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class StorageCapacity:
+    container_uuid: str
+    total_bytes: int
+    free_bytes: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,6 +156,7 @@ class FileRecord:
 class ScanIssue:
     file: str
     error: str
+    kind: Literal["error", "access", "skip"] = "error"
 
 
 @dataclass(frozen=True, slots=True)
@@ -127,6 +165,11 @@ class ScanProgress:
     total: int
     file: str
     sampling: bool = False
+    stage: ScanStage = ScanStage.ANALYSIS
+    found: int = 0
+    analyzed_bytes: int = 0
+    errors: int = 0
+    skipped: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,6 +200,10 @@ class ScanResult:
     scan_roots: tuple[Path, ...] = ()
     mode: ScanMode = ScanMode.FULL
     zip_analyzed: bool = True
+    scope: ScanScope = ScanScope.FOLDERS
+    root_bindings: tuple[ScanRoot, ...] = ()
+    storage_capacities: tuple[StorageCapacity, ...] = ()
+    found_count: int | None = None
 
     @property
     def file_count(self) -> int:
@@ -168,10 +215,16 @@ class ScanResult:
 
     @property
     def unique_file_bytes(self) -> int:
-        identities: dict[tuple[int, int], int] = {}
+        identities: set[tuple[int, int]] = set()
+        total = 0
         for record in self.inventory:
-            identities[record.fingerprint.identity] = record.size
-        return sum(identities.values())
+            if record.fingerprint.links > 1:
+                identity = record.fingerprint.identity
+                if identity in identities:
+                    continue
+                identities.add(identity)
+            total += record.size
+        return total
 
     @property
     def possible_local_bytes(self) -> int:

@@ -5,10 +5,11 @@ from pathlib import Path
 from threading import Event
 
 from core.errors import check_cancel
-from models.scan_result import FileRecord, ScanResult
+from models.scan_result import FileRecord, ScanResult, ScanScope
 from services.report_service import MARKDOWN_PREVIEW_LIMIT, markdown_preview
 
 PREVIEW_LIMIT = MARKDOWN_PREVIEW_LIMIT
+TABLE_ROW_LIMIT = 2_000
 CATEGORY_NAMES = (
     "Изображения", "Документы", "ZIP-архивы", "Аудио и видео", "Прочие файлы",
 )
@@ -124,6 +125,7 @@ class PreparedReport:
     issues: tuple[RowGroup, ...]
     preview: str
     preview_truncated: bool
+    tables_truncated: bool = False
 
 
 def _file_row(record: FileRecord, note: str = "", warning: bool = False) -> TableRow:
@@ -156,55 +158,94 @@ def prepare_report(report: ScanResult, cancel: Event) -> PreparedReport:
     categories: Counter[str] = Counter()
     category_bytes: Counter[str] = Counter()
     logical_bytes = 0
-    known_names: set[str] = set()
-    for group in report.exact_duplicates:
-        for name in group.files:
-            check_cancel(cancel)
-            known_names.add(name)
+    aliases: set[tuple[int, int]] = set()
+    limited = report.scope != ScanScope.FOLDERS
+    rows_left = TABLE_ROW_LIMIT
+    tables_truncated = len(report.issues) > TABLE_ROW_LIMIT
+    skipped = 0
+    access_issues = []
+    other_issues = []
     for issue in report.issues:
         check_cancel(cancel)
-        known_names.add(issue.file)
+        skipped += issue.kind == "skip"
+        if tables_truncated:
+            target = access_issues if issue.kind == "access" else other_issues
+            if len(target) < TABLE_ROW_LIMIT:
+                target.append(issue)
+    if tables_truncated:
+        issue_rows = (*access_issues, *other_issues[:TABLE_ROW_LIMIT - len(access_issues)])
+    else:
+        issue_rows = report.issues
+    known_names = {issue.file for issue in issue_rows}
+    visible_duplicates = []
+    for group in report.exact_duplicates:
+        check_cancel(cancel)
+        if limited and rows_left < 2:
+            tables_truncated = True
+            break
+        names = group.files[:rows_left - 1] if limited else group.files
+        rows_left -= len(names) + 1
+        tables_truncated |= len(names) < len(group.files)
+        visible_duplicates.append((group, names))
+        for name in names:
+            check_cancel(cancel)
+            known_names.add(name)
     for record in report.inventory:
         check_cancel(cancel)
         if record.file in known_names:
             lookup[record.file] = record
         category = _category(record.path)
         categories[category] += 1
+        fingerprint = record.fingerprint
+        if fingerprint.links > 1:
+            if fingerprint.identity in aliases:
+                continue
+            aliases.add(fingerprint.identity)
         category_bytes[category] += record.size
         logical_bytes += record.size
     duplicates: list[RowGroup] = []
     zip_exact: list[RowGroup] = []
-    for group in report.exact_duplicates:
+    for group, names in visible_duplicates:
         check_cancel(cancel)
-        members = tuple(_file_row(lookup[name]) for name in group.files)
+        members = tuple(_file_row(lookup[name]) for name in names)
+        count = len(group.files)
         summary = TableRow(
-            members[0].name, f"{count_phrase(len(members), 'путь', 'пути', 'путей')} · раскройте группу",
-            group.size, group.sha256, len(members), group.possible_local_bytes,
+            members[0].name, f"{count_phrase(count, 'путь', 'пути', 'путей')} · раскройте группу",
+            group.size, group.sha256, count, group.possible_local_bytes,
             "Точные байтовые дубликаты. Экономия — логическая оценка.",
         )
         prepared = _row_group(summary, members)
         duplicates.append(prepared)
-        if any(lookup[name].path.suffix.casefold() == ".zip"
-               for name in group.files):
+        if any(lookup[name].path.suffix.casefold() == ".zip" for name in names):
             zip_exact.append(prepared)
     zip_content: list[RowGroup] = []
+    rows_left = TABLE_ROW_LIMIT
     for group in report.zip_content_matches:
         check_cancel(cancel)
-        members = tuple(_file_row(record) for record in group.files)
-        archives = count_phrase(len(members), "архив", "архива", "архивов")
+        if limited and rows_left < 2:
+            tables_truncated = True
+            break
+        files = group.files[:rows_left - 1] if limited else group.files
+        rows_left -= len(files) + 1
+        tables_truncated |= len(files) < len(group.files)
+        members = tuple(_file_row(record) for record in files)
+        archives = count_phrase(len(group.files), "архив", "архива", "архивов")
         entries = count_phrase(group.entry_count, "запись", "записи", "записей")
         summary = TableRow(
             members[0].name, f"{archives} · {entries}",
-            None, group.content_sha256, len(members), None,
+            None, group.content_sha256, len(group.files), None,
             "SHA-256 манифеста содержимого. Совпадение не доказывает "
             "взаимозаменяемость и не прибавляет экономию.",
         )
         zip_content.append(_row_group(summary, members))
     ambiguous: list[RowGroup] = []
-    for record in report.inventory:
+    for record in report.inventory if report.zip_analyzed else ():
         check_cancel(cancel)
         archive = record.archive
         if archive is not None and not archive.content_comparison_safe:
+            if limited and len(ambiguous) >= TABLE_ROW_LIMIT:
+                tables_truncated = True
+                break
             notes: list[str] = ["Сравнение содержимого исключено."]
             for ambiguity in archive.name_ambiguities[:5]:
                 check_cancel(cancel)
@@ -217,23 +258,11 @@ def prepare_report(report: ScanResult, cancel: Event) -> PreparedReport:
             ambiguous.append(_row_group(entry, ()))
     issues: list[RowGroup] = []
     zip_issues: list[RowGroup] = []
-    limitations = 0
-    for issue in report.issues:
+    for issue in issue_rows:
         check_cancel(cancel)
         record = lookup.get(issue.file)
-        limited = record is not None and (
-            record.archive is not None and not record.archive.content_comparison_safe
-        )
-        limited = limited or issue.error == "Пропущена ссылка или специальный файл"
-        if issue.error.startswith("ZIP:"):
-            reason = issue.error[4:].strip().casefold()
-            limited = limited or reason.startswith((
-                "превышен лимит", "zip64 не поддерживается",
-                "многотомные zip не поддерживаются", "поддерживаются только",
-                "зашифрованный zip не поддерживается",
-            ))
-        limitations += int(limited)
-        label = "Ограничение" if limited else "Ошибка / пропуск"
+        limited_issue = issue.kind == "skip"
+        label = "Ограничение" if limited_issue else "Ошибка / пропуск"
         note = f"{label} · {issue.error}"
         entry = (
             _file_row(record, note, warning=True) if record is not None else
@@ -246,17 +275,17 @@ def prepare_report(report: ScanResult, cancel: Event) -> PreparedReport:
             if record is None or record.archive is None:
                 zip_issues.append(prepared)
     stats = ReportStats(
-        len(report.inventory), logical_bytes, len(duplicates),
+        len(report.inventory), logical_bytes, len(report.exact_duplicates),
         sum(group.possible_local_bytes for group in report.exact_duplicates),
-        len(zip_content), len(report.issues),
+        len(report.zip_content_matches), len(report.issues),
         tuple((name, categories[name]) for name in CATEGORY_NAMES),
         tuple((name, category_bytes[name]) for name in CATEGORY_NAMES),
-        limitations, sum(len(group.files) for group in report.exact_duplicates),
+        skipped, sum(len(group.files) for group in report.exact_duplicates),
     )
     preview, truncated = markdown_preview(report, PREVIEW_LIMIT, cancel)
     check_cancel(cancel)
     return PreparedReport(
         report, stats, tuple(duplicates),
         (tuple(zip_exact), tuple(zip_content), tuple(ambiguous), tuple(zip_issues)),
-        tuple(issues), preview, truncated,
+        tuple(issues), preview, truncated, tables_truncated,
     )
