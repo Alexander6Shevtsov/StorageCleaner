@@ -274,6 +274,42 @@ class CleanupCocoaTests(unittest.TestCase):
     def test_restore_directly_from_internal_trash(self) -> None:
         self.restore_single_from_log("restore-internal-trash")
 
+    def test_storage_tabs_folder_drilldown_filters_and_path_actions(self) -> None:
+        target = self.source / "Media" / "Archive" / "Library.mov"
+        target.parent.mkdir(parents=True)
+        target.write_bytes(b"synthetic")
+        os.truncate(target, 16 * 1024**2)
+        self.scan(12)
+        results = self.window.results
+        folders = results.folders
+        files = results.large_files
+        results.tabs.setCurrentWidget(folders)
+        self.wait_for(lambda: folders.analysis is not None)
+        folders.table.setFocus()
+        folders.table.setCurrentIndex(folders.model.index(0, 0))
+        for depth in range(1, 4):
+            QTest.keyClick(folders.table, Qt.Key.Key_Return)
+            self.wait_for(lambda: len(folders.trail) == depth)
+        self.assertEqual(folders.trail[-1].path, str(target.parent))
+        self.click(folders.files)
+        self.wait_for(lambda: files.page is not None)
+        self.assertIs(results.tabs.currentWidget(), files)
+        self.assertEqual([record.path for record in files.model.records], [target])
+        files.extension.setText("zip")
+        self.wait_for(lambda: files.page is not None)
+        self.assertEqual(files.model.rowCount(), 0)
+        files.extension.setText(".MOV")
+        self.wait_for(lambda: files.page is not None)
+        files.table.setCurrentIndex(files.model.index(0, 0))
+        self.click(files.copy_button)
+        self.assertEqual(QApplication.clipboard().text(), str(target))
+        self.window.theme.set_mode("dark")
+        self.window.resize(950, 700)
+        self.click(files.finder_button)
+        self.wait_for(lambda: not self.window.view_model.busy)
+        self.assertEqual(self.window.notice_label.text(), "Файл показан в Finder.")
+        self.assertTrue(target.exists())
+
     def test_move_and_restore_through_cocoa_with_normalizable_unicode_paths(self) -> None:
         self.seed(self.source.with_name("Поездки — café"), self.trash)
         original = next(path for path in self.files if path.name.endswith("-JPG-02.jpg"))

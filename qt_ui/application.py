@@ -29,7 +29,8 @@ class CleanerApplication(QApplication):
         if event.type() == QEvent.Type.Quit:
             active = [
                 window for window in self.topLevelWidgets()
-                if isinstance(window, MainWindow) and window.view_model.busy
+                if isinstance(window, MainWindow)
+                and (window.view_model.busy or window.results.storage_worker.worker is not None)
             ]
             if active:
                 for window in active:

@@ -1,4 +1,5 @@
 from html import escape
+from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QHBoxLayout, QMenu, QStackedWidget, QTabWidget, QVBoxLayout, QWidget
@@ -6,6 +7,7 @@ from PySide6.QtWidgets import QHBoxLayout, QMenu, QStackedWidget, QTabWidget, QV
 from models.scan_result import ScanScope
 from qt_ui.duplicates_page import DuplicatesPage
 from qt_ui.presentation import PreparedReport, compact_size, count_phrase, local_date, local_number
+from qt_ui.storage_pages import FoldersPage, LargeFilesPage, StorageWorker
 from qt_ui.theme import ThemeManager
 from qt_ui.widgets import Panel, ResultTable, action_button, text_label
 
@@ -18,6 +20,7 @@ class ResultsPage(QWidget):
     def __init__(self, theme: ThemeManager, durable_journal: bool) -> None:
         super().__init__()
         self.snapshot: PreparedReport | None = None
+        self.cleanup_available = False
         self.stack = QStackedWidget()
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -81,14 +84,22 @@ class ResultsPage(QWidget):
         self.tabs = QTabWidget()
         self.tabs.setAccessibleName("Виды результатов")
         self.duplicates = DuplicatesPage(theme, durable_journal)
+        self.storage_worker = StorageWorker(self)
+        self.large_files = LargeFilesPage(self.storage_worker)
+        self.folders = FoldersPage(self.storage_worker)
         self.issues = ResultTable(theme)
         self.issues.set_category(2)
         self.tabs.addTab(self.duplicates, "Дубликаты")
+        self.tabs.addTab(self.large_files, "Крупные файлы")
+        self.tabs.addTab(self.folders, "Папки")
         self.tabs.addTab(self.issues, "Ограничения")
+        self.tabs.currentChanged.connect(self.activate_tab)
+        self.folders.open_files.connect(self.open_folder_files)
         results_layout.addWidget(self.tabs, 1)
         self.stack.addWidget(content)
 
     def set_snapshot(self, snapshot: PreparedReport, *, cleanup_enabled: bool) -> None:
+        self.storage_worker.cancel()
         self.snapshot = snapshot
         stats = snapshot.stats
         report = snapshot.report
@@ -112,22 +123,68 @@ class ResultsPage(QWidget):
             label.setText(value)
             label.setAccessibleName(f"{title} · {value}")
         self.duplicates.set_snapshot(snapshot, cleanup_enabled=cleanup_enabled)
+        self.large_files.set_report(report)
+        self.folders.set_report(report)
         self.issues.set_groups(snapshot.issues)
         self.issues.empty.setText("Ошибок и ограничений не обнаружено.")
         self.tabs.setTabText(0, f"Дубликаты · {local_number(stats.duplicate_groups)}")
-        self.tabs.setTabText(1, f"Ограничения · {local_number(stats.issues)}")
-        self.storage_note.setText(
-            "Логический объём копий не показывает, сколько места освободится на диске."
-            + (" Здесь показана часть строк. Все строки включены в отчёт." if snapshot.tables_truncated else "")
-        )
+        self.tabs.setTabText(self.tabs.indexOf(self.issues), f"Ограничения · {local_number(stats.issues)}")
+        self.update_storage_note()
         self.set_cleanup_available(cleanup_enabled)
         self.stack.setCurrentIndex(1)
+        if self.isVisible():
+            self.activate_tab()
+
+    def update_storage_note(self) -> None:
+        if self.snapshot is None:
+            return
+        if self.tabs.currentWidget() in (self.large_files, self.folders):
+            report = self.snapshot.report
+            partial = self.tabs.currentWidget() is self.large_files and (
+                report.issues or (report.found_count is not None and report.found_count > report.file_count)
+            )
+            self.storage_note.setText(
+                "Выделенное место рассчитано по метаданным. Объём освобождаемого места неизвестен."
+                + (" Покрытие неполное." if partial else "")
+            )
+        else:
+            self.storage_note.setText(
+                "Логический объём копий не показывает, сколько места освободится на диске."
+                + (" Здесь показана часть строк. Все строки включены в отчёт." if self.snapshot.tables_truncated else "")
+            )
+
+    def activate_tab(self) -> None:
+        self.storage_worker.cancel()
+        self.large_files.deactivate()
+        self.folders.deactivate()
+        self.update_storage_note()
+        self.set_cleanup_available(self.cleanup_available)
+        page = self.tabs.currentWidget()
+        if self.isVisible() and page in (self.large_files, self.folders):
+            page.activate()
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        self.activate_tab()
+
+    def hideEvent(self, event) -> None:
+        self.storage_worker.cancel()
+        self.large_files.deactivate()
+        self.folders.deactivate()
+        super().hideEvent(event)
+
+    def open_folder_files(self, directory: Path, root: Path) -> None:
+        self.large_files.clear_page()
+        self.large_files.set_directory(directory, root)
+        self.tabs.setCurrentWidget(self.large_files)
+        self.large_files.table.setFocus()
 
     def set_cleanup_available(self, enabled: bool) -> None:
+        self.cleanup_available = enabled
         if self.snapshot is None:
             return
         automatic = self.snapshot.report.scope != ScanScope.FOLDERS
-        self.followup_area.setVisible(not enabled)
+        self.followup_area.setVisible(not enabled and self.tabs.currentWidget() is self.duplicates)
         self.followup.setText(
             "Чтобы очистить дубликаты, выберите конкретную папку и проверьте её отдельно."
             if automatic else

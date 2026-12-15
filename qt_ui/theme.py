@@ -87,6 +87,7 @@ class ThemeManager(QObject):
             (QPalette.ColorRole.AlternateBase, colors.background),
             (QPalette.ColorRole.WindowText, colors.text),
             (QPalette.ColorRole.Text, colors.text),
+            (QPalette.ColorRole.Link, colors.accent),
             (QPalette.ColorRole.Button, colors.surface),
             (QPalette.ColorRole.ButtonText, colors.text),
             (QPalette.ColorRole.Highlight, colors.selected),
@@ -155,12 +156,12 @@ class ThemeManager(QObject):
         QPushButton:disabled {{ color: {colors.muted};
             background: {colors.background}; border-color: {colors.border}; }}
         QPushButton:focus, QLineEdit:focus,
-        QTreeView:focus, QListView:focus, QPlainTextEdit:focus {{
+        QTreeView:focus, QTableView:focus, QListView:focus, QPlainTextEdit:focus {{
             border-color: {colors.accent}; }}
-        QLineEdit {{ background: {colors.surface};
+        QLineEdit, QSpinBox {{ background: {colors.surface};
             border: 1px solid {colors.border}; border-radius: 8px;
             padding: 5px 9px; selection-background-color: {colors.selected}; }}
-        QTreeView, QListView, QPlainTextEdit {{ background: {colors.surface};
+        QTreeView, QTableView, QListView, QPlainTextEdit {{ background: {colors.surface};
             border: 1px solid {colors.border}; border-radius: 9px;
             alternate-background-color: {colors.background};
             selection-background-color: {colors.selected};

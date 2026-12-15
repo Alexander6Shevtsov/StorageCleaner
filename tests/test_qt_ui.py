@@ -49,6 +49,7 @@ from core.cleanup_safety import STAGING_PREFIX
 from core.errors import ScanCancelled
 from core.scan_scope import Volume, VolumeKind
 from core.scanner import ProgressCallback, scan_folders
+from core.storage_analysis import FilePage
 from models.cleanup import CleanupStatus
 from models.recovery import CleanupPhase, RecoveryState
 from models.scan_result import DirectoryIdentity, ScanIssue, ScanMode, ScanProgress, ScanResult, ScanScope
@@ -1332,8 +1333,8 @@ class QtInterfaceTests(FilesystemTestCase):
     def test_issue_table_menu_reveals_selected_file_and_releases_menu(self) -> None:
         self.scan_dataset()
         self.window.navigate(Section.RESULTS)
-        self.window.results.tabs.setCurrentIndex(1)
         table = self.window.results.issues
+        self.window.results.tabs.setCurrentWidget(table)
         index = table.proxy.index(0, 0)
         table.tree.setCurrentIndex(index)
         row = table.selected_row()
@@ -1354,6 +1355,53 @@ class QtInterfaceTests(FilesystemTestCase):
         self.assertEqual(table.tree.findChildren(QMenu), [])
         table.copied.emit("Путь скопирован.")
         self.assertEqual(self.window.notice_label.text(), "Путь скопирован.")
+
+    def test_storage_tab_discards_cancelled_results_and_joins_worker_on_close(self) -> None:
+        self.write_file("sample.bin")
+        report = scan_folders((self.root,), self.cancel, mode=ScanMode.FAST)
+        self.window.show_report(prepare_report(report, self.cancel))
+        self.window.navigate(Section.RESULTS)
+        results = self.window.results
+        files = results.large_files
+        started, cancelled = Event(), Event()
+
+        def select(inventory, query, cancel, cursor):
+            started.set()
+            if cancel.wait(3):
+                cancelled.set()
+            return FilePage(inventory, len(inventory), None)
+
+        with patch("qt_ui.storage_pages.select_files", side_effect=select):
+            results.tabs.setCurrentWidget(files)
+            self.wait_started(started)
+            results.tabs.setCurrentWidget(results.issues)
+            self.wait_started(cancelled)
+            self.assertIsNone(files.page)
+            started.clear()
+            cancelled.clear()
+            results.tabs.setCurrentWidget(files)
+            self.wait_started(started)
+            self.window.close()
+        self.assertTrue(cancelled.is_set())
+        self.assertIsNone(results.storage_worker.worker)
+        self.assertEqual(files.model.rowCount(), 0)
+
+    def test_storage_sort_arrows_stay_in_the_logical_size_column(self) -> None:
+        self.write_file("sample.bin")
+        report = replace(scan_folders((self.root,), self.cancel), root_bindings=())
+        self.window.show_report(prepare_report(report, self.cancel))
+        self.window.navigate(Section.RESULTS)
+        results = self.window.results
+        for page in (results.large_files, results.folders):
+            results.tabs.setCurrentWidget(page)
+            header = page.table.horizontalHeader()
+            for column in (0, 1, 2):
+                left = header.sectionViewportPosition(column)
+                point = QPoint(left + header.sectionSize(column) // 2, header.height() // 2)
+                QTest.mouseClick(header.viewport(), Qt.MouseButton.LeftButton, pos=point)
+                self.assertEqual(header.sortIndicatorSection(), 1)
+                expected = Qt.SortOrder.AscendingOrder if column else Qt.SortOrder.DescendingOrder
+                self.assertEqual(header.sortIndicatorOrder(), expected)
 
     def test_finder_receives_a_literal_path_and_rejects_moved_files(self) -> None:
         source = self.write_file("a;$(literal).bin", b"data")

@@ -20,6 +20,7 @@ A desktop utility for local, read-only storage analysis, exact duplicate detecti
 - Select individual copies or extra copies in one or all groups, review the plan, and confirm the move to Trash.
 - Compare ZIP contents without extracting files to disk.
 - See the logical size of duplicate copies and search, filter and sort results.
+- Find large files by size, name, extension and path. Browse folder sizes level by level.
 - Run scans in the background with progress reporting and cancellation.
 - Export JSON and Markdown reports without overwriting existing files.
 - Switch between light, dark and system themes; persist preferences.
@@ -71,7 +72,9 @@ python -B main.py
 
 **Whole Mac** scans eligible internal volumes and defaults to fast duplicate detection. **Selected folders** accepts one or more explicit roots. **External drives** scans eligible connected physical drives. You can independently select full SHA-256 hashing and enable ZIP content analysis.
 
-If macOS restricts access, the scan continues and lists skipped paths and reasons under **Reports → Errors and limitations**. If needed, go to **System Settings → Privacy & Security → Full Disk Access**, enable access for StorageCleaner, and restart the app. Running from source may require granting access to the application that launches Python. [Apple’s file access documentation](https://support.apple.com/en-mide/guide/security-pdf/secddd1d86a6/1/web/1)
+In **Results**, **Large files** shows logical size, allocated space, location and modification date, with actions to copy a path or reveal a file in Finder. **Folders** shows the size and share of each directory in the scanned inventory. APFS container free space is displayed separately when available. [Size accounting, screenshots and benchmarks](docs/STORAGE_ANALYSIS.md)
+
+If macOS restricts access, the scan continues and lists skipped paths and reasons under **Results → Limitations**. If needed, go to **System Settings → Privacy & Security → Full Disk Access**, enable access for StorageCleaner, and restart the app. Running from source may require granting access to the application that launches Python. [Apple’s file access documentation](https://support.apple.com/en-mide/guide/security-pdf/secddd1d86a6/1/web/1)
 
 Cleanup requires a current scan of explicitly selected folders and the existing file safety checks. [macOS scanning and APFS](docs/MAC_WIDE_SCAN.md)
 

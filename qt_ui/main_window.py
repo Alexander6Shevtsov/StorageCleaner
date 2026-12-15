@@ -102,7 +102,7 @@ class MainWindow(QMainWindow):
         self.scan.results_button.clicked.connect(self.open_results)
         self.results.scan_requested.connect(self.new_scan)
         self.results.select_folder.connect(self.scan_selected_folder)
-        for table in (self.duplicates.table, self.results.issues):
+        for table in (self.duplicates.table, self.results.issues, self.results.large_files):
             table.reveal.connect(self.reveal_file)
             table.copied.connect(self.show_copy_notice)
         self.scan.add_button.clicked.connect(self.choose_folder)
@@ -349,6 +349,8 @@ class MainWindow(QMainWindow):
             self.scan.progress.setRange(0, 1)
             self.scan.progress.setValue(int(bool(self.scan.progress.property("complete"))))
         self.duplicates.set_busy(busy, busy and self.active_kind == "cleanup")
+        self.results.large_files.reveal_enabled = not busy
+        self.results.large_files.update_actions()
         self.recovery.set_busy(busy)
         if not busy:
             self.active_kind = ""
@@ -563,6 +565,7 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event: QCloseEvent) -> None:
         if self.view_model.request_close():
+            self.results.storage_worker.shutdown()
             self.recovery_timer.stop()
             event.accept()
         else:

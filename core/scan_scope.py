@@ -147,6 +147,17 @@ def discover_volumes(cancel: Event, mounted: tuple[Mount, ...]) -> tuple[Volume,
     )
 
 
+def selected_apfs_capacities(cancel: Event, volume_uuids: set[str]) -> tuple[StorageCapacity, ...]:
+    if not volume_uuids:
+        return ()
+    containers = _diskutil(cancel, "apfs", "list", "-plist")["Containers"]
+    return tuple(
+        StorageCapacity(container["APFSContainerUUID"], container["CapacityCeiling"], container["CapacityFree"])
+        for container in containers
+        if any(volume.get("APFSVolumeUUID", "").upper() in volume_uuids for volume in container["Volumes"])
+    )
+
+
 def automatic_volumes(scope: ScanScope, volumes: tuple[Volume, ...]) -> tuple[Volume, ...]:
     boot = next((volume for volume in volumes if volume.mount.path == Path("/")), None)
     if scope == ScanScope.MAC and (
