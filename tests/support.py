@@ -1,3 +1,4 @@
+import os
 import tempfile
 import unittest
 import zipfile
@@ -5,9 +6,17 @@ from collections.abc import Sequence
 from pathlib import Path
 from threading import Event
 
+from core import macos_files
 from core.archives import ArchiveLimits, zip_manifest
-from core.hashing import hash_file
+from core.hashing import hash_file, open_directory
+from core.scan_scope import Mount
 from models.scan_result import ZipManifest
+
+
+def synthetic_mount(path: Path) -> Mount:
+    with open_directory(path) as descriptor:
+        status = macos_files.filesystem_status(descriptor)
+    return Mount(path, os.fsdecode(status.mount_from), "apfs", macos_files.MNT_LOCAL, tuple(status.fsid))
 
 
 class FilesystemTestCase(unittest.TestCase):

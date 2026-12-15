@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from itertools import batched, groupby
 from pathlib import Path
 from threading import Event
+from typing import NoReturn
 
 from core import macos_files, scan_scope
 from core.archives import ArchiveLimits, zip_manifest
@@ -73,6 +74,7 @@ class _Issues:
 
 def _root_binding(
     path: Path, label: str, expected: ScanRoot | None, mount: scan_scope.Mount | None,
+    *, verify_listing: bool = False,
 ) -> ScanRoot:
     if ".." in path.parts:
         raise ValueError("Укажите путь к папке без переходов ..")
@@ -97,6 +99,9 @@ def _root_binding(
                     if canonical_chain[-1] != opened[-1]:
                         raise FileChangedError("Исходная папка изменилась")
                 path, opened = canonical, canonical_chain
+        if verify_listing:
+            with os.scandir(descriptor) as entries:
+                next(entries, None)
     return ScanRoot(path, label, opened, fsid, volume_uuid)
 
 
@@ -164,7 +169,6 @@ def _collect_candidates(
     for binding in prepared:
         root, label, chain = binding.path, binding.label, binding.chain
         root_device = chain[-1].device
-        scanned_roots.append(binding)
         pending = [(root, chain, label)]
         while pending:
             check_cancel(cancel)
@@ -175,6 +179,7 @@ def _collect_candidates(
                     errors=len(issues.items) - issues.skipped, skipped=issues.skipped,
                 ))
                 next_update = len(candidates) + 256
+            first_candidate = len(candidates)
             try:
                 with open_directory_chain(directory, parents, capture=False) as (descriptor, _):
                     if binding.fsid is not None and tuple(macos_files.filesystem_status(descriptor).fsid) != binding.fsid:
@@ -182,8 +187,9 @@ def _collect_candidates(
                         continue
                     identity = binding.fsid, parents[-1].device, parents[-1].inode
                     if identity in seen_directories:
+                        if directory == root:
+                            scanned_roots.append(binding)
                         continue
-                    seen_directories.add(identity)
                     children: list[tuple[Path, tuple[DirectoryIdentity, ...], str]] = []
                     location = _Directory(root, parents)
                     mounted_children = mount_names.get(directory, ())
@@ -228,8 +234,13 @@ def _collect_candidates(
                                     issues.add(display, "Пропущена ссылка или специальный файл", skip=True)
                             except OSError as failure:
                                 issues.add(display, failure)
+                    seen_directories.add(identity)
                     pending.extend(sorted(children, key=lambda child: child[2], reverse=True))
+                    if directory == root:
+                        scanned_roots.append(binding)
             except OSError as failure:
+                del candidates[first_candidate:]
+                directories.pop(display_directory, None)
                 issues.add(display_directory, failure)
     check_cancel(cancel)
     candidates.sort(key=lambda record: record.file)
@@ -365,6 +376,52 @@ def _verify_duplicates(
     return tuple(verified)
 
 
+def _raise_unavailable(issues: list[ScanIssue]) -> NoReturn:
+    access = next((issue for issue in issues if issue.kind == "access"), None)
+    if access is not None:
+        raise PermissionError(f"Исходные точки сканирования недоступны. {access.file} — {access.error}")
+    detail = f"{issues[0].file} — {issues[0].error}" if issues else "Том недоступен."
+    raise OSError(f"Ни одна исходная точка сканирования недоступна. {detail}")
+
+
+def _analyze_duplicates(
+    records: list[FileRecord], directories: dict[str, _Directory],
+    scope: ScanScope, cancel: Event, issues: _Issues,
+) -> tuple[ExactDuplicateGroup, ...]:
+    duplicates = find_exact_duplicates(records, cancel)
+    if duplicates:
+        members: set[str] = set()
+        for group in duplicates:
+            for name in group.files:
+                check_cancel(cancel)
+                members.add(name)
+        lookup = {}
+        for record in records:
+            check_cancel(cancel)
+            if record.file in members:
+                lookup[record.file] = record
+        duplicates = _verify_duplicates(duplicates, lookup, cancel, issues)
+        if duplicates and sys.platform == "darwin" and scope == ScanScope.FOLDERS:
+            members.clear()
+            for group in duplicates:
+                for name in group.files:
+                    check_cancel(cancel)
+                    members.add(name)
+            for index, record in enumerate(records):
+                check_cancel(cancel)
+                if record.file not in members:
+                    continue
+                location = directories[record.file.rpartition("/")[0]]
+                try:
+                    evidence = capture_evidence(record, location.root, location.parents)
+                except (OSError, ValueError) as failure:
+                    reason = failure.strerror if isinstance(failure, OSError) else None
+                    records[index] = replace(record, cleanup_blocker=reason or str(failure))
+                else:
+                    records[index] = replace(record, cleanup=evidence)
+    return duplicates
+
+
 @macos_files.without_materialization()
 def scan_folders(
     roots: Iterable[Path | str],
@@ -390,13 +447,9 @@ def scan_folders(
     candidates, directories, labels, scanned_roots, capacities = _collect_candidates(
         roots, cancel, issues, scope, root_bindings, notify if detailed_progress else None,
     )
-    if (scope != ScanScope.FOLDERS or root_bindings) and not scanned_roots:
-        access = next((issue for issue in issues.items if issue.kind == "access"), None)
-        if access is not None:
-            raise PermissionError(f"Исходные точки сканирования недоступны. {access.error}")
-        detail = issues.items[0].error if issues.items else "Том недоступен."
-        raise OSError(f"Ни одна исходная точка сканирования недоступна. {detail}")
-
+    verify_roots = scope != ScanScope.FOLDERS or bool(root_bindings)
+    if verify_roots and not scanned_roots:
+        _raise_unavailable(issues.items)
     total = len(candidates)
     analyzed_bytes = 0
     aliases: set[tuple[int, int]] = set()
@@ -458,58 +511,39 @@ def scan_folders(
     records = _validate_inventory(candidates, directories, failed, cancel, issues)
     candidates.clear()
     failed.clear()
-    unavailable: set[Path] = set()
-    for binding in scanned_roots if scope != ScanScope.FOLDERS or root_bindings else ():
+    available_roots = scanned_roots
+    while True:
+        duplicates = _analyze_duplicates(records, directories, scope, cancel, issues)
+        matches = find_zip_content_matches(records, cancel) if analyze_zip else ()
+        if detailed_progress:
+            publish(ScanProgress(total, total, "", stage=ScanStage.VERIFICATION))
         check_cancel(cancel)
-        try:
-            _root_binding(binding.path, binding.label, binding, None)
-        except OSError as failure:
-            issues.add(binding.label, failure)
-            unavailable.add(binding.path)
-    if unavailable:
+        if not verify_roots:
+            break
+
+        remaining: list[ScanRoot] = []
+        first_issue = len(issues.items)
+        for binding in available_roots:
+            check_cancel(cancel)
+            try:
+                _root_binding(binding.path, binding.label, binding, None, verify_listing=True)
+            except OSError as failure:
+                issues.add(binding.label, failure)
+            else:
+                remaining.append(binding)
+        check_cancel(cancel)
+        if not remaining:
+            _raise_unavailable(issues.items[first_issue:])
+        if len(remaining) == len(available_roots):
+            break
+
+        available_roots = tuple(remaining)
+        available_paths = {binding.path for binding in available_roots}
         records = [
             record for record in records
-            if directories[record.file.rpartition("/")[0]].root not in unavailable
+            if directories[record.file.rpartition("/")[0]].root in available_paths
         ]
-        if root_bindings and len(unavailable) == len(scanned_roots):
-            raise OSError("Исходные тома стали недоступны во время обновления результатов.")
 
-    duplicates = find_exact_duplicates(records, cancel)
-    if duplicates:
-        members: set[str] = set()
-        for group in duplicates:
-            for name in group.files:
-                check_cancel(cancel)
-                members.add(name)
-        lookup = {}
-        for record in records:
-            check_cancel(cancel)
-            if record.file in members:
-                lookup[record.file] = record
-        duplicates = _verify_duplicates(duplicates, lookup, cancel, issues)
-        if duplicates and sys.platform == "darwin" and scope == ScanScope.FOLDERS:
-            members.clear()
-            for group in duplicates:
-                for name in group.files:
-                    check_cancel(cancel)
-                    members.add(name)
-            for index, record in enumerate(records):
-                check_cancel(cancel)
-                if record.file not in members:
-                    continue
-                location = directories[record.file.rpartition("/")[0]]
-                try:
-                    evidence = capture_evidence(record, location.root, location.parents)
-                except (OSError, ValueError) as failure:
-                    reason = failure.strerror if isinstance(failure, OSError) else None
-                    records[index] = replace(record, cleanup_blocker=reason or str(failure))
-                else:
-                    records[index] = replace(record, cleanup=evidence)
-
-    matches = find_zip_content_matches(records, cancel) if analyze_zip else ()
-    if detailed_progress:
-        publish(ScanProgress(total, total, "", stage=ScanStage.VERIFICATION))
-    check_cancel(cancel)
     return ScanResult(
         created_utc=datetime.now(timezone.utc),
         folders=labels,
@@ -518,7 +552,7 @@ def scan_folders(
         zip_content_matches=matches,
         issues=tuple(issues.items),
         version="2.1" if mode == ScanMode.FAST else "2.0",
-        scan_roots=tuple(binding.path for binding in scanned_roots),
+        scan_roots=tuple(binding.path for binding in available_roots),
         mode=mode,
         zip_analyzed=analyze_zip,
         scope=scope,

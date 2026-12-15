@@ -46,8 +46,10 @@ except ModuleNotFoundError as failure:
     raise
 
 from app_version import __version__
+from core import macos_files, scanner
 from core.cleanup_safety import STAGING_PREFIX
 from core.errors import ScanCancelled
+from core.scan_scope import Volume, VolumeKind
 from core.scanner import ProgressCallback, scan_folders
 from models.cleanup import CleanupStatus
 from models.recovery import CleanupPhase, RecoveryState
@@ -66,7 +68,7 @@ from qt_ui.theme import DARK, LIGHT, fixed_font
 from qt_ui.widgets import MatchDelegate, fit_chart_font
 from services.cleanup_journal import CleanupJournal
 from services.cleanup_plan import CleanupSelection
-from tests.support import FilesystemTestCase
+from tests.support import FilesystemTestCase, synthetic_mount
 from tools.generate_test_data import DatasetManifest, Profile, generate_dataset
 
 
@@ -659,6 +661,57 @@ class QtInterfaceTests(FilesystemTestCase):
             self.assertFalse(self.model.busy)
             cleanup.assert_not_called()
         self.assertIn("текущем отчёте", self.window.notice_label.text())
+
+    @unittest.skipUnless(sys.platform == "darwin", "Автоматические области требуют macOS")
+    def test_external_failure_keeps_previous_report_and_retry_accepts_reconnected_volume(self) -> None:
+        self.scan_cleanup_files()
+        page = self.window.duplicates
+        page.all_button.click()
+        plan = page.model.selection.plan()
+        previous = self.model.snapshot
+        volume = self.write_file("external/only.bin", b"fixture").parent
+        offline = self.root / "offline"
+        mounted = (Volume(synthetic_mount(volume), VolumeKind.EXTERNAL),)
+        scopes = self.window.scan.scope_selector
+        scopes.setCurrentIndex(scopes.findData(ScanScope.EXTERNAL.value))
+        validate = scanner._validate_inventory
+        scandir = os.scandir
+
+        def unplug(*args):
+            volume.rename(offline)
+            return validate(*args)
+
+        def deny(descriptor):
+            if macos_files.directory_path(descriptor) == volume:
+                raise PermissionError("Тестовый отказ обхода корня")
+            return scandir(descriptor)
+
+        with patch("core.scan_scope.discover_volumes", return_value=mounted):
+            with patch("core.scanner._validate_inventory", side_effect=unplug):
+                self.model.start_scan()
+                self.wait_idle()
+            self.assertIs(self.model.snapshot, previous)
+            self.assertIn("исходная точка", self.window.notice_label.text())
+            self.assertTrue(self.window.reports.json_button.isEnabled())
+            self.assertFalse(page.move_button.isEnabled())
+            with patch("qt_ui.view_model.run_cleanup") as cleanup:
+                self.model.start_cleanup(plan)
+                cleanup.assert_not_called()
+
+            offline.rename(volume)
+            with patch("core.scanner.os.scandir", side_effect=deny):
+                self.model.start_scan()
+                self.wait_idle()
+            self.assertIs(self.model.snapshot, previous)
+            self.assertIn("Тестовый отказ обхода корня", self.window.notice_label.text())
+            self.assertIn("Полный доступ к диску", self.window.notice_label.text())
+
+            self.model.start_scan()
+            self.wait_idle()
+            self.assertIsNot(self.model.snapshot, previous)
+            self.assertEqual(self.model.snapshot.report.file_count, 1)
+            self.assertEqual(self.model.snapshot.report.scope, ScanScope.EXTERNAL)
+            self.assertFalse(self.model.cleanup_current)
 
     @unittest.skipUnless(sys.platform == "darwin", "Очистка работает в macOS")
     def test_cleanup_checkbox_keeper_and_group_selection_in_qt(self) -> None:
