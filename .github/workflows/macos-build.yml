@@ -21,12 +21,13 @@ permissions:
 jobs:
   build:
     runs-on: macos-26
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -50,3 +51,15 @@ jobs:
 
       - name: Audit mounted image and generate candidate SBOM
         run: bash packaging/macos/audit_dmg.sh dist/macos
+
+      - name: Measure dense duplicate UI and selection
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            if git diff --quiet HEAD^1 HEAD -- tools/dense_duplicate_benchmark.py tools/run_dense_duplicate_benchmark.sh services/cleanup_plan.py models/scan_result.py models/cleanup.py qt_ui/duplicates_page.py qt_ui/presentation.py qt_ui/table_models.py qt_ui/widgets.py qt_ui/theme.py; then
+              echo "No dense duplicate benchmark inputs changed."
+              exit 0
+            fi
+          fi
+          bash tools/run_dense_duplicate_benchmark.sh .venv-macos/bin/python
