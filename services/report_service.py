@@ -249,7 +249,10 @@ def export_report(report: ScanResult, destination: Path) -> None:
     )
     with TemporaryDirectory(prefix=".storagecleaner-report-", dir=destination.parent) as directory:
         staged = Path(directory) / destination.name
-        with staged.open("x", encoding="utf-8", newline="\n") as stream:
+        with open(
+            staged, "x", encoding="utf-8", newline="\n",
+            opener=lambda filename, flags: os.open(filename, flags, 0o600),
+        ) as stream:
             for fragment in content:
                 stream.write(fragment)
         if sys.platform == "darwin":

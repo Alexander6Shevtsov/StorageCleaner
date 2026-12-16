@@ -1,6 +1,7 @@
 import json
+import os
+import stat
 from dataclasses import replace
-from pathlib import Path
 from unittest.mock import patch
 
 from core.errors import ScanCancelled
@@ -48,6 +49,19 @@ class ReportServiceTests(FilesystemTestCase):
         self.assertIn("данные.bin", content)
         self.assertIn("не гарантирует безопасность удаления", content)
 
+    def test_export_uses_owner_only_posix_permissions_with_permissive_umask(self) -> None:
+        self.write_file("private.bin")
+        report = scan_folders([self.root], self.cancel)
+        previous_mask = os.umask(0)
+        try:
+            for extension in (".json", ".md"):
+                with self.subTest(extension=extension):
+                    destination = self.root / f"private{extension}"
+                    export_report(report, destination)
+                    self.assertEqual(stat.S_IMODE(destination.stat().st_mode), 0o600)
+        finally:
+            os.umask(previous_mask)
+
     def test_existing_destination_is_never_overwritten(self) -> None:
         destination = self.write_file("report.json", b"original")
         report = scan_folders([self.root], self.cancel)
@@ -80,7 +94,7 @@ class ReportServiceTests(FilesystemTestCase):
     def test_export_permission_error_is_propagated(self) -> None:
         report = scan_folders([self.root], self.cancel)
         with patch.object(
-            Path, "open", side_effect=PermissionError("Нет доступа")
+            report_service, "open", create=True, side_effect=PermissionError("Нет доступа")
         ):
             with self.assertRaises(PermissionError):
                 export_report(report, self.root / "report.json")

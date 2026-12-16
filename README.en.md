@@ -22,7 +22,7 @@ A desktop utility for local, read-only storage analysis, exact duplicate detecti
 - See the logical size of duplicate copies and search, filter and sort results.
 - Find large files by size, name, extension and path. Browse folder sizes level by level.
 - Run scans in the background with progress reporting and cancellation.
-- Export JSON and Markdown reports without overwriting existing files.
+- Export JSON and Markdown reports without overwriting existing files, requesting owner-only POSIX mode `0600`.
 - Switch between light, dark and system themes; persist preferences.
 
 ## Screenshots
@@ -119,6 +119,8 @@ Cleanup requires an eligible directory on a writable local APFS volume with owne
 You can cancel the remaining transfers. The app refreshes the original scope and analysis settings after cleanup. Reported sizes are logical file sizes. Moving files to Trash does not itself free disk space.
 
 ### Journal and recovery
+
+Exported reports can contain file names, ZIP entry names, hashes and error details. Review their contents before sharing. POSIX mode is not encryption and does not override ACLs or the rules of the selected storage or cloud service.
 
 The SQLite journal lives at `~/Library/Application Support/StorageCleaner/operations.sqlite3`. The app records the confirmed plan and its checkpoints before changing files. On the next launch, it reconciles interrupted operations and reports them. A transfer with an unconfirmed Trash result remains for manual review.
 
