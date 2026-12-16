@@ -1,0 +1,111 @@
+from dataclasses import replace
+from datetime import UTC, datetime
+from pathlib import Path
+import unittest
+
+from models.cleanup import CleanupItem, CleanupMode, CleanupPlan
+from models.scan_result import (
+    CleanupEvidence, CleanupMetadata, ExactDuplicateGroup, FileFingerprint, FileRecord, ScanResult, ScanScope,
+)
+from services.cleanup_plan import _plan_indexes, validate_plan
+
+
+class CleanupPlanIndexTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.root = Path("/synthetic-cleanup")
+        metadata = CleanupMetadata(0o600, 501, 20, 0, ())
+        evidence = CleanupEvidence(self.root, (), (1, 2), 0, 0, metadata)
+        self.records = tuple(
+            FileRecord(
+                directory=self.root, name=f"{index:04d}.bin", file=f"Disk/{index:04d}.bin",
+                sha256=f"{index // 2:064x}",
+                fingerprint=FileFingerprint(1, index + 1, 64, 0, 0, 1),
+                cleanup=evidence, scan_root=self.root,
+            )
+            for index in range(24)
+        )
+        self.groups = tuple(
+            ExactDuplicateGroup(keeper.sha256, 64, (keeper.file, target.file), 2, 64)
+            for keeper, target in zip(self.records[::2], self.records[1::2], strict=True)
+        )
+        self.report = ScanResult(
+            datetime.now(UTC), (str(self.root),), self.records, self.groups, (), (),
+            scan_roots=(self.root,),
+        )
+        self.item = CleanupItem(self.records[0], self.records[1])
+        self.plan = CleanupPlan((self.item,), report_created_utc=self.report.created_utc)
+
+    def test_sparse_index_retains_only_relevant_paths_and_group_members(self) -> None:
+        groups, records = _plan_indexes(self.report, self.plan, {self.item.target.path})
+        self.assertEqual(groups, {(64, self.item.target.sha256): {self.item.keeper.file, self.item.target.file}})
+        self.assertEqual(records, {self.item.keeper.path: self.item.keeper, self.item.target.path: self.item.target})
+        validate_plan(self.report, self.plan)
+
+    def test_large_group_index_does_not_copy_unselected_names(self) -> None:
+        records = tuple(replace(record, sha256=self.item.keeper.sha256) for record in self.records)
+        group = ExactDuplicateGroup(
+            records[0].sha256, 64, tuple(record.file for record in records), len(records), 64 * (len(records) - 1),
+        )
+        report = replace(self.report, inventory=records, exact_duplicates=(group,))
+        plan = replace(self.plan, items=(CleanupItem(records[0], records[1]),))
+        groups, indexed = _plan_indexes(report, plan, {records[1].path})
+        self.assertEqual(groups, {(64, records[0].sha256): {records[0].file, records[1].file}})
+        self.assertEqual(len(indexed), 2)
+        validate_plan(report, plan)
+
+    def test_last_path_entry_preserves_original_validation_semantics(self) -> None:
+        shadow = replace(self.item.keeper, file="Disk/other-label")
+        with self.assertRaises(ValueError):
+            validate_plan(replace(self.report, inventory=(*self.records, shadow)), self.plan)
+        validate_plan(replace(self.report, inventory=(shadow, *self.records)), self.plan)
+
+    def test_last_group_entry_preserves_original_validation_semantics(self) -> None:
+        shadow = replace(self.groups[0], files=(self.item.target.file,))
+        with self.assertRaises(ValueError):
+            validate_plan(replace(self.report, exact_duplicates=(*self.groups, shadow)), self.plan)
+        validate_plan(replace(self.report, exact_duplicates=(shadow, *self.groups)), self.plan)
+
+    def test_sparse_index_rejects_missing_or_changed_records_and_membership(self) -> None:
+        for report in (
+            replace(self.report, inventory=self.records[1:]),
+            replace(self.report, exact_duplicates=self.groups[1:]),
+            replace(self.report, scan_roots=(self.root / "other",)),
+            replace(self.report, scope=ScanScope.MAC),
+        ):
+            with self.subTest(report=report.scope), self.assertRaises(ValueError):
+                validate_plan(report, self.plan)
+        changed = replace(self.item.target, fingerprint=replace(self.item.target.fingerprint, modified_ns=1))
+        with self.assertRaises(ValueError):
+            validate_plan(self.report, replace(self.plan, items=(CleanupItem(self.item.keeper, changed),)))
+
+    def test_sparse_and_dense_paths_reject_duplicate_and_reciprocal_operations(self) -> None:
+        reverse = CleanupItem(self.item.target, self.item.keeper)
+        other_items = tuple(
+            CleanupItem(keeper, target) for keeper, target in zip(self.records[2::2], self.records[3::2], strict=True)
+        )
+        for items in ((self.item, self.item), (self.item, reverse), (self.item, reverse, *other_items)):
+            with self.subTest(count=len(items)), self.assertRaises(ValueError):
+                validate_plan(self.report, replace(self.plan, items=items))
+
+    def test_dense_plan_retains_full_index_and_validates_both_modes(self) -> None:
+        items = tuple(
+            CleanupItem(keeper, target) for keeper, target in zip(self.records[::2], self.records[1::2], strict=True)
+        )
+        for mode in CleanupMode:
+            plan = replace(self.plan, items=items, mode=mode)
+            groups, records = _plan_indexes(self.report, plan, {item.target.path for item in items})
+            self.assertEqual(len(groups), len(self.groups))
+            self.assertEqual(len(records), len(self.records))
+            validate_plan(self.report, plan)
+
+    def test_sparse_index_rejects_aliasing_identity_and_metadata_change(self) -> None:
+        for changed in (
+            replace(self.item.target, fingerprint=replace(self.item.target.fingerprint, inode=self.item.keeper.fingerprint.inode)),
+            replace(self.item.target, fingerprint=replace(self.item.target.fingerprint, links=2)),
+            replace(self.item.target, cleanup=None),
+            replace(self.item.target, cleanup=replace(self.item.target.cleanup, metadata=replace(self.item.target.cleanup.metadata, mode=0o644))),
+        ):
+            report = replace(self.report, inventory=(self.records[0], changed, *self.records[2:]))
+            plan = replace(self.plan, items=(CleanupItem(self.item.keeper, changed),))
+            with self.subTest(changed=changed), self.assertRaises(ValueError):
+                validate_plan(report, plan)
