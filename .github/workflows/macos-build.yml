@@ -47,3 +47,6 @@ jobs:
           cd dist/macos
           shasum -a 256 -c *.dmg.sha256
           echo 'Local runner validation only; no binary artifacts uploaded.'
+
+      - name: Audit mounted image and generate candidate SBOM
+        run: bash packaging/macos/audit_dmg.sh dist/macos

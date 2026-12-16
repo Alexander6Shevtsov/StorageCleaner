@@ -1,6 +1,7 @@
 import argparse
 import hashlib
 import json
+import os
 import plistlib
 import re
 import subprocess
@@ -9,7 +10,7 @@ from zipfile import ZipFile
 
 from PyInstaller.archive.readers import CArchiveReader
 
-from verify_bundle import MACHO_MAGIC
+from verify_bundle import MACHO_MAGIC, verify_matching_inventory
 
 
 QT_SOURCES = "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/"
@@ -205,11 +206,12 @@ def inspect_macho(path: Path) -> dict:
     return values
 
 
-def bundle_entry(app: Path, path: Path) -> dict:
+def bundle_entry(app: Path, path: Path, *, raw_symlinks: bool = False) -> dict:
     relative = path.relative_to(app).as_posix()
     component = {"type": "file", "bom-ref": f"file:{relative}", "name": relative}
     if path.is_symlink():
-        component["properties"] = properties("file", {"symlink-target": path.readlink().as_posix()})
+        target = os.readlink(path) if raw_symlinks else path.readlink().as_posix()
+        component["properties"] = properties("file", {"symlink-target": target})
         return component
     component["hashes"] = digest(path)
     with path.open("rb") as stream:
@@ -240,16 +242,24 @@ def main() -> None:
     parser.add_argument("app", type=Path)
     parser.add_argument("dmg", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--reference-app", type=Path, help="Compare file hashes and symlink targets with the pre-image app.")
     args = parser.parse_args()
+    if args.reference_app is not None:
+        try:
+            count = verify_matching_inventory(args.reference_app, args.app)
+        except ValueError as failure:
+            parser.error(str(failure))
+        print(f"Mounted app matches pre-image inventory: {count} files and symlinks")
     with (args.app / "Contents/Info.plist").open("rb") as stream:
         info = plistlib.load(stream)
-    files = [
-        bundle_entry(args.app, path) for path in sorted(args.app.rglob("*"))
-        if path.is_symlink() or path.is_file()
-    ]
     image = {"type": "file", "bom-ref": "disk-image", "name": args.dmg.name,
              "hashes": digest(args.dmg)}
     audited = image["hashes"][0]["content"] == AUDITED_DMG
+    files = [
+        bundle_entry(args.app, path, raw_symlinks=not audited)
+        for path in sorted(args.app.rglob("*"))
+        if path.is_symlink() or path.is_file()
+    ]
     if audited and inventory_sha256(files) != AUDITED_BUNDLE_INVENTORY:
         parser.error("The application inventory does not match the audited DMG.")
     if not audited:
