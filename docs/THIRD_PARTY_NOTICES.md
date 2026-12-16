@@ -17,8 +17,8 @@ StorageCleaner © 2026 Александр Шевцов. Собственный �
 | PySide6 Essentials и Shiboken | 6.12.1 | Qt for Python © The Qt Company и участники Qt Project. Выбран вариант LGPLv3. Сторонние атрибуции Qt for Python и список файлов поставщика находятся в прилагаемых SPDX. |
 | Код из заголовков C API NumPy в Shiboken | 2.4.6 | BSD-3-Clause. Copyright © 2005–2025 NumPy Developers. См. `NumPy-2.4.6.txt`. |
 | Public Suffix List в QtNetwork | `e452c7058d6946bd76952b128c12f5ce87a5acb8` | MPL-2.0. Исходный список создан Jo Hermans и поддерживается сообществом Public Suffix List. Текст MPL-2.0 включён в `QtBase-6.12.1-third-party.txt`. Сценарий из `LGPL_SOURCES.md` получает исходник этой ревизии под MPL-2.0. |
-| CPython, стандартная библиотека и бинарные расширения | 3.14.10 | Python Software Foundation License и лицензии включённых компонентов. См. `CPython-3.14.10.txt` и `CPython-third-party.rst`. |
-| OpenSSL | 3.5.9 | Apache-2.0. OpenSSL Project Authors. См. `OpenSSL-3.5.9.txt`. |
+| CPython, стандартная библиотека и бинарные расширения | 3.14.11 | Python Software Foundation License и лицензии включённых компонентов. См. `CPython-3.14.11.txt` и `CPython-third-party.rst`. |
+| OpenSSL | 3.5.10 | Apache-2.0. OpenSSL Project Authors. См. `OpenSSL-3.5.10.txt`. |
 | XZ Utils / liblzma | 5.2.3 | Код liblzma в расширении `_lzma` выпущен в public domain. См. `XZ-5.2.3.txt`. |
 | Zstandard | 1.5.7 | BSD-3-Clause. Meta Platforms, Inc. и аффилированные лица. См. `Zstandard-1.5.7.txt`. |
 | HACL* в расширениях CPython для хеширования | `8ba599b2f6c9701b3dc961db895b0856a2210f76` | MIT. INRIA, CMU, Microsoft Corporation и HACL* Contributors. См. `HACL-star-8ba599b.txt`. |
@@ -34,11 +34,12 @@ CPython используется в сборке python.org для macOS. Нат
 `packaging/macos/requirements.txt`. NumPy используется при сборке Shiboken
 и не требуется для запуска StorageCleaner. SPDX-файлы Qt for Python описывают
 поставку колёс, включая модули и инструменты, за пределами данного пакета.
-SBOM и подтверждения происхождения конкретного DMG приведены в
+Версии CPython и OpenSSL в таблице относятся к текущей конфигурации сборки. Повторная проверка фактического состава нового DMG обязательна. [Обновление runtime](PYTHON_RUNTIME_UPDATE.md).
+SBOM и подтверждения происхождения исторического DMG приведены в
 [отчёте аудита](DISTRIBUTION_COMPLIANCE.md).
 
 [Qt Licensing](https://doc.qt.io/qt-6.12/licensing.html) ·
 [Third-Party Code Used in Qt](https://doc.qt.io/qt-6/licenses-used-in-qt.html) ·
 [Qt for Python Licenses](https://doc.qt.io/qtforpython-6/licenses.html) ·
 [PyInstaller License](https://pyinstaller.org/en/stable/license.html) ·
-[CPython macOS BuildScript](https://github.com/python/cpython/tree/v3.14.10/Mac/BuildScript)
+[CPython macOS BuildScript](https://github.com/python/cpython/tree/v3.14.11/Mac/BuildScript)

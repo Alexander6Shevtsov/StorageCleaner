@@ -1,12 +1,14 @@
 # Сборка StorageCleaner для macOS
 
-Локальная сборка для Apple Silicon использует CPython 3.14.10 с python.org,
+Локальная сборка для Apple Silicon использует CPython 3.14.11 с python.org,
 PyInstaller 6.22.3 и Qt/PySide6 Essentials/shiboken6 6.12.1. Используйте
 Xcode или Command Line Tools с `lipo` и `otool`. macOS предоставляет
 `codesign`, `hdiutil` и `shasum`.
 
 Для приложения поддерживается Python 3.14.x. Сценарий сборки требует
-нативный CPython 3.14.10 ARM64 и проверяет точные версии зависимостей.
+нативный CPython 3.14.11 ARM64 и проверяет точные версии зависимостей.
+Сборка также проверяет OpenSSL 3.5.10, предусмотренный официальным macOS BuildScript CPython 3.14.11.
+Исторические результаты ниже относятся к прежним версиям runtime; новый пакет требует повторной приёмки. [Обновление runtime](PYTHON_RUNTIME_UPDATE.md).
 Колёса Qt для macOS имеют теги `cp310-abi3-macosx_14_0_universal2`.
 Выпуск содержит один ARM64-срез на файл
 Mach-O. Документация Qt 6.12 указывает macOS 14.4. В ARM64-срезах
@@ -19,7 +21,7 @@ Mach-O. Совместимость с конкретной версией macOS 
 [PySide6 Essentials на PyPI](https://pypi.org/project/PySide6-Essentials/6.12.1/) ·
 [shiboken6 на PyPI](https://pypi.org/project/shiboken6/6.12.1/) ·
 [Qt 6.12 для macOS](https://doc.qt.io/qt-6.12/macos.html) ·
-[CPython 3.14.10](https://www.python.org/downloads/release/python-31410/)
+[CPython 3.14.11](https://www.python.org/downloads/release/python-31411/)
 
 ## Локальная сборка
 
@@ -88,7 +90,7 @@ Developer ID и нотарификации Apple приведён в отчёт�
 с изменениями исходного кода Python, ресурсов, конфигурации сборки или включаемых лицензионных материалов на ARM64-раннере `macos-26`.
 Он использует тот же сценарий и проверяет SHA-256 образа. DMG и .app
 остаются на временном runner: загрузки артефактов и публикации релизов нет.
-Оба workflow берут CPython 3.14.10 из `.python-version`. Обычный CI проверяет исходники в серии Python 3.14.
+Оба workflow берут CPython 3.14.11 из `.python-version`. Обычный CI проверяет исходники в серии Python 3.14.
 
 ## Проверки StorageCleaner 1.0.0
 
