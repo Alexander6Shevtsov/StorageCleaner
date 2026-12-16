@@ -2,6 +2,9 @@ import sys
 
 
 def main() -> int:
+    if sys.argv[1:] == ["--runtime-info"]:
+        from qt_ui.runtime_info import print_runtime_info
+        return print_runtime_info()
     try:
         from qt_ui.application import run_application
     except ModuleNotFoundError as failure:

@@ -20,7 +20,7 @@ StorageCleaner © 2026 Александр Шевцов. Собственный �
 | CPython, стандартная библиотека и бинарные расширения | 3.14.11 | Python Software Foundation License и лицензии включённых компонентов. См. `CPython-3.14.11.txt` и `CPython-third-party.rst`. |
 | OpenSSL | 3.5.10 | Apache-2.0. OpenSSL Project Authors. См. `OpenSSL-3.5.10.txt`. |
 | XZ Utils / liblzma | 5.2.3 | Код liblzma в расширении `_lzma` выпущен в public domain. См. `XZ-5.2.3.txt`. |
-| Zstandard | 1.5.7 | BSD-3-Clause. Meta Platforms, Inc. и аффилированные лица. См. `Zstandard-1.5.7.txt`. |
+| Zstandard | 1.6.0 | BSD-3-Clause. Meta Platforms, Inc. и аффилированные лица. См. `Zstandard-1.6.0.txt`. |
 | HACL* в расширениях CPython для хеширования | `8ba599b2f6c9701b3dc961db895b0856a2210f76` | MIT. INRIA, CMU, Microsoft Corporation и HACL* Contributors. См. `HACL-star-8ba599b.txt`. |
 | libmpdec в `_decimal` CPython | 4.0.1 | BSD-2-Clause. Stefan Krah. См. `libmpdec-4.0.1.txt`. |
 | PyInstaller | 6.22.3 | Bootloader и loader под GPL-2.0-or-later с Bootloader Exception. Встроенные runtime hooks и вспомогательные модули под Apache-2.0. См. `PyInstaller-6.22.3.txt`. |
@@ -34,7 +34,7 @@ CPython используется в сборке python.org для macOS. Нат
 `packaging/macos/requirements.txt`. NumPy используется при сборке Shiboken
 и не требуется для запуска StorageCleaner. SPDX-файлы Qt for Python описывают
 поставку колёс, включая модули и инструменты, за пределами данного пакета.
-Версии CPython и OpenSSL в таблице относятся к текущей конфигурации сборки. Повторная проверка фактического состава нового DMG обязательна. [Обновление runtime](PYTHON_RUNTIME_UPDATE.md).
+Версии CPython, OpenSSL и Zstandard в таблице относятся к текущей конфигурации сборки. Повторная проверка фактического состава нового DMG обязательна. [Обновление runtime](PYTHON_RUNTIME_UPDATE.md).
 SBOM и подтверждения происхождения исторического DMG приведены в
 [отчёте аудита](DISTRIBUTION_COMPLIANCE.md).
 

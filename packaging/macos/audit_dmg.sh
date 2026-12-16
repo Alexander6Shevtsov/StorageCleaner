@@ -31,6 +31,7 @@ attached=1
 mounted="$mount_dir/StorageCleaner.app"
 codesign --verify --deep --strict --verbose=1 "$mounted"
 "$python" -IB "$config/verify_bundle.py" "$mounted" "$version"
+"$python" -B "$config/verify_runtime.py" "$mounted"
 "$python" -B "$config/generate_sbom.py" "$mounted" "$dmg" "$sbom" --reference-app "$app"
 "$python" -B - "$sbom" "$dmg" <<'PY'
 import hashlib

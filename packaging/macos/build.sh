@@ -29,13 +29,16 @@ import importlib.metadata
 import platform
 import ssl
 import sys
+from compression import zstd
 from pathlib import Path
 
 if (sys.platform, platform.machine(), sys.version_info[:3]) != ("darwin", "arm64", (3, 14, 11)):
     sys.exit("The release build requires native CPython 3.14.11 on Apple Silicon.")
 if ssl.OPENSSL_VERSION_NUMBER != 0x305000A0:
     sys.exit(f"The release build requires OpenSSL 3.5.10; found {ssl.OPENSSL_VERSION}.")
-print(f"Build runtime: CPython {platform.python_version()}, {ssl.OPENSSL_VERSION}")
+if zstd.zstd_version_info != (1, 6, 0):
+    sys.exit(f"The release build requires Zstandard 1.6.0; found {zstd.zstd_version_info}.")
+print(f"Build runtime: CPython {platform.python_version()}, {ssl.OPENSSL_VERSION}, Zstandard 1.6.0")
 
 for line in Path(sys.argv[1]).read_text().splitlines():
     if "==" not in line:
