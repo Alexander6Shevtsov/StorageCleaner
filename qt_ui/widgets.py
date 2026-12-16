@@ -28,7 +28,7 @@ from PySide6.QtWidgets import (
 )
 
 from qt_ui.icons import icon
-from qt_ui.presentation import RowGroup, TableRow, compact_size, local_number
+from qt_ui.presentation import RowGroup, TableRow, local_number
 from qt_ui.table_models import (
     MATCH_ROLE, ModelIndex, ResultFilterModel, ResultTreeModel,
 )

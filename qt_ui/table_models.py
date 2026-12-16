@@ -14,9 +14,7 @@ from PySide6.QtGui import QFont, QIcon
 from qt_ui.presentation import RowGroup, TableRow, compact_size, local_number
 
 SORT_ROLE = int(Qt.ItemDataRole.UserRole)
-SEARCH_ROLE = SORT_ROLE + 1
 GROUP_ROLE = SORT_ROLE + 2
-DETAIL_ROLE = SORT_ROLE + 3
 MATCH_ROLE = SORT_ROLE + 4
 type ModelIndex = QModelIndex | QPersistentModelIndex
 
@@ -125,10 +123,6 @@ class ResultTreeModel(QAbstractItemModel):
             font = QFont()
             font.setWeight(QFont.Weight.DemiBold)
             return font
-        if role == SEARCH_ROLE:
-            return group.search_text
-        if role == DETAIL_ROLE:
-            return record.detail
         if role == SORT_ROLE:
             return -1 if value is None else value
         if role == MATCH_ROLE:
