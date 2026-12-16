@@ -215,6 +215,8 @@ class ResultFilterModel(QSortFilterProxyModel):
         self.beginFilterChange()
         self.query = normalized
         self.endFilterChange(QSortFilterProxyModel.Direction.Rows)
+        if not self.dynamicSortFilter() and self.sortColumn() >= 0:
+            self.sort(self.sortColumn(), self.sortOrder())
 
     def set_criterion(self, criterion: str) -> None:
         if criterion == self.criterion:
@@ -222,6 +224,8 @@ class ResultFilterModel(QSortFilterProxyModel):
         self.beginFilterChange()
         self.criterion = criterion
         self.endFilterChange(QSortFilterProxyModel.Direction.Rows)
+        if not self.dynamicSortFilter() and self.sortColumn() >= 0:
+            self.sort(self.sortColumn(), self.sortOrder())
 
     def filterAcceptsRow(self, source_row: int, source_parent: ModelIndex) -> bool:
         if source_parent.isValid():

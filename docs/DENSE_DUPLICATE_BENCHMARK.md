@@ -31,3 +31,17 @@ ARM64 job 153627412442, commit `d6f969c`, 15 trials passed all selection and pla
 ## First UI optimization
 
 Cache case-folded or numeric sort keys for one column per source model, by sibling group; reset on structural changes, invalidate reason keys on keeper/mode changes. Access immutable group search text directly. For the cleanup view only, disable automatic dynamic sorting of immutable columns on selection notifications; explicitly re-sort mutable reason column after keeper/mode/invalidation changes. Bulk checkbox changes publish only CheckStateRole, preserving selection details, counts and model notifications. Keep selection eligibility, exact plan validation, all cleanup safety rules and source report unchanged. Add regression tests for cached sort/filter/reset and keeper/checkbox reason sorting. Full 15-run comparison and CI pending. No timing target is treated as achieved until measured.
+
+### First optimization measurements (not accepted for merge)
+
+Head `59b6c60`, ARM64 build job 153658945021: all 15 synthetic trials completed. Median synchronous seconds, peak RSS MiB:
+
+| Records / profile | Snapshot | Restore filter | Mode | Select all (content) | Validate | Peak RSS |
+|---|---:|---:|---:|---:|---:|---:|
+| 10k one group | 0.570 | 0.415 | 0.161 | 0.216 | 0.381 | 150.297 |
+| 10k pairs | 0.478 | 0.309 | 0.557 | 0.416 | 0.227 | 142.734 |
+| 50k one group | 4.100 | 2.723 | 1.121 | 1.571 | 2.116 | 379.297 |
+| 50k pairs | 3.269 | 2.249 | 4.303 | 2.942 | 1.373 | 347.281 |
+| 100k one group | 7.140 | 4.659 | 2.072 | 2.725 | 3.897 | 665.750 |
+
+100k expand 5.943 s. 50k pairs invalidation regressed from 0.023 s to 2.809 s. The faster timings are preliminary: push CI job 153658700845 failed test_cached_sort_keys_refresh_after_group_reset_and_filter after restoring the filter (Zulu appeared before alpha). Disabling dynamic sorting left newly visible rows unsorted. Restore the explicit active sort after query/criterion changes when dynamic sorting is disabled. Preserve the failing regression test; rerun the full matrix. Do not treat the measured speedup as accepted until correctness passes. Native GUI responsiveness remains unverified.
