@@ -1,5 +1,7 @@
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from datetime import datetime
+from itertools import chain
 from pathlib import Path
 from threading import Event
 
@@ -116,8 +118,22 @@ def _file_row(record: FileRecord, note: str = "", warning: bool = False) -> Tabl
     )
 
 
-def _row_group(summary: TableRow, children: tuple[TableRow, ...]) -> RowGroup:
-    search = "\n".join(entry.detail for entry in (summary, *children)).casefold()
+def _file_rows(records: Iterable[FileRecord], cancel: Event) -> tuple[TableRow, ...]:
+    rows = []
+    for record in records:
+        check_cancel(cancel)
+        rows.append(_file_row(record))
+    return tuple(rows)
+
+
+def _row_group(summary: TableRow, children: tuple[TableRow, ...], cancel: Event) -> RowGroup:
+    def search_parts() -> Iterator[str]:
+        for entry in chain((summary,), children):
+            check_cancel(cancel)
+            yield entry.detail
+
+    search = "\n".join(search_parts()).casefold()
+    check_cancel(cancel)
     return RowGroup(summary, children, search)
 
 
@@ -170,14 +186,14 @@ def prepare_report(report: ScanResult, cancel: Event) -> PreparedReport:
     zip_exact: list[RowGroup] = []
     for group, names in visible_duplicates:
         check_cancel(cancel)
-        members = tuple(_file_row(lookup[name]) for name in names)
+        members = _file_rows((lookup[name] for name in names), cancel)
         count = len(group.files)
         summary = TableRow(
             members[0].name, "",
             group.size, group.sha256, count, group.possible_local_bytes,
             "Полностью одинаковое содержимое. Указан логический объём копий.",
         )
-        prepared = _row_group(summary, members)
+        prepared = _row_group(summary, members, cancel)
         duplicates.append(prepared)
         if any(lookup[name].suffix.casefold() == ".zip" for name in names):
             zip_exact.append(prepared)
@@ -191,7 +207,7 @@ def prepare_report(report: ScanResult, cancel: Event) -> PreparedReport:
         files = group.files[:rows_left - 1] if limited else group.files
         rows_left -= len(files) + 1
         tables_truncated |= len(files) < len(group.files)
-        members = tuple(_file_row(record) for record in files)
+        members = _file_rows(files, cancel)
         archives = count_phrase(len(group.files), "архив", "архива", "архивов")
         entries = count_phrase(group.entry_count, "запись", "записи", "записей")
         summary = TableRow(
@@ -200,7 +216,7 @@ def prepare_report(report: ScanResult, cancel: Event) -> PreparedReport:
             "SHA-256 манифеста содержимого. Совпадение не доказывает "
             "взаимозаменяемость и не прибавляет экономию.",
         )
-        zip_content.append(_row_group(summary, members))
+        zip_content.append(_row_group(summary, members, cancel))
     ambiguous: list[RowGroup] = []
     for record in report.inventory if report.zip_analyzed else ():
         check_cancel(cancel)
@@ -218,7 +234,7 @@ def prepare_report(report: ScanResult, cancel: Event) -> PreparedReport:
                 )
             notes.append("Все варианты имён без сокращений доступны в JSON.")
             entry = _file_row(record, "\n".join(notes), warning=True)
-            ambiguous.append(_row_group(entry, ()))
+            ambiguous.append(_row_group(entry, (), cancel))
     issues: list[RowGroup] = []
     zip_issues: list[RowGroup] = []
     for issue in issue_rows:
@@ -231,7 +247,7 @@ def prepare_report(report: ScanResult, cancel: Event) -> PreparedReport:
             _file_row(record, note, warning=True) if record is not None else
             TableRow(Path(issue.file).name, issue.file, None, note=note, warning=True)
         )
-        prepared = _row_group(entry, ())
+        prepared = _row_group(entry, (), cancel)
         issues.append(prepared)
         if (issue.error.startswith("ZIP:")
                 or issue.file.casefold().endswith(".zip")):
