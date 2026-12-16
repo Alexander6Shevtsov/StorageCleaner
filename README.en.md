@@ -47,13 +47,13 @@ The four Qt sections with synthetic data. [Both themes for every screen](docs/UI
 | Analysis | Independent scanning, hashing and ZIP comparison core |
 | Data and services | Separate models, cleanup planning, safety checks, Trash and report export |
 | UI | PySide6 / Qt Widgets, Qt Model-View, QThread; Tkinter fallback |
-| Testing | unittest and Qt Test cover analysis, cleanup and the interface on Python 3.14.10 |
-| CI | GitHub Actions for Python 3.14.10 on push and pull request |
+| Testing | unittest and Qt Test cover analysis, cleanup and the interface on Python 3.14.11 |
+| CI | GitHub Actions for Python 3.14.11 on push and pull request |
 | Packaging | PyInstaller onedir, ARM64 app bundle and DMG, ad-hoc signature and SHA-256 verification |
 
 ## Run from source
 
-Python 3.14.x is the supported series. The `.python-version` file pins CPython 3.14.10 for CI and reproducible builds. The pinned Qt binaries declare macOS 26.0 as their technical minimum; the local packaged app was tested on macOS 27.2.1.
+Python 3.14.x is the supported series. The `.python-version` file pins CPython 3.14.11 for CI and reproducible builds. The pinned Qt binaries declare macOS 26.0 as their technical minimum; the local packaged app was tested on macOS 27.2.1.
 
 ```bash
 python3.14 -m venv .venv

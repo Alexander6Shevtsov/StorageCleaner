@@ -16,7 +16,8 @@ QT_SOURCES = "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules
 PYSIDE_SOURCES = (
     "https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.12.1-src/"
 )
-CPYTHON_SOURCES = "https://www.python.org/ftp/python/3.14.10/Python-3.14.10.tar.xz"
+CPYTHON_VERSION = "3.14.11"
+OPENSSL_VERSION = "3.5.10"
 PSL_SOURCE = ("https://raw.githubusercontent.com/publicsuffix/list/"
               "e452c7058d6946bd76952b128c12f5ce87a5acb8/public_suffix_list.dat")
 QT_COPYRIGHT = "The Qt Company Ltd. and contributors"
@@ -55,7 +56,10 @@ def library(reference: str, name: str, version: str, license_name: str,
     }
 
 
-def bundled_libraries() -> list[dict]:
+def bundled_libraries(*, historical: bool = False) -> list[dict]:
+    python_version = "3.14.10" if historical else CPYTHON_VERSION
+    openssl_version = "3.5.9" if historical else OPENSSL_VERSION
+    python_sources = f"https://www.python.org/ftp/python/{python_version}/Python-{python_version}.tar.xz"
     libraries = [
         library("qtbase", "Qt Base", "6.12.1", "LGPL-3.0-only and embedded third-party terms",
                 QT_SOURCES, QT_COPYRIGHT, "QtCore, QtDBus, QtGui, QtNetwork, QtWidgets and two plugins."),
@@ -67,8 +71,8 @@ def bundled_libraries() -> list[dict]:
                 PYSIDE_SOURCES, QT_COPYRIGHT, "Six bindings, libpyside6 and package initializer."),
         library("shiboken", "Shiboken6 (selected files)", "6.12.1", "LGPL-3.0-only and embedded third-party terms",
                 PYSIDE_SOURCES, QT_COPYRIGHT, "Binding, runtime library and package initializer."),
-        library("cpython", "CPython", "3.14.10", "PSF-2.0 and embedded third-party terms",
-                CPYTHON_SOURCES, "Python Software Foundation and contributors",
+        library("cpython", "CPython", python_version, "PSF-2.0 and embedded third-party terms",
+                python_sources, "Python Software Foundation and contributors",
                 "Python.framework, base_library.zip, stdlib in PYZ and CPython extension modules."),
         library("pyinstaller", "PyInstaller bootloader and loader", "6.22.3",
                 "GPL-2.0-or-later with the PyInstaller Bootloader Exception",
@@ -78,8 +82,8 @@ def bundled_libraries() -> list[dict]:
         library("pyinstaller-hooks", "PyInstaller runtime hooks and helpers", "6.22.3", "Apache-2.0",
                 "https://github.com/pyinstaller/pyinstaller/tree/v6.22.3",
                 "PyInstaller Development Team", "pyi_rth_inspect, pyi_rth_pyside6 and _pyi_rth_utils."),
-        library("openssl", "OpenSSL", "3.5.9", "Apache-2.0",
-                "https://github.com/openssl/openssl/releases/tag/openssl-3.5.9",
+        library("openssl", "OpenSSL", openssl_version, "Apache-2.0",
+                f"https://github.com/openssl/openssl/releases/tag/openssl-{openssl_version}",
                 "OpenSSL Project Authors", "libcrypto.3.dylib and libssl.3.dylib from python.org CPython."),
         library("zstd", "Zstandard", "1.5.7", "BSD-3-Clause",
                 "https://github.com/facebook/zstd/tree/v1.5.7", "Meta Platforms, Inc. and affiliates",
@@ -88,9 +92,9 @@ def bundled_libraries() -> list[dict]:
                 "https://github.com/tukaani-project/xz/tree/v5.2.3",
                 "XZ Utils authors", "Static code in CPython _lzma."),
         library("hacl", "HACL*", "8ba599b2f6c9701b3dc961db895b0856a2210f76", "MIT",
-                CPYTHON_SOURCES, "INRIA, CMU, Microsoft Corporation and HACL* Contributors",
+                python_sources, "INRIA, CMU, Microsoft Corporation and HACL* Contributors",
                 "Static code in CPython _blake2, _md5, _sha1, _sha2 and _sha3."),
-        library("mpdec", "libmpdec", "4.0.1", "BSD-2-Clause", CPYTHON_SOURCES,
+        library("mpdec", "libmpdec", "4.0.1", "BSD-2-Clause", python_sources,
                 "Stefan Krah", "Static code in CPython _decimal."),
         library("pcre2", "PCRE2", "10.49", "BSD-3-Clause with PCRE2 Binary-Like Packages Exception",
                 QT_SOURCES, "University of Cambridge and contributors", "Static code in QtCore."),
@@ -248,7 +252,13 @@ def main() -> None:
     audited = image["hashes"][0]["content"] == AUDITED_DMG
     if audited and inventory_sha256(files) != AUDITED_BUNDLE_INVENTORY:
         parser.error("The application inventory does not match the audited DMG.")
-    libraries = bundled_libraries()
+    if not audited:
+        resources = args.app / "Contents/Resources/Licenses"
+        for filename in (f"CPython-{CPYTHON_VERSION}.txt", f"OpenSSL-{OPENSSL_VERSION}.txt"):
+            if not (resources / filename).is_file():
+                parser.error(f"Bundle lacks the current runtime license resource: {filename}. "
+                             "Use the matching historical revision for older bundles.")
+    libraries = bundled_libraries(historical=audited)
     shiboken = next((entry for entry in files if entry["name"] == AUDITED_SHIBOKEN_PATH), None)
     if shiboken and shiboken.get("hashes") == [{"alg": "SHA-256", "content": AUDITED_SHIBOKEN_SHA256}]:
         numpy = library("numpy-c-api", "NumPy C API header-derived code", "2.4.6", "BSD-3-Clause",
