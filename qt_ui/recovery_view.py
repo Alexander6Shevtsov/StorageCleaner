@@ -213,6 +213,7 @@ class RecoveryPage(QWidget):
                 if prompt.exec() != QMessageBox.StandardButton.Ok:
                     return
             finally:
+                prompt.deleteLater()
                 self.confirming = False
         self.restore_requested.emit(tuple(item.record.id for item in items))
 
@@ -233,23 +234,28 @@ class RecoveryPage(QWidget):
         chooser.setOption(QFileDialog.Option.DontUseNativeDialog)
         chooser.setFileMode(QFileDialog.FileMode.ExistingFile)
         chooser.setFilter(QDir.Filter.AllDirs | QDir.Filter.Files | QDir.Filter.Hidden | QDir.Filter.NoDotAndDotDot)
-        files = chooser.selectedFiles() if chooser.exec() else []
-        chooser.deleteLater()
+        try:
+            files = chooser.selectedFiles() if chooser.exec() else []
+        finally:
+            chooser.deleteLater()
         if not files:
             return None
         path = Path(files[0])
         prompt = QMessageBox(self)
-        prompt.setTextFormat(Qt.TextFormat.PlainText)
         try:
-            _, target = legacy_destination(path)
-        except OSError as failure:
-            prompt.setIcon(QMessageBox.Icon.Warning)
-            prompt.setText(str(failure))
-            prompt.exec()
-            return None
-        prompt.setWindowTitle("Подтверждение восстановления")
-        prompt.setText(f"Из папки восстановления\n{str(path)!r}\n\nНа исходный путь\n{str(target)!r}")
-        prompt.setInformativeText("Исходный путь определён по имени файла и родительской папке.")
-        prompt.setStandardButtons(QMessageBox.StandardButton.Ok | QMessageBox.StandardButton.Cancel)
-        prompt.setDefaultButton(QMessageBox.StandardButton.Cancel)
-        return path if prompt.exec() == QMessageBox.StandardButton.Ok else None
+            prompt.setTextFormat(Qt.TextFormat.PlainText)
+            try:
+                _, target = legacy_destination(path)
+            except OSError as failure:
+                prompt.setIcon(QMessageBox.Icon.Warning)
+                prompt.setText(str(failure))
+                prompt.exec()
+                return None
+            prompt.setWindowTitle("Подтверждение восстановления")
+            prompt.setText(f"Из папки восстановления\n{str(path)!r}\n\nНа исходный путь\n{str(target)!r}")
+            prompt.setInformativeText("Исходный путь определён по имени файла и родительской папке.")
+            prompt.setStandardButtons(QMessageBox.StandardButton.Ok | QMessageBox.StandardButton.Cancel)
+            prompt.setDefaultButton(QMessageBox.StandardButton.Cancel)
+            return path if prompt.exec() == QMessageBox.StandardButton.Ok else None
+        finally:
+            prompt.deleteLater()
