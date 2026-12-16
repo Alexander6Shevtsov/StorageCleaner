@@ -61,7 +61,7 @@ from qt_ui.archive_view import ArchiveDialog, ArchiveRows
 from qt_ui.presentation import (
     PreparedReport, RowGroup, TableRow, prepare_report,
 )
-from qt_ui.table_models import SORT_ROLE, ResultFilterModel
+from qt_ui.table_models import SORT_ROLE, ResultFilterModel, ResultTreeModel
 from qt_ui.tasks import ProgressSink, TaskProgress, TaskThread
 from qt_ui.theme import DARK, LIGHT, fixed_font
 from services.cleanup_journal import CleanupJournal
@@ -1153,6 +1153,58 @@ class QtInterfaceTests(FilesystemTestCase):
             self.assertEqual(accepts.call_count, 1)
         proxy.set_query("entry")
         self.assertEqual(proxy.rowCount(proxy.index(0, 0)), 2000)
+
+    def test_cached_sort_keys_refresh_after_group_reset_and_filter(self) -> None:
+        source = ResultTreeModel()
+        proxy = ResultFilterModel()
+        proxy.setSourceModel(source)
+        proxy.setDynamicSortFilter(False)
+        first = TableRow("Zulu", "", 20)
+        second = TableRow("alpha", "", 3)
+        source.set_groups((RowGroup(first, search_text="zulu"), RowGroup(second, search_text="alpha")))
+        proxy.sort(0, Qt.SortOrder.AscendingOrder)
+        self.assertEqual(proxy.data(proxy.index(0, 0), SORT_ROLE), "alpha")
+        proxy.set_query("ZULU")
+        self.assertEqual(proxy.rowCount(), 1)
+        self.assertEqual(proxy.data(proxy.index(0, 0), SORT_ROLE), "Zulu")
+        proxy.set_query("")
+        self.assertEqual(proxy.rowCount(), 2)
+        self.assertEqual(proxy.data(proxy.index(0, 0), SORT_ROLE), "alpha")
+        proxy.sort(2, Qt.SortOrder.AscendingOrder)
+        self.assertEqual(proxy.data(proxy.index(0, 2), SORT_ROLE), 3)
+        source.set_groups((RowGroup(TableRow("Beta", "", 30)), RowGroup(TableRow("Gamma", "", 1))))
+        self.assertEqual(proxy.data(proxy.index(0, 2), SORT_ROLE), 1)
+
+    @unittest.skipUnless(sys.platform == "darwin", "Очистка работает в macOS")
+    def test_cleanup_bulk_check_changes_do_not_resort_and_keeper_reason_does(self) -> None:
+        keeper, target, other = self.scan_cleanup_files()
+        page = self.window.duplicates
+        source, proxy = page.model, page.table.proxy
+        proxy.sort(6, Qt.SortOrder.AscendingOrder)
+        parent = proxy.index(0, 0)
+        self.assertEqual(source.row_record(proxy.mapToSource(
+            proxy.index(proxy.rowCount(parent) - 1, 0, parent)
+        )).path, keeper)
+        layout_changes = QSignalSpy(proxy.layoutChanged)
+        page.select_all()
+        self.assertEqual(len(source.selection.selected), 2)
+        self.assertEqual(layout_changes.count(), 0)
+        page.clear_selection()
+        self.assertEqual(layout_changes.count(), 0)
+        group = source.index(0, 0)
+        replacement = next(
+            source.row_record(source.index(position, 0, group))
+            for position in range(source.rowCount(group))
+            if source.row_record(source.index(position, 0, group)).path == target
+        )
+        source.selection.set_keeper(replacement)
+        source.refresh_groups(((replacement.size, replacement.sha256),))
+        parent = proxy.index(0, 0)
+        self.assertEqual(source.row_record(proxy.mapToSource(
+            proxy.index(proxy.rowCount(parent) - 1, 0, parent)
+        )).path, target)
+        page.select_all()
+        self.assertEqual(set(source.selection.selected), {keeper, other})
 
     def test_sizes_sort_numerically(self) -> None:
         self.scan_dataset()

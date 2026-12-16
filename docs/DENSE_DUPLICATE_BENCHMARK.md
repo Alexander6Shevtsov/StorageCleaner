@@ -13,3 +13,21 @@ Checks enforce the number of records and selected targets, logical byte count, i
 Use three-run medians as observations, not flaky CI timing thresholds. No product implementation or safety behavior is changed until real results identify a bottleneck. Native Cocoa GUI behavior, heterogeneous metadata, actual journal/cleanup IO, long-term memory retention and very large dense pair reports remain separate acceptance work. Results pending workflow completion.
 
 Both the standalone workflow and the separate job in the existing index benchmark workflow failed to schedule any jobs, with no accessible diagnostics. Restore the index benchmark workflow unchanged. Run the dense benchmark as a conditional step after the existing ARM64 build and mounted-image audit, reusing the hash-locked packaging environment. For PR merge commits, compare the first parent with HEAD and skip when none of the relevant benchmark inputs changed. Manual dispatch runs the full matrix. No benchmark thresholds or product changes. Runner timeout increased to 40 minutes to accommodate the experiment.
+
+## Baseline measurements, PR #27
+
+ARM64 job 153627412442, commit `d6f969c`, 15 trials passed all selection and plan invariants. Median synchronous seconds (three fresh processes per profile); peak RSS in MiB.
+
+| Records / profile | Prepare | Snapshot | Restore filter | Mode | Select all (content) | Validate | Peak RSS |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 10k one group | 0.064 | 2.011 | 2.066 | 1.716 | 1.900 | 0.408 | 149.391 |
+| 10k pairs | 0.092 | 0.802 | 0.556 | 1.337 | 1.404 | 0.253 | 141.344 |
+| 50k one group | 0.322 | 12.261 | 11.798 | 8.351 | 8.965 | 1.758 | 376.281 |
+| 50k pairs | 0.455 | 3.721 | 2.595 | 7.143 | 6.949 | 1.016 | 338.422 |
+| 100k one group | 0.626 | 21.317 | 20.466 | 15.462 | 15.801 | 3.228 | 608.359 |
+
+100k expand 4.419 s, plan construction 0.747 s, rejected confirmation 2.196 s. These are offscreen observations, not native responsiveness proof.
+
+## First UI optimization
+
+Cache case-folded or numeric sort keys for one column per source model, by sibling group; reset on structural changes, invalidate reason keys on keeper/mode changes. Access immutable group search text directly. For the cleanup view only, disable automatic dynamic sorting of immutable columns on selection notifications; explicitly re-sort mutable reason column after keeper/mode/invalidation changes. Bulk checkbox changes publish only CheckStateRole, preserving selection details, counts and model notifications. Keep selection eligibility, exact plan validation, all cleanup safety rules and source report unchanged. Add regression tests for cached sort/filter/reset and keeper/checkbox reason sorting. Full 15-run comparison and CI pending. No timing target is treated as achieved until measured.
