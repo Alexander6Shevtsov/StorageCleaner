@@ -181,6 +181,27 @@ class CleanupSelection:
         ), self.mode, self.report_created_utc)
 
 
+def _plan_indexes(
+    report: ScanResult, plan: CleanupPlan, targets: set[Path],
+) -> tuple[dict[GroupKey, set[str]], dict[Path, FileRecord]]:
+    if len(plan.items) * 4 < len(report.inventory):
+        required_paths = targets | {item.keeper.path for item in plan.items}
+        required_names = {record.file for item in plan.items for record in (item.keeper, item.target)}
+        required_groups = {(item.target.size, item.target.sha256) for item in plan.items}
+        groups = {
+            (group.size, group.sha256): required_names.intersection(group.files)
+            for group in report.exact_duplicates
+            if (group.size, group.sha256) in required_groups
+        }
+        records = {path: record for record in report.inventory if (path := record.path) in required_paths}
+    else:
+        groups = {
+            (group.size, group.sha256): set(group.files) for group in report.exact_duplicates
+        }
+        records = {record.path: record for record in report.inventory}
+    return groups, records
+
+
 def validate_plan(report: ScanResult, plan: CleanupPlan) -> None:
     if report.scope != ScanScope.FOLDERS:
         raise ValueError("Для очистки просканируйте явно выбранные папки.")
@@ -190,15 +211,12 @@ def validate_plan(report: ScanResult, plan: CleanupPlan) -> None:
         raise ValueError("Нет выбранных файлов")
     if not isinstance(plan.mode, CleanupMode):
         raise ValueError("Неизвестный режим очистки")
-    groups = {
-        (group.size, group.sha256): set(group.files) for group in report.exact_duplicates
-    }
-    records = {record.path: record for record in report.inventory}
     roots = set(report.scan_roots)
     targets = {item.target.path for item in plan.items}
     identities = {item.target.fingerprint.identity for item in plan.items}
     if len(targets) != len(plan.items) or len(identities) != len(plan.items):
         raise ValueError("Пути в плане повторяются")
+    groups, records = _plan_indexes(report, plan, targets)
     keepers: dict[VariantKey, Path] = {}
     for item in plan.items:
         keeper, target = item.keeper, item.target
