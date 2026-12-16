@@ -14,7 +14,7 @@ EXPECTED_RUNTIME = {
     "qt": "6.12.1",
     "pyside": "6.12.1",
     "shiboken": "6.12.1",
-    "zstd": "1.5.7",
+    "zstd": "1.6.0",
 }
 
 

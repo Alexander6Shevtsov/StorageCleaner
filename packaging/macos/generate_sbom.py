@@ -19,6 +19,7 @@ PYSIDE_SOURCES = (
 )
 CPYTHON_VERSION = "3.14.11"
 OPENSSL_VERSION = "3.5.10"
+ZSTD_VERSION = "1.6.0"
 PSL_SOURCE = ("https://raw.githubusercontent.com/publicsuffix/list/"
               "e452c7058d6946bd76952b128c12f5ce87a5acb8/public_suffix_list.dat")
 QT_COPYRIGHT = "The Qt Company Ltd. and contributors"
@@ -60,6 +61,7 @@ def library(reference: str, name: str, version: str, license_name: str,
 def bundled_libraries(*, historical: bool = False) -> list[dict]:
     python_version = "3.14.10" if historical else CPYTHON_VERSION
     openssl_version = "3.5.9" if historical else OPENSSL_VERSION
+    zstd_version = "1.5.7" if historical else ZSTD_VERSION
     python_sources = f"https://www.python.org/ftp/python/{python_version}/Python-{python_version}.tar.xz"
     libraries = [
         library("qtbase", "Qt Base", "6.12.1", "LGPL-3.0-only and embedded third-party terms",
@@ -86,8 +88,8 @@ def bundled_libraries(*, historical: bool = False) -> list[dict]:
         library("openssl", "OpenSSL", openssl_version, "Apache-2.0",
                 f"https://github.com/openssl/openssl/releases/tag/openssl-{openssl_version}",
                 "OpenSSL Project Authors", "libcrypto.3.dylib and libssl.3.dylib from python.org CPython."),
-        library("zstd", "Zstandard", "1.5.7", "BSD-3-Clause",
-                "https://github.com/facebook/zstd/tree/v1.5.7", "Meta Platforms, Inc. and affiliates",
+        library("zstd", "Zstandard", zstd_version, "BSD-3-Clause",
+                f"https://github.com/facebook/zstd/tree/v{zstd_version}", "Meta Platforms, Inc. and affiliates",
                 "libzstd.1.dylib from python.org CPython."),
         library("xz", "XZ Utils / liblzma", "5.2.3", "Public domain (liblzma code)",
                 "https://github.com/tukaani-project/xz/tree/v5.2.3",
@@ -264,7 +266,8 @@ def main() -> None:
         parser.error("The application inventory does not match the audited DMG.")
     if not audited:
         resources = args.app / "Contents/Resources/Licenses"
-        for filename in (f"CPython-{CPYTHON_VERSION}.txt", f"OpenSSL-{OPENSSL_VERSION}.txt"):
+        for filename in (f"CPython-{CPYTHON_VERSION}.txt", f"OpenSSL-{OPENSSL_VERSION}.txt",
+                         f"Zstandard-{ZSTD_VERSION}.txt"):
             if not (resources / filename).is_file():
                 parser.error(f"Bundle lacks the current runtime license resource: {filename}. "
                              "Use the matching historical revision for older bundles.")

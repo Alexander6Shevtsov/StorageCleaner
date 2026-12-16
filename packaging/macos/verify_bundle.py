@@ -93,6 +93,7 @@ def verify_bundle(app: Path, version: str) -> None:
         resources / "Licenses/CPython-3.14.11.txt",
         resources / "Licenses/CPython-third-party.rst",
         resources / "Licenses/OpenSSL-3.5.10.txt",
+        resources / "Licenses/Zstandard-1.6.0.txt",
         resources / "Licenses/HACL-star-8ba599b.txt",
         resources / "Licenses/libmpdec-4.0.1.txt",
         resources / "LGPLSources/fetch_lgpl_sources.py",
@@ -101,7 +102,8 @@ def verify_bundle(app: Path, version: str) -> None:
         if not path.is_file():
             raise SystemExit(f"Bundle file missing: {path}")
     source_licenses = Path(__file__).resolve().parent / "licenses"
-    for filename in ("CPython-3.14.11.txt", "CPython-third-party.rst", "OpenSSL-3.5.10.txt"):
+    for filename in ("CPython-3.14.11.txt", "CPython-third-party.rst", "OpenSSL-3.5.10.txt",
+                     "Zstandard-1.6.0.txt"):
         if (resources / "Licenses" / filename).read_bytes() != (source_licenses / filename).read_bytes():
             raise SystemExit(f"Bundle license differs from the locked source resource: {filename}")
     if hashlib.sha256(numpy_license.read_bytes()).hexdigest() != NUMPY_LICENSE_SHA256:
