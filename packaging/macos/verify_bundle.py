@@ -16,6 +16,41 @@ RELATIVE_PREFIXES = ("@rpath/", "@loader_path/", "@executable_path/")
 NUMPY_LICENSE_SHA256 = "1be1df33863f97a7bc1c4d67980bd6c69c9a6fef0a5ee76e6ad6cb91e56e8491"
 
 
+def bundle_file_identities(app: Path) -> dict[str, tuple[str, str]]:
+    if app.is_symlink() or not app.is_dir():
+        raise ValueError(f"Not an application directory: {app}")
+    identities = {}
+    for path in sorted(app.rglob("*")):
+        relative = path.relative_to(app).as_posix()
+        if path.is_symlink():
+            identities[relative] = ("symlink", path.readlink().as_posix())
+        elif path.is_file():
+            with path.open("rb") as stream:
+                identities[relative] = ("sha256", hashlib.file_digest(stream, "sha256").hexdigest())
+        elif not path.is_dir():
+            raise ValueError(f"Unsupported bundle entry: {relative}")
+    if not identities:
+        raise ValueError("Empty bundle inventory")
+    return identities
+
+
+def verify_matching_inventory(reference: Path, candidate: Path) -> int:
+    expected = bundle_file_identities(reference)
+    observed = bundle_file_identities(candidate)
+    missing = expected.keys() - observed.keys()
+    unexpected = observed.keys() - expected.keys()
+    changed = {name for name in expected.keys() & observed.keys()
+               if expected[name] != observed[name]}
+    if missing or unexpected or changed:
+        details = "; ".join(
+            f"{label}={len(names)}: {', '.join(sorted(names)[:10])}"
+            for label, names in (("missing", missing), ("unexpected", unexpected), ("changed", changed))
+            if names
+        )
+        raise ValueError(f"Bundle inventory mismatch: {details}")
+    return len(observed)
+
+
 def version_tuple(version: str) -> tuple[int, ...]:
     parts = tuple(map(int, version.split(".")))
     return parts + (0,) * (3 - len(parts))

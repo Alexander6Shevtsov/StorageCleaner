@@ -9,7 +9,7 @@ from zipfile import ZipFile
 
 from PyInstaller.archive.readers import CArchiveReader
 
-from verify_bundle import MACHO_MAGIC
+from verify_bundle import MACHO_MAGIC, verify_matching_inventory
 
 
 QT_SOURCES = "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/"
@@ -240,7 +240,14 @@ def main() -> None:
     parser.add_argument("app", type=Path)
     parser.add_argument("dmg", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--reference-app", type=Path, help="Compare file hashes and symlink targets with the pre-image app.")
     args = parser.parse_args()
+    if args.reference_app is not None:
+        try:
+            count = verify_matching_inventory(args.reference_app, args.app)
+        except ValueError as failure:
+            parser.error(str(failure))
+        print(f"Mounted app matches pre-image inventory: {count} files and symlinks")
     with (args.app / "Contents/Info.plist").open("rb") as stream:
         info = plistlib.load(stream)
     files = [
