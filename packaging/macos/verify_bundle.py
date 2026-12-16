@@ -1,4 +1,5 @@
 import hashlib
+import os
 import plistlib
 import re
 import subprocess
@@ -23,7 +24,7 @@ def bundle_file_identities(app: Path) -> dict[str, tuple[str, str]]:
     for path in sorted(app.rglob("*")):
         relative = path.relative_to(app).as_posix()
         if path.is_symlink():
-            identities[relative] = ("symlink", path.readlink().as_posix())
+            identities[relative] = ("symlink", os.readlink(path))
         elif path.is_file():
             with path.open("rb") as stream:
                 identities[relative] = ("sha256", hashlib.file_digest(stream, "sha256").hexdigest())
