@@ -36,7 +36,7 @@ try:
     from PySide6.QtGui import QAccessible, QDropEvent, QFontDatabase
     from PySide6.QtTest import QAbstractItemModelTester, QSignalSpy, QTest
     from PySide6.QtWidgets import (
-        QComboBox, QDialog, QDialogButtonBox, QLabel, QLineEdit, QMenu, QPlainTextEdit,
+        QComboBox, QDialog, QDialogButtonBox, QFileDialog, QLabel, QLineEdit, QMenu, QMessageBox, QPlainTextEdit,
     )
 except ModuleNotFoundError as failure:
     if failure.name == "PySide6":
@@ -51,8 +51,8 @@ from core.scan_scope import Volume, VolumeKind
 from core.scanner import ProgressCallback, scan_folders
 from core.storage_analysis import FILE_PAGE_SIZE, FilePage, FilePages, select_file_pages
 from models.cleanup import CleanupStatus
-from models.recovery import CleanupPhase, RecoveryState
-from models.scan_result import DirectoryIdentity, ScanIssue, ScanMode, ScanProgress, ScanResult, ScanScope
+from models.recovery import CleanupPhase, JournalRecord, RecoveryItem, RecoveryState
+from models.scan_result import DirectoryIdentity, FileFingerprint, FileRecord, ScanIssue, ScanMode, ScanProgress, ScanResult, ScanScope
 from qt_ui.application import create_application
 from qt_ui.main_window import MainWindow
 from qt_ui.navigation import Section
@@ -995,6 +995,67 @@ class QtInterfaceTests(FilesystemTestCase):
         self.assertFalse(self.model.cleanup_current)
         self.assertIsNone(self.window.duplicates.model.selection)
         self.assertTrue(self.window.results.export_button.isEnabled())
+
+    def test_recovery_confirmation_dialog_is_released_after_accept_and_cancel(self) -> None:
+        page = self.window.recovery
+        target = self.root / "example.bin"
+        record = FileRecord(
+            target, target.name, "a" * 64, FileFingerprint(1, 2, 8, 0, 0, 1),
+        )
+        operation = JournalRecord(
+            "a" * 32, "b" * 32, record, None, "2026-12-16", CleanupPhase.STAGED,
+            None, None, "", None,
+        )
+        item = RecoveryItem(operation, self.root / "stage", RecoveryState.READY)
+        requests = QSignalSpy(page.restore_requested)
+        for response, expected in (
+            (QMessageBox.StandardButton.Cancel, 0),
+            (QMessageBox.StandardButton.Ok, 1),
+            (QMessageBox.StandardButton.Cancel, 1),
+        ):
+            with self.subTest(response=response):
+                with patch.object(QMessageBox, "exec", return_value=response):
+                    page.request_restore((item,), confirm=True)
+                QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+                self.assertEqual(page.findChildren(QMessageBox), [])
+                self.assertFalse(page.confirming)
+                self.assertEqual(requests.count(), expected)
+        self.assertEqual(requests.at(0)[0], (operation.id,))
+
+    def test_legacy_recovery_dialogs_are_released_for_all_responses(self) -> None:
+        page = self.window.recovery
+        path = self.root / (STAGING_PREFIX + "a" * 32) / "example.bin"
+        for response, expected in (
+            (QMessageBox.StandardButton.Cancel, None),
+            (QMessageBox.StandardButton.Ok, path),
+        ):
+            with self.subTest(response=response):
+                with (
+                    patch.object(QFileDialog, "exec", return_value=QDialog.DialogCode.Accepted),
+                    patch.object(QFileDialog, "selectedFiles", return_value=[str(path)]),
+                    patch("qt_ui.recovery_view.legacy_destination", return_value=("a" * 32, self.root / path.name)),
+                    patch.object(QMessageBox, "exec", return_value=response),
+                ):
+                    self.assertEqual(page.choose_legacy(), expected)
+                QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+                self.assertEqual(page.findChildren(QMessageBox), [])
+                self.assertEqual(page.findChildren(QFileDialog), [])
+
+        with (
+            patch.object(QFileDialog, "exec", return_value=QDialog.DialogCode.Accepted),
+            patch.object(QFileDialog, "selectedFiles", return_value=[str(path)]),
+            patch("qt_ui.recovery_view.legacy_destination", side_effect=OSError("Invalid path")),
+            patch.object(QMessageBox, "exec", return_value=QMessageBox.StandardButton.Ok),
+        ):
+            self.assertIsNone(page.choose_legacy())
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        self.assertEqual(page.findChildren(QMessageBox), [])
+        self.assertEqual(page.findChildren(QFileDialog), [])
+
+        with patch.object(QFileDialog, "exec", return_value=QDialog.DialogCode.Rejected):
+            self.assertIsNone(page.choose_legacy())
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        self.assertEqual(page.findChildren(QFileDialog), [])
 
     def test_journal_retry_clears_its_error_and_preserves_unrelated_notices(self) -> None:
         self.close_window()
