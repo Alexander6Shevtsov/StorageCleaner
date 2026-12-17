@@ -24,6 +24,8 @@ from statistics import median
 groups = defaultdict(list)
 for line in Path(sys.argv[1]).read_text().splitlines():
     result = json.loads(line)
+    if result.get("instrumented") is not False:
+        raise SystemExit("Instrumented run cannot be included in timing medians")
     groups[result["count"], result["profile"]].append(result)
 if len(groups) != 5 or any(len(samples) != 3 for samples in groups.values()):
     raise SystemExit("Incomplete dense benchmark matrix")
@@ -40,3 +42,9 @@ for (count, profile), samples in sorted(groups.items()):
     }, sort_keys=True))
 PY
 echo "Synthetic offscreen Qt benchmark; no file scan, Trash or binary artifact publication."
+
+# Diagnostic profiles are separate from the 15 timing samples above.
+for profile in onegroup pairs; do
+  "$python" -B -m tools.dense_duplicate_benchmark --count 10000 --profile "$profile" --instrument
+done
+echo "Separate cProfile diagnostics completed; excluded from timing medians."
