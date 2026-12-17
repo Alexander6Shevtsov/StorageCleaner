@@ -582,6 +582,13 @@ class QtInterfaceTests(FilesystemTestCase):
         self.assertFalse(model.parent(group_index).isValid())
         self.assertFalse(model.flags(child_index) & Qt.ItemFlag.ItemIsEditable)
         self.assertFalse(model.index(500, 0).isValid())
+        self.assertFalse(model.index(-1, 0).isValid())
+        self.assertFalse(model.index(0, -1).isValid())
+        self.assertFalse(model.index(0, model.columnCount()).isValid())
+        self.assertFalse(model.index(model.rowCount(group_index), 0, group_index).isValid())
+        self.assertFalse(model.index(0, 0, child_index).isValid())
+        self.assertFalse(model.index(0, 0, model.index(0, 1)).isValid())
+        self.assertEqual(model.parent(model.index(0, 6, group_index)), group_index)
 
     def test_qt_model_tester_accepts_the_tree(self) -> None:
         self.scan_dataset()

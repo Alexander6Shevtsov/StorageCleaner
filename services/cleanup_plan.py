@@ -94,13 +94,14 @@ class CleanupSelection:
     def _prepare_group(self, key: GroupKey, members: tuple[FileRecord, ...]) -> None:
         variants: dict[VariantKey, list[FileRecord]] = defaultdict(list)
         for record in members:
+            path = record.path
             if (variant := _variant(record, self.mode)) is not None:
-                self.variants[record.path] = variant
+                self.variants[path] = variant
                 variants[variant].append(record)
             elif record.fingerprint.links != 1:
-                self.blockers[record.path] = "Жёсткая ссылка"
+                self.blockers[path] = "Жёсткая ссылка"
             else:
-                self.blockers[record.path] = record.cleanup_blocker or "Нет подтверждённых данных проверки файла"
+                self.blockers[path] = record.cleanup_blocker or "Нет подтверждённых данных проверки файла"
         representatives = []
         for variant, copies in variants.items():
             keeper = min(copies, key=lambda record: (record.fingerprint.modified_ns, str(record.path)))
@@ -117,26 +118,36 @@ class CleanupSelection:
                 continue
             reference = next((record for _, record, other in representatives if other != variant), None)
             for record in copies:
+                path = record.path
                 if reference is None:
-                    self.blockers[record.path] = "Нет другой копии с независимым inode или доступными метаданными"
+                    self.blockers[path] = "Нет другой копии с независимым inode или доступными метаданными"
                 else:
                     summary, detail = _difference(reference, record)
-                    self.blockers[record.path] = summary
-                    self.blocker_details[record.path] = f"Сохраняется единственный экземпляр этой разновидности. {detail}"
+                    self.blockers[path] = summary
+                    self.blocker_details[path] = f"Сохраняется единственный экземпляр этой разновидности. {detail}"
 
     def _mark_aliases(self, copies: Iterable[FileRecord], keeper: FileRecord) -> None:
+        keeper_path = keeper.path
+        keeper_identity = keeper.fingerprint.identity
         for record in copies:
-            self.blockers.pop(record.path, None)
-            if record.path != keeper.path and record.fingerprint.identity == keeper.fingerprint.identity:
-                self.blockers[record.path] = "Пути указывают на один файл"
+            path = record.path
+            self.blockers.pop(path, None)
+            if path != keeper_path and record.fingerprint.identity == keeper_identity:
+                self.blockers[path] = "Пути указывают на один файл"
 
-    def keeper_for(self, record: FileRecord) -> FileRecord | None:
-        variant = self.variants.get(record.path)
+    def _keeper_for_path(self, path: Path) -> FileRecord | None:
+        variant = self.variants.get(path)
         return self.keepers.get(variant) if variant is not None else None
 
+    def keeper_for(self, record: FileRecord) -> FileRecord | None:
+        return self._keeper_for_path(record.path)
+
+    def _can_select_path(self, path: Path) -> bool:
+        keeper = self._keeper_for_path(path)
+        return keeper is not None and path != keeper.path and path not in self.blockers
+
     def can_select(self, record: FileRecord) -> bool:
-        keeper = self.keeper_for(record)
-        return keeper is not None and record.path != keeper.path and record.path not in self.blockers
+        return self._can_select_path(record.path)
 
     def set_keeper(self, record: FileRecord) -> None:
         variant = self.variants.get(record.path)
@@ -150,16 +161,18 @@ class CleanupSelection:
                 self.set_selected(member, False)
 
     def set_selected(self, record: FileRecord, enabled: bool) -> bool:
+        path = record.path
         if enabled:
-            if not self.can_select(record):
+            if not self._can_select_path(path):
                 return False
-            if record.path not in self.selected:
-                if record.fingerprint.identity in self.selected_identities:
+            if path not in self.selected:
+                identity = record.fingerprint.identity
+                if identity in self.selected_identities:
                     return False
-                self.selected[record.path] = record
-                self.selected_identities.add(record.fingerprint.identity)
+                self.selected[path] = record
+                self.selected_identities.add(identity)
                 self.logical_bytes += record.size
-        elif (previous := self.selected.pop(record.path, None)) is not None:
+        elif (previous := self.selected.pop(path, None)) is not None:
             self.selected_identities.remove(previous.fingerprint.identity)
             self.logical_bytes -= previous.size
         return True
@@ -176,8 +189,8 @@ class CleanupSelection:
 
     def plan(self) -> CleanupPlan:
         return CleanupPlan(tuple(
-            CleanupItem(self.keepers[self.variants[record.path]], record)
-            for record in sorted(self.selected.values(), key=lambda record: str(record.path))
+            CleanupItem(self.keepers[self.variants[path]], record)
+            for path, record in sorted(self.selected.items(), key=lambda entry: str(entry[0]))
         ), self.mode, self.report_created_utc)
 
 
@@ -220,15 +233,16 @@ def validate_plan(report: ScanResult, plan: CleanupPlan) -> None:
     keepers: dict[VariantKey, Path] = {}
     for item in plan.items:
         keeper, target = item.keeper, item.target
+        keeper_path, target_path = keeper.path, target.path
         variant = _variant(target, plan.mode)
-        names = groups.get((target.size, target.sha256), set())
+        names = groups.get((target.size, target.sha256), ())
         if (
-            variant is None or keeper.path in targets or keeper.fingerprint.identity in identities
+            variant is None or keeper_path in targets or keeper.fingerprint.identity in identities
             or keeper.file not in names or target.file not in names
-            or records.get(keeper.path) != keeper or records.get(target.path) != target
+            or records.get(keeper_path) != keeper or records.get(target_path) != target
             or not compatible(keeper, target, plan.mode)
             or keeper.cleanup is None or keeper.cleanup.root not in roots
             or target.cleanup is None or target.cleanup.root not in roots
-            or keepers.setdefault(variant, keeper.path) != keeper.path
+            or keepers.setdefault(variant, keeper_path) != keeper_path
         ):
             raise ValueError("План не соответствует исходному сканированию или выбору сохраняемого файла")

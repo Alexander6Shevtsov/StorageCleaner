@@ -87,10 +87,18 @@ class ResultTreeModel(QAbstractItemModel):
     def index(
         self, row: int, column: int, parent: ModelIndex = QModelIndex(),
     ) -> QModelIndex:
-        if not self.hasIndex(row, column, parent):
+        if row < 0 or not 0 <= column < len(self.headers):
             return QModelIndex()
-        identity = parent.row() + 1 if parent.isValid() else 0
-        return self.createIndex(row, column, identity)
+        if not parent.isValid():
+            if row < len(self.groups):
+                return self.createIndex(row, column, 0)
+            return QModelIndex()
+        if parent.column() != 0 or parent.internalId() != 0:
+            return QModelIndex()
+        position = parent.row()
+        if 0 <= position < len(self.groups) and row < len(self.groups[position].children):
+            return self.createIndex(row, column, position + 1)
+        return QModelIndex()
 
     @overload
     def parent(self, /) -> QObject | None:
