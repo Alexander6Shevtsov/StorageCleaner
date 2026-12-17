@@ -13,7 +13,9 @@
 
 Все данные обрабатываются локально. Сканирование не удаляет и не изменяет файлы.
 
-**Версия 1.1.0 · Python 3.14.x · PySide6 · macOS Apple Silicon**
+**Версия в разработке: 1.1.0 · Python 3.14.x · PySide6 · macOS Apple Silicon**
+
+[Исходный релиз v1.1.0-rc.1](https://github.com/Alexander6Shevtsov/StorageCleaner/releases/tag/v1.1.0-rc.1) доступен для ознакомления. Текущая ветка `main` содержит дальнейшие улучшения; свежая нативная приёмка и публичная поставка DMG ещё не завершены.
 
 ## Инженерные особенности
 
@@ -175,7 +177,10 @@ StorageCleaner использует Semantic Versioning. Подготовка п
 - [Техническое ревью](docs/CODE_REVIEW.md)
 - [Области сканирования macOS и APFS](docs/MAC_WIDE_SCAN.md)
 - [GitHub Actions](docs/CI.md)
-- [Финальные проверки](docs/FINAL_REVIEW.md)
+- [Историческое техническое ревью](docs/FINAL_REVIEW.md)
+- [Последние нагрузочные измерения](docs/DENSE_DUPLICATE_BENCHMARK.md)
+- [Контрольный список финальной приёмки](docs/FINAL_ACCEPTANCE_CHECKLIST.md)
+- [Открытый аудит безопасности зависимостей](https://github.com/Alexander6Shevtsov/StorageCleaner/issues/18)
 - [Аудит распространения macOS](docs/DISTRIBUTION_COMPLIANCE.md)
 
 ## Лицензия

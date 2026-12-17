@@ -6,11 +6,11 @@ request. Для ручного запуска выберите **Actions → CI 
 [Событие workflow_dispatch](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch)
 
 Задание выполняется на GitHub-hosted runner `macos-26` (ARM64) с CPython
-3.14.10 из `.python-version`. Поддерживается серия 3.14.x. Лимит задания
+3.14.11 из `.python-version`. Поддерживается серия 3.14.x. Лимит задания
 составляет 15 минут. Токену достаточно доступа `contents: read`, а checkout не сохраняет
 его для последующих команд Git.
 [Образ runner](https://github.com/actions/runner-images/blob/main/images/macos/macos-26-arm64-Readme.md) ·
-[Архив CPython 3.14.10 для macOS ARM64](https://github.com/actions/python-versions/releases/tag/3.14.10-40336797752)
+[Релиз CPython 3.14.11](https://www.python.org/downloads/release/python-31411/)
 
 Используются официальные `actions/checkout` v7.0.1 и `actions/setup-python`
 v7.1.0, закреплённые по хешам коммитов. Ключ кеша pip учитывает
