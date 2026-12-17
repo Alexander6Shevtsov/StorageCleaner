@@ -53,3 +53,7 @@ Repeated in PR #30 job 154088573793, same matrix and interpreter:
 | 100k dense | 0.460 / 0.453 | 198.531 / 198.547 |
 
 Both runs show a much smaller high-water mark for sparse selected indexes and similar dense memory use. No extra peak RSS above fixture construction was observed for selected sparse/onegroup cases; this does not imply zero allocations. Runner times vary materially across runs. Historical preliminary Linux observations above remain distinct. The full dense Qt workflow is covered separately in [DENSE_DUPLICATE_BENCHMARK.md](DENSE_DUPLICATE_BENCHMARK.md); fresh native Cocoa/physical filesystem acceptance remains pending.
+
+## Subsequent streaming membership validation
+
+The historical full/selected index implementation is now retained in `tools/cleanup_plan_index_benchmark.py` solely as a measurement baseline and test oracle, not as the production validation strategy. The current candidate consumes required target and keeper records and group membership names during reverse report traversal, preserving last-entry-wins semantics. The full dense UI benchmark measures actual `validate_plan` execution. Do not compare historical index-only timing directly with complete validation. See [DENSE_DUPLICATE_BENCHMARK.md](DENSE_DUPLICATE_BENCHMARK.md).

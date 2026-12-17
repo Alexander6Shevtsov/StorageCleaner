@@ -196,25 +196,36 @@ class CleanupSelection:
         ), self.mode, self.report_created_utc)
 
 
-def _plan_indexes(
-    report: ScanResult, plan: CleanupPlan, targets: set[Path],
-) -> tuple[dict[GroupKey, set[str]], dict[Path, FileRecord]]:
-    if len(plan.items) * 4 < len(report.inventory):
-        required_paths = targets | {item.keeper.path for item in plan.items}
-        required_names = {record.file for item in plan.items for record in (item.keeper, item.target)}
-        required_groups = {(item.target.size, item.target.sha256) for item in plan.items}
-        groups = {
-            (group.size, group.sha256): required_names.intersection(group.files)
-            for group in report.exact_duplicates
-            if (group.size, group.sha256) in required_groups
-        }
-        records = {path: record for record in report.inventory if (path := record.path) in required_paths}
-    else:
-        groups = {
-            (group.size, group.sha256): set(group.files) for group in report.exact_duplicates
-        }
-        records = {record.path: record for record in report.inventory}
-    return groups, records
+def _verify_report_membership(
+    report: ScanResult,
+    targets: dict[Path, FileRecord],
+    expected_keepers: dict[Path, FileRecord],
+    required_groups: dict[GroupKey, set[str]],
+) -> None:
+    for record in reversed(report.inventory):
+        path = record.path
+        expected = targets.pop(path, None)
+        if expected is None:
+            expected = expected_keepers.pop(path, None)
+        if expected is not None and record != expected:
+            raise ValueError("План не соответствует исходному сканированию или выбору сохраняемого файла")
+        if not targets and not expected_keepers:
+            break
+    if targets or expected_keepers:
+        raise ValueError("План не соответствует исходному сканированию или выбору сохраняемого файла")
+    for group in reversed(report.exact_duplicates):
+        names = required_groups.pop((group.size, group.sha256), None)
+        if names is not None:
+            for name in group.files:
+                names.discard(name)
+                if not names:
+                    break
+            if names:
+                raise ValueError("План не соответствует исходному сканированию или выбору сохраняемого файла")
+        if not required_groups:
+            break
+    if required_groups:
+        raise ValueError("План не соответствует исходному сканированию или выбору сохраняемого файла")
 
 
 def validate_plan(report: ScanResult, plan: CleanupPlan) -> None:
@@ -227,24 +238,26 @@ def validate_plan(report: ScanResult, plan: CleanupPlan) -> None:
     if not isinstance(plan.mode, CleanupMode):
         raise ValueError("Неизвестный режим очистки")
     roots = set(report.scan_roots)
-    targets = {item.target.path for item in plan.items}
+    targets = {item.target.path: item.target for item in plan.items}
     identities = {item.target.fingerprint.identity for item in plan.items}
     if len(targets) != len(plan.items) or len(identities) != len(plan.items):
         raise ValueError("Пути в плане повторяются")
-    groups, records = _plan_indexes(report, plan, targets)
     keepers: dict[VariantKey, Path] = {}
+    expected_keepers: dict[Path, FileRecord] = {}
+    required_groups: dict[GroupKey, set[str]] = {}
     for item in plan.items:
         keeper, target = item.keeper, item.target
-        keeper_path, target_path = keeper.path, target.path
+        keeper_path = keeper.path
         variant = _variant(target, plan.mode)
-        names = groups.get((target.size, target.sha256), ())
         if (
             variant is None or keeper_path in targets or keeper.fingerprint.identity in identities
-            or keeper.file not in names or target.file not in names
-            or records.get(keeper_path) != keeper or records.get(target_path) != target
             or not compatible(keeper, target, plan.mode)
             or keeper.cleanup is None or keeper.cleanup.root not in roots
             or target.cleanup is None or target.cleanup.root not in roots
             or keepers.setdefault(variant, keeper_path) != keeper_path
+            or expected_keepers.setdefault(keeper_path, keeper) != keeper
         ):
             raise ValueError("План не соответствует исходному сканированию или выбору сохраняемого файла")
+        required_groups.setdefault(variant[0], set()).update((keeper.file, target.file))
+    del identities, keepers
+    _verify_report_membership(report, targets, expected_keepers, required_groups)

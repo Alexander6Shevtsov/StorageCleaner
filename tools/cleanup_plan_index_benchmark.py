@@ -10,7 +10,28 @@ from time import perf_counter
 
 from models.cleanup import CleanupItem, CleanupPlan
 from models.scan_result import CleanupEvidence, CleanupMetadata, ExactDuplicateGroup, FileFingerprint, FileRecord, ScanResult
-from services.cleanup_plan import _plan_indexes
+from services.cleanup_plan import GroupKey
+
+
+def _plan_indexes(
+    report: ScanResult, plan: CleanupPlan, targets: set[Path],
+) -> tuple[dict[GroupKey, set[str]], dict[Path, FileRecord]]:
+    if len(plan.items) * 4 < len(report.inventory):
+        required_paths = targets | {item.keeper.path for item in plan.items}
+        required_names = {record.file for item in plan.items for record in (item.keeper, item.target)}
+        required_groups = {(item.target.size, item.target.sha256) for item in plan.items}
+        groups = {
+            (group.size, group.sha256): required_names.intersection(group.files)
+            for group in report.exact_duplicates
+            if (group.size, group.sha256) in required_groups
+        }
+        records = {path: record for record in report.inventory if (path := record.path) in required_paths}
+    else:
+        groups = {
+            (group.size, group.sha256): set(group.files) for group in report.exact_duplicates
+        }
+        records = {record.path: record for record in report.inventory}
+    return groups, records
 
 
 def main() -> None:
