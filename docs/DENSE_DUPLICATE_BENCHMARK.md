@@ -59,3 +59,21 @@ Head `fd6e28c`, ARM64 build job 154059371943, all 15 trials and both CI checks p
 | 100k one group | 7.164 | 10.370 | 2.012 | 2.553 | 3.772 | 615.375 |
 
 100k expand 5.111 s. Crucially, invalidation of 50k paired records now takes 3.334 s compared with 0.023 s on the baseline. This is a material regression in disarming cleanup. Restore the original no-per-group-notification behavior when disabling cleanup for an unchanged report: clear selection and position index, invalidate mutable reason sort cache, notify reason sorting if necessary, retain the report and use the existing page viewport update. Rebuild positions if cleanup is subsequently enabled on the same groups. Add a regression test for disabled checkboxes, unchanged report, zero dataChanged signals during invalidation, disabled action buttons and correct re-enabled mass selection. Require fresh CI and benchmark before merge. No cleanup safety or authorization change.
+
+### Accepted first optimization (PR #28)
+
+Head `3f14e6f`, merged as `592b691`; ARM64 job 154064111210, all 15 trials and both CI checks passed (404 passed, one native module skipped). Median synchronous seconds, peak RSS MiB:
+
+| Records / profile | Snapshot | Restore filter | Mode | Select all (content) | Validate | Peak RSS |
+|---|---:|---:|---:|---:|---:|---:|
+| 10k one group | 0.557 | 0.788 | 0.150 | 0.208 | 0.306 | 148.641 |
+| 10k pairs | 0.803 | 0.662 | 0.669 | 0.567 | 0.325 | 140.750 |
+| 50k one group | 4.433 | 5.783 | 1.159 | 1.747 | 2.289 | 377.594 |
+| 50k pairs | 2.884 | 3.027 | 4.302 | 2.788 | 1.164 | 345.344 |
+| 100k one group | 6.534 | 9.918 | 2.426 | 2.474 | 3.368 | 663.828 |
+
+50k pairs invalidation: 3.334 s before correction, 0.03362 s after (baseline 0.02260 s). 100k expansion remains 5.185 s; peak RSS and expansion regress versus the original baseline. Different runner loads limit strict timing comparisons. Increment accepted, performance goals not achieved.
+
+## Separate callback profiling before tree redesign
+
+Two additional 10k diagnostic runs (one large group and pairs), in the same locked ARM64 environment, instrument eight synchronous operations with cProfile. Emit per-stage top 20 entries by cumulative and exclusive time, plus the 20 most frequently called project functions, with call counts. Paths outside the project are reduced to basenames. Diagnostics are excluded from the unchanged 15-sample timing matrix; aggregation rejects instrumented samples. Profiling overhead and nested cumulative times mean these are attribution aids, not wall-clock comparisons or a complete breakdown of Qt/C++ work. No new dependency or application implementation changes. This is intended to identify the lowest-risk approach to lazy child materialization, sorting/filtering and selection costs before altering index/selection semantics. Results pending.

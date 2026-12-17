@@ -1,8 +1,10 @@
 """Measure dense duplicate presentation and selection without touching scanned files."""
 import argparse
+import cProfile
 import gc
 import json
 import os
+import pstats
 import resource
 import sys
 import traceback
@@ -59,10 +61,46 @@ def require(condition: bool, message: str) -> None:
         raise RuntimeError(message)
 
 
+PROFILE_STAGES = frozenset({
+    "set_snapshot", "filter_restore", "expand_first_group", "change_mode",
+    "select_all_content", "select_all_filtered", "validate_plan", "invalidate",
+})
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+
+
+def profile_rows(profiler: cProfile.Profile, *, limit: int = 20) -> dict:
+    entries = []
+    for (filename, line, function), stats in pstats.Stats(profiler).stats.items():
+        primitive_calls, total_calls, own_seconds, cumulative_seconds, _callers = stats
+        if filename.startswith("<") or filename == "~":
+            module = filename
+        else:
+            try:
+                module = str(Path(filename).relative_to(PROJECT_ROOT))
+            except ValueError:
+                module = Path(filename).name
+        entries.append({
+            "module": module, "line": line, "function": function,
+            "primitive_calls": primitive_calls, "total_calls": total_calls,
+            "own_seconds": round(own_seconds, 6),
+            "cumulative_seconds": round(cumulative_seconds, 6),
+        })
+    # Cumulative values overlap between callers and callees; they must not be summed.
+    return {
+        "by_cumulative": sorted(entries, key=lambda row: row["cumulative_seconds"], reverse=True)[:limit],
+        "by_own_time": sorted(entries, key=lambda row: row["own_seconds"], reverse=True)[:limit],
+        "project_callbacks": sorted(
+            (row for row in entries if row["module"].startswith(("qt_ui/", "services/", "models/"))),
+            key=lambda row: row["total_calls"], reverse=True,
+        )[:limit],
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--count", type=int, required=True)
     parser.add_argument("--profile", choices=("onegroup", "pairs"), required=True)
+    parser.add_argument("--instrument", action="store_true", help="Separate diagnostic run with cProfile; not a timing sample")
     options = parser.parse_args()
     if not 2 <= options.count <= 100_000 or options.count % 2:
         parser.error("--count must be even and between 2 and 100000")
@@ -81,9 +119,16 @@ def main() -> None:
     divisor = 1024 ** 2 if sys.platform == "darwin" else 1024
 
     def measure(name, operation):
+        profiler = cProfile.Profile() if options.instrument and name in PROFILE_STAGES else None
         started = perf_counter()
-        result = operation()
+        result = profiler.runcall(operation) if profiler is not None else operation()
         timings[name] = (perf_counter() - started) * 1000
+        if profiler is not None:
+            print(json.dumps({
+                "kind": "dense_duplicate_profile",
+                "stage": name, "count": options.count, "profile": options.profile,
+                **profile_rows(profiler),
+            }, sort_keys=True), flush=True)
         started = perf_counter()
         application.processEvents()
         timings[name + "_events"] = (perf_counter() - started) * 1000
@@ -156,7 +201,8 @@ def main() -> None:
         print(json.dumps({
             "count": options.count, "profile": options.profile, "expected_selected": expected,
             "python": sys.version.split()[0], "platform": sys.platform,
-            "qt_platform": application.platformName(), "milliseconds": timings,
+            "qt_platform": application.platformName(), "instrumented": options.instrument,
+            "milliseconds": timings,
             "peak_rss_by_stage_mib": memory,
         }, sort_keys=True))
     finally:
