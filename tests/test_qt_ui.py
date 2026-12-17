@@ -1206,6 +1206,36 @@ class QtInterfaceTests(FilesystemTestCase):
         page.select_all()
         self.assertEqual(set(source.selection.selected), {keeper, other})
 
+    @unittest.skipUnless(sys.platform == "darwin", "Очистка работает в macOS")
+    def test_invalidate_cleanup_keeps_report_without_per_group_notifications(self) -> None:
+        keeper, target, other = self.scan_cleanup_files()
+        page = self.window.duplicates
+        source = page.model
+        snapshot = self.model.snapshot
+        groups = source.groups
+        parent = source.index(0, 0)
+        child = next(
+            source.index(position, 0, parent)
+            for position in range(source.rowCount(parent))
+            if source.row_record(source.index(position, 0, parent)).path == target
+        )
+        page.select_all()
+        self.assertEqual(source.data(child, Qt.ItemDataRole.CheckStateRole), Qt.CheckState.Checked)
+        changes = QSignalSpy(source.dataChanged)
+        page.invalidate()
+        self.assertEqual(changes.count(), 0)
+        self.assertIs(source.groups, groups)
+        self.assertIsNone(source.selection)
+        self.assertIsNone(source.data(child, Qt.ItemDataRole.CheckStateRole))
+        self.assertFalse(source.flags(child) & Qt.ItemFlag.ItemIsUserCheckable)
+        self.assertFalse(page.move_button.isEnabled())
+        self.assertFalse(page.all_button.isEnabled())
+        self.assertFalse(source.positions)
+        page.set_snapshot(snapshot)
+        self.assertTrue(source.positions)
+        page.select_all()
+        self.assertEqual(set(source.selection.selected), {target, other})
+
     def test_sizes_sort_numerically(self) -> None:
         self.scan_dataset()
         proxy = self.window.duplicates.table.proxy

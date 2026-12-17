@@ -45,3 +45,17 @@ Head `59b6c60`, ARM64 build job 153658945021: all 15 synthetic trials completed.
 | 100k one group | 7.140 | 4.659 | 2.072 | 2.725 | 3.897 | 665.750 |
 
 100k expand 5.943 s. 50k pairs invalidation regressed from 0.023 s to 2.809 s. The faster timings are preliminary: push CI job 153658700845 failed test_cached_sort_keys_refresh_after_group_reset_and_filter after restoring the filter (Zulu appeared before alpha). Disabling dynamic sorting left newly visible rows unsorted. Restore the explicit active sort after query/criterion changes when dynamic sorting is disabled. Preserve the failing regression test; rerun the full matrix. Do not treat the measured speedup as accepted until correctness passes. Native GUI responsiveness remains unverified.
+
+### Corrected sort measurements and invalidation regression
+
+Head `fd6e28c`, ARM64 build job 154059371943, all 15 trials and both CI checks passed (403 passed, one native module skipped). Median synchronous seconds, peak RSS MiB:
+
+| Records / profile | Snapshot | Restore filter | Mode | Select all (content) | Validate | Peak RSS |
+|---|---:|---:|---:|---:|---:|---:|
+| 10k one group | 0.776 | 0.952 | 0.201 | 0.276 | 0.517 | 150.250 |
+| 10k pairs | 0.552 | 0.633 | 0.649 | 0.444 | 0.259 | 142.719 |
+| 50k one group | 5.257 | 7.190 | 1.522 | 2.030 | 2.986 | 379.453 |
+| 50k pairs | 4.144 | 3.958 | 4.881 | 3.772 | 1.766 | 347.328 |
+| 100k one group | 7.164 | 10.370 | 2.012 | 2.553 | 3.772 | 615.375 |
+
+100k expand 5.111 s. Crucially, invalidation of 50k paired records now takes 3.334 s compared with 0.023 s on the baseline. This is a material regression in disarming cleanup. Restore the original no-per-group-notification behavior when disabling cleanup for an unchanged report: clear selection and position index, invalidate mutable reason sort cache, notify reason sorting if necessary, retain the report and use the existing page viewport update. Rebuild positions if cleanup is subsequently enabled on the same groups. Add a regression test for disabled checkboxes, unchanged report, zero dataChanged signals during invalidation, disabled action buttons and correct re-enabled mass selection. Require fresh CI and benchmark before merge. No cleanup safety or authorization change.

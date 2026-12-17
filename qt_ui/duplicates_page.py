@@ -35,14 +35,23 @@ class CleanupTreeModel(ResultTreeModel):
 
     def set_selection(self, selection: CleanupSelection | None, groups: tuple[RowGroup, ...]) -> None:
         same_groups = groups is self.groups
+        previous = self.selection
         self.selection = selection
-        if not same_groups:
+        if selection is None:
+            self.positions.clear()
+        elif not same_groups or previous is None:
             self.positions = {
                 (group.summary.size, group.summary.digest): index
                 for index, group in enumerate(groups)
                 if group.summary.size is not None and group.summary.digest
             }
+        if not same_groups:
             self.set_groups(groups)
+            self.selection_changed.emit()
+        elif selection is None:
+            self.invalidate_sort_keys(6)
+            if previous is not None:
+                self.reason_sort_changed.emit()
             self.selection_changed.emit()
         else:
             self.refresh_groups(self.positions)
