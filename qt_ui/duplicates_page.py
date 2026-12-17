@@ -24,6 +24,7 @@ CONTENT_WARNING = (
 
 class CleanupTreeModel(ResultTreeModel):
     selection_changed = Signal()
+    reason_sort_changed = Signal()
     headers = (*ResultTreeModel.headers[:6], "Очистка")
 
     def __init__(self, parent: QObject | None = None) -> None:
@@ -33,14 +34,27 @@ class CleanupTreeModel(ResultTreeModel):
         self.positions: dict[GroupKey, int] = {}
 
     def set_selection(self, selection: CleanupSelection | None, groups: tuple[RowGroup, ...]) -> None:
+        same_groups = groups is self.groups
+        previous = self.selection
         self.selection = selection
-        self.positions = {
-            (group.summary.size, group.summary.digest): index
-            for index, group in enumerate(groups)
-            if group.summary.size is not None and group.summary.digest
-        } if selection is not None else {}
-        self.set_groups(groups)
-        self.selection_changed.emit()
+        if selection is None:
+            self.positions.clear()
+        elif not same_groups or previous is None:
+            self.positions = {
+                (group.summary.size, group.summary.digest): index
+                for index, group in enumerate(groups)
+                if group.summary.size is not None and group.summary.digest
+            }
+        if not same_groups:
+            self.set_groups(groups)
+            self.selection_changed.emit()
+        elif selection is None:
+            self.invalidate_sort_keys(6)
+            if previous is not None:
+                self.reason_sort_changed.emit()
+            self.selection_changed.emit()
+        else:
+            self.refresh_groups(self.positions)
 
     def row_record(self, index: ModelIndex) -> FileRecord | None:
         row = self.row_data(index)
@@ -59,7 +73,22 @@ class CleanupTreeModel(ResultTreeModel):
             detail = "Сохраняется в своей разновидности."
         return "\n".join(filter(None, (detail, row.note)))
 
+    def sort_value(self, row: TableRow, column: int) -> int | str:
+        record, selection = row.record, self.selection
+        if column == 6 and record is not None and selection is not None:
+            return selection.blockers.get(record.path, "") or (
+                "Сохраняется" if selection.keeper_for(record) == record else ""
+            )
+        return super().sort_value(row, column)
+
     def data(self, index: ModelIndex, role: int = Qt.ItemDataRole.DisplayRole) -> object:
+        if role == SORT_ROLE:
+            return super().data(index, role)
+        if role not in (
+            Qt.ItemDataRole.CheckStateRole, Qt.ItemDataRole.DisplayRole,
+            Qt.ItemDataRole.AccessibleTextRole, Qt.ItemDataRole.ToolTipRole,
+        ):
+            return super().data(index, role)
         row = self.row_data(index)
         record = row.record if row is not None else None
         selection = self.selection
@@ -112,11 +141,15 @@ class CleanupTreeModel(ResultTreeModel):
             self.selection_changed.emit()
         return changed
 
-    def refresh_groups(self, keys: Iterable[GroupKey]) -> None:
-        roles = [
-            Qt.ItemDataRole.CheckStateRole, Qt.ItemDataRole.DisplayRole,
-            Qt.ItemDataRole.AccessibleTextRole, Qt.ItemDataRole.ToolTipRole,
+    def refresh_groups(self, keys: Iterable[GroupKey], *, check_only: bool = False) -> None:
+        roles = [Qt.ItemDataRole.CheckStateRole]
+        reason_roles = [
+            Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.AccessibleTextRole,
+            Qt.ItemDataRole.ToolTipRole,
         ]
+        if not check_only:
+            roles.extend(reason_roles)
+            self.invalidate_sort_keys(6)
         for key in keys:
             position = self.positions.get(key)
             if position is None:
@@ -125,7 +158,13 @@ class CleanupTreeModel(ResultTreeModel):
             count = self.rowCount(parent)
             if count:
                 self.dataChanged.emit(self.index(0, 0, parent), self.index(count - 1, 0, parent), roles)
-                self.dataChanged.emit(self.index(0, 6, parent), self.index(count - 1, 6, parent), roles[1:])
+                if not check_only:
+                    self.dataChanged.emit(
+                        self.index(0, 6, parent), self.index(count - 1, 6, parent),
+                        [*reason_roles, SORT_ROLE],
+                    )
+        if not check_only:
+            self.reason_sort_changed.emit()
         self.selection_changed.emit()
 
 
@@ -200,6 +239,8 @@ class DuplicatesPage(QWidget):
         model = self.table.model
         assert isinstance(model, CleanupTreeModel)
         self.model = model
+        self.table.proxy.setDynamicSortFilter(False)
+        self.model.reason_sort_changed.connect(self.resort_reasons)
         self.model.enabled = self.available
         self.selection_controls = QWidget()
         selection_layout = QVBoxLayout(self.selection_controls)
@@ -331,7 +372,12 @@ class DuplicatesPage(QWidget):
             selection = CleanupSelection(self.report, mode)
             self.model.set_selection(selection, self.model.groups)
             self.table.tree.setColumnHidden(6, not selection.blockers)
-            self.model.refresh_groups(selection.groups)
+
+    @Slot()
+    def resort_reasons(self) -> None:
+        proxy = self.table.proxy
+        if proxy.sortColumn() == 6:
+            proxy.sort(6, proxy.sortOrder())
 
     @Slot()
     def sync_controls(self) -> None:
@@ -374,14 +420,14 @@ class DuplicatesPage(QWidget):
         key = self.current_group()
         if self.group_button.isEnabled() and selection is not None and key is not None:
             selection.select_extras(key)
-            self.model.refresh_groups((key,))
+            self.model.refresh_groups((key,), check_only=True)
 
     @Slot()
     def select_all(self) -> None:
         selection = self.model.selection
         if self.all_button.isEnabled() and selection is not None:
             selection.select_extras()
-            self.model.refresh_groups(selection.eligible_groups)
+            self.model.refresh_groups(selection.eligible_groups, check_only=True)
 
     @Slot()
     def clear_selection(self) -> None:
@@ -391,7 +437,7 @@ class DuplicatesPage(QWidget):
                 (record.size, record.sha256) for record in selection.selected.values()
             }
             selection.clear()
-            self.model.refresh_groups(groups)
+            self.model.refresh_groups(groups, check_only=True)
 
     @Slot()
     def preview(self) -> None:

@@ -29,13 +29,45 @@ class ResultTreeModel(QAbstractItemModel):
         super().__init__(parent)
         self.groups: tuple[RowGroup, ...] = ()
         self.file_icons: dict[str, QIcon] = {}
+        self._sort_column = -1
+        self._sort_keys: dict[int, tuple[int | str, ...]] = {}
 
     def set_groups(self, groups: tuple[RowGroup, ...]) -> None:
         if groups is self.groups:
             return
         self.beginResetModel()
         self.groups = groups
+        self.invalidate_sort_keys()
         self.endResetModel()
+
+    def invalidate_sort_keys(self, column: int | None = None) -> None:
+        if column is None or column == self._sort_column:
+            self._sort_keys.clear()
+            self._sort_column = -1
+
+    def sort_value(self, row: TableRow, column: int) -> int | str:
+        value = (row.name, row.location, row.size, row.digest,
+                 row.copies, row.savings, row.note)[column]
+        return -1 if value is None else value
+
+    def sort_key(self, index: ModelIndex) -> int | str:
+        column = index.column()
+        if column != self._sort_column:
+            self.invalidate_sort_keys()
+            self._sort_column = column
+        identity = index.internalId()
+        keys = self._sort_keys.get(identity)
+        if keys is None:
+            rows = (
+                (group.summary for group in self.groups) if identity == 0
+                else self.groups[identity - 1].children
+            )
+            def normalize(value: int | str) -> int | str:
+                return value.casefold() if isinstance(value, str) else value
+
+            keys = tuple(normalize(self.sort_value(row, column)) for row in rows)
+            self._sort_keys[identity] = keys
+        return keys[index.row()]
 
     def detail_note(self, row: TableRow) -> str:
         return row.note
@@ -124,7 +156,7 @@ class ResultTreeModel(QAbstractItemModel):
             font.setWeight(QFont.Weight.DemiBold)
             return font
         if role == SORT_ROLE:
-            return -1 if value is None else value
+            return self.sort_value(record, index.column())
         if role == MATCH_ROLE:
             if index.column() == 1 and record.record is not None:
                 return str(record.record.path)
@@ -177,14 +209,23 @@ class ResultFilterModel(QSortFilterProxyModel):
         self.setSortRole(SORT_ROLE)
 
     def set_query(self, query: str) -> None:
+        normalized = query.casefold().strip()
+        if normalized == self.query:
+            return
         self.beginFilterChange()
-        self.query = query.casefold().strip()
+        self.query = normalized
         self.endFilterChange(QSortFilterProxyModel.Direction.Rows)
+        if not self.dynamicSortFilter() and self.sortColumn() >= 0:
+            self.sort(self.sortColumn(), self.sortOrder())
 
     def set_criterion(self, criterion: str) -> None:
+        if criterion == self.criterion:
+            return
         self.beginFilterChange()
         self.criterion = criterion
         self.endFilterChange(QSortFilterProxyModel.Direction.Rows)
+        if not self.dynamicSortFilter() and self.sortColumn() >= 0:
+            self.sort(self.sortColumn(), self.sortOrder())
 
     def filterAcceptsRow(self, source_row: int, source_parent: ModelIndex) -> bool:
         if source_parent.isValid():
@@ -192,10 +233,9 @@ class ResultFilterModel(QSortFilterProxyModel):
         source = self.sourceModel()
         if not isinstance(source, ResultTreeModel):
             return False
-        index = source.index(source_row, 0, source_parent)
-        group = source.data(index, GROUP_ROLE)
-        if not isinstance(group, RowGroup):
+        if not 0 <= source_row < len(source.groups):
             return False
+        group = source.groups[source_row]
         if self.query and self.query not in group.search_text:
             return False
         summary = group.summary
@@ -211,10 +251,8 @@ class ResultFilterModel(QSortFilterProxyModel):
         source = self.sourceModel()
         if not isinstance(source, ResultTreeModel):
             return False
-        first = source.data(left, SORT_ROLE)
-        second = source.data(right, SORT_ROLE)
-        if not isinstance(first, (int, str)) or not isinstance(second, (int, str)):
-            return False
+        first = source.sort_key(left)
+        second = source.sort_key(right)
         if isinstance(first, int) and isinstance(second, int):
             return first < second
-        return str(first).casefold() < str(second).casefold()
+        return str(first) < str(second)
