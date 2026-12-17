@@ -1160,7 +1160,14 @@ class QtInterfaceTests(FilesystemTestCase):
             self.assertEqual(proxy.rowCount(), 0)
             self.assertEqual(accepts.call_count, 1)
         proxy.set_query("entry")
-        self.assertEqual(proxy.rowCount(proxy.index(0, 0)), 2000)
+        self.assertEqual(proxy.rowCount(), 1)
+        parent = proxy.index(0, 0)
+        self.assertEqual(proxy.rowCount(parent), 0)
+        self.assertTrue(proxy.hasChildren(parent))
+        self.assertTrue(proxy.canFetchMore(parent))
+        proxy.fetchMore(parent)
+        self.assertEqual(proxy.rowCount(parent), 2000)
+        self.assertFalse(proxy.canFetchMore(parent))
 
     def test_cached_sort_keys_refresh_after_group_reset_and_filter(self) -> None:
         source = ResultTreeModel()
