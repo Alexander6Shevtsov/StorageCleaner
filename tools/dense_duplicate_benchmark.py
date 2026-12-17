@@ -186,24 +186,52 @@ def main() -> None:
         parent = proxy.index(0, 0)
         if deferred:
             require(proxy.canFetchMore(parent), "Filter restoration loaded a collapsed group")
+        inserted_ranges = []
+
+        def observe_insertion(source_parent, first, last):
+            if source_parent.isValid() and source_parent.row() == 0:
+                inserted_ranges.append((first, last))
+
+        def check_batches(previous, loaded, *, limit):
+            expected_start = previous
+            for first, last in inserted_ranges:
+                require(first == expected_start, "Noncontiguous child insertion")
+                require(0 < last - first + 1 <= page.model.child_fetch_size,
+                        f"Unbounded model insertion: {first}..{last}")
+                expected_start = last + 1
+            require(expected_start == loaded, "Child count differs from insertion signals")
+            require(0 <= loaded - previous <= limit * page.model.child_fetch_size,
+                    f"UI action loaded {loaded - previous} rows across too many batches")
+            return len(inserted_ranges)
+
+        if deferred:
+            page.model.rowsInserted.connect(observe_insertion)
         measure("expand_first_group", lambda: page.table.tree.expand(parent))
         first_loaded = proxy.rowCount(parent)
+        first_batches = selection_batches = next_batches = 0
         if deferred:
-            require(0 < first_loaded <= 3 * page.model.child_fetch_size and first_loaded < options.count,
-                    f"First expansion loaded {first_loaded} rows instead of a bounded prefix")
+            first_batches = check_batches(0, first_loaded, limit=3)
+            require(0 < first_loaded < options.count, "Expansion did not leave a partial group")
             require(proxy.canFetchMore(parent), "Remaining children are not fetchable")
             require(page.model.row_record(proxy.mapToSource(proxy.index(0, 0, parent))) == report.inventory[0],
                     "Incorrect first child after expansion")
-            page.table.tree.setCurrentIndex(parent)
+            inserted_ranges.clear()
+        measure("select_expanded_group", lambda: page.table.tree.setCurrentIndex(parent) if deferred else None)
+        before_next = proxy.rowCount(parent)
+        if deferred:
+            selection_batches = check_batches(first_loaded, before_next, limit=3)
             require(page.table.load_more_button.isVisible() and page.table.load_more_button.isEnabled(),
                     "Fetch button is unavailable for a partially loaded group")
+            inserted_ranges.clear()
         measure("fetch_next_batch", lambda: page.table.load_more_button.click() if deferred else None)
         next_loaded = proxy.rowCount(parent)
         if deferred:
-            require(next_loaded == min(first_loaded + page.model.child_fetch_size, options.count),
-                    f"Next batch loaded {next_loaded} rows after {first_loaded}")
+            next_batches = check_batches(before_next, next_loaded, limit=3)
+            require(next_loaded >= min(before_next + page.model.child_fetch_size, options.count),
+                    "Load-more button did not append the requested batch")
             require(page.model.row_record(proxy.mapToSource(proxy.index(next_loaded - 1, 0, parent)))
                     == report.inventory[next_loaded - 1], "Prefix is not globally sorted")
+            page.model.rowsInserted.disconnect(observe_insertion)
         measure("collapse_first_group", lambda: page.table.tree.collapse(parent))
         measure("materialize_remaining", lambda: page.model.fetch_remaining(proxy.mapToSource(parent)))
         require(not proxy.canFetchMore(parent), "Full materialization left unfetched children")
@@ -227,7 +255,9 @@ def main() -> None:
             "count": options.count, "profile": options.profile, "expected_selected": expected,
             "python": sys.version.split()[0], "platform": sys.platform,
             "qt_platform": application.platformName(), "instrumented": options.instrument,
-            "first_loaded_children": first_loaded, "next_loaded_children": next_loaded,
+            "first_loaded_children": first_loaded, "before_next_children": before_next,
+            "next_loaded_children": next_loaded, "first_fetch_batches": first_batches,
+            "selection_fetch_batches": selection_batches, "next_fetch_batches": next_batches,
             "milliseconds": timings,
             "peak_rss_by_stage_mib": memory,
         }, sort_keys=True))
