@@ -2,7 +2,7 @@ from collections.abc import Callable
 from html import escape
 
 from PySide6.QtCore import (
-    QPersistentModelIndex, QPoint, Qt, QTimer, QUrl,
+    QModelIndex, QPersistentModelIndex, QPoint, Qt, QTimer, QUrl,
     Signal, Slot,
 )
 from PySide6.QtGui import QBrush, QColor, QFont
@@ -212,8 +212,8 @@ class ResultTable(QWidget):
         self.search_timer.timeout.connect(self.apply_search)
         self.filter.currentIndexChanged.connect(self.apply_filter)
         self.proxy.modelReset.connect(self.refresh_count)
-        self.proxy.rowsRemoved.connect(self.refresh_count)
-        self.proxy.rowsInserted.connect(self.refresh_count)
+        self.proxy.rowsRemoved.connect(self.refresh_root_count)
+        self.proxy.rowsInserted.connect(self.refresh_root_count)
         selection = self.tree.selectionModel()
         selection.currentChanged.connect(self.selection_changed)
         selection.selectionChanged.connect(self.selection_changed)
@@ -318,6 +318,11 @@ class ResultTable(QWidget):
         self.selection_changed()
         self.tree.viewport().update()
         self.refresh_count()
+
+    @Slot(QModelIndex, int, int)
+    def refresh_root_count(self, parent: QModelIndex, first: int, last: int) -> None:
+        if not parent.isValid():
+            self.refresh_count()
 
     @Slot()
     def refresh_count(self) -> None:

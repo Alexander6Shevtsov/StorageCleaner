@@ -23,6 +23,7 @@ CONTENT_WARNING = (
 
 
 class CleanupTreeModel(ResultTreeModel):
+    deferred_child_threshold = 1_024
     selection_changed = Signal()
     reason_sort_changed = Signal()
     headers = (*ResultTreeModel.headers[:6], "Очистка")

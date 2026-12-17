@@ -154,6 +154,10 @@ def main() -> None:
         require(selection is not None, "Missing cleanup selection")
         proxy = page.table.proxy
         require(proxy.rowCount() == len(report.exact_duplicates), "Unexpected group count")
+        deferred = options.profile == "onegroup" and options.count > page.model.deferred_child_threshold
+        if deferred:
+            require(proxy.canFetchMore(proxy.index(0, 0)), "Large collapsed group loaded prematurely")
+            require(proxy.rowCount(proxy.index(0, 0)) == 0, "Large collapsed group exposes premature children")
         measure("filter_no_match", lambda: proxy.set_query("not-present-in-fixture"))
         require(proxy.rowCount() == 0, "Non-matching filter returned groups")
         measure("select_all_filtered", page.select_all)
@@ -180,7 +184,10 @@ def main() -> None:
         measure("filter_restore", lambda: proxy.set_query(""))
         require(proxy.rowCount() == len(report.exact_duplicates), "Group count not restored")
         parent = proxy.index(0, 0)
+        if deferred:
+            require(proxy.canFetchMore(parent), "Filter restoration loaded a collapsed group")
         measure("expand_first_group", lambda: page.table.tree.expand(parent))
+        require(not proxy.canFetchMore(parent), "Expansion did not load the full group")
         require(proxy.rowCount(parent) == (options.count if options.profile == "onegroup" else 2),
                 "Incorrect visible group size")
         measure("collapse_first_group", lambda: page.table.tree.collapse(parent))

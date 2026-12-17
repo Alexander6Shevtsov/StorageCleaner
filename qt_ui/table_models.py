@@ -20,6 +20,7 @@ type ModelIndex = QModelIndex | QPersistentModelIndex
 
 
 class ResultTreeModel(QAbstractItemModel):
+    deferred_child_threshold: int | None = None
     headers = (
         "Файл / группа", "Расположение", "Размер", "SHA-256",
         "Путей", "Объём копий", "Причина",
@@ -31,12 +32,18 @@ class ResultTreeModel(QAbstractItemModel):
         self.file_icons: dict[str, QIcon] = {}
         self._sort_column = -1
         self._sort_keys: dict[int, tuple[int | str, ...]] = {}
+        self._deferred_groups: set[int] = set()
 
     def set_groups(self, groups: tuple[RowGroup, ...]) -> None:
         if groups is self.groups:
             return
         self.beginResetModel()
         self.groups = groups
+        threshold = self.deferred_child_threshold
+        self._deferred_groups = {
+            position for position, group in enumerate(groups)
+            if len(group.children) > threshold
+        } if threshold is not None else set()
         self.invalidate_sort_keys()
         self.endResetModel()
 
@@ -80,9 +87,28 @@ class ResultTreeModel(QAbstractItemModel):
             return len(self.groups)
         if parent.column() != 0 or parent.internalId() != 0:
             return 0
-        if 0 <= parent.row() < len(self.groups):
-            return len(self.groups[parent.row()].children)
+        position = parent.row()
+        if 0 <= position < len(self.groups) and position not in self._deferred_groups:
+            return len(self.groups[position].children)
         return 0
+
+    def canFetchMore(self, parent: ModelIndex) -> bool:
+        return (
+            parent.isValid() and parent.column() == 0 and parent.internalId() == 0
+            and parent.row() in self._deferred_groups
+        )
+
+    def hasChildren(self, parent: ModelIndex = QModelIndex()) -> bool:
+        return self.canFetchMore(parent) or self.rowCount(parent) > 0
+
+    def fetchMore(self, parent: ModelIndex) -> None:
+        if not self.canFetchMore(parent):
+            return
+        position = parent.row()
+        count = len(self.groups[position].children)
+        self.beginInsertRows(parent, 0, count - 1)
+        self._deferred_groups.remove(position)
+        self.endInsertRows()
 
     def index(
         self, row: int, column: int, parent: ModelIndex = QModelIndex(),
@@ -96,7 +122,8 @@ class ResultTreeModel(QAbstractItemModel):
         if parent.column() != 0 or parent.internalId() != 0:
             return QModelIndex()
         position = parent.row()
-        if 0 <= position < len(self.groups) and row < len(self.groups[position].children):
+        if (0 <= position < len(self.groups) and position not in self._deferred_groups
+                and row < len(self.groups[position].children)):
             return self.createIndex(row, column, position + 1)
         return QModelIndex()
 
