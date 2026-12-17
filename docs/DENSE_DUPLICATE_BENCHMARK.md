@@ -127,3 +127,19 @@ Build target path-to-record requirements once, separately collect keeper require
 ### PR #34 benchmark scheduling correction
 
 The standalone index benchmark run 50050640717 was cancelled three times before a runner was assigned (runner ID 0, no steps). The PR's primary CI and ARM64 build completed successfully, including the dense UI matrix; this does not establish a successful historical index benchmark. Keep the historical 30-sample matrix, Python version, ARM64 runner, invariant checks and median reporting unchanged. Extract its existing commands into a shared shell script. Run it as a path-conditional step of the existing ARM64 build for affected pull requests and on manual builds, preserving manual standalone dispatch for historical comparisons. This is a scheduling change, not a bypass of the measurement gate. No production code, dependencies, security checks, publishing policy or binary upload changes in this correction. Require fresh CI and all applicable ARM64 benchmark steps to pass before merge.
+
+### Reverse membership validation results (merged PR #34)
+
+Head `14d0440`, main `900c790`, ARM64 job [154537918454](https://github.com/Alexander6Shevtsov/StorageCleaner/actions/runs/50061299714/job/154537918454), second attempt. Both CI checks passed (412 PASS, one native module skipped); 15 uninstrumented dense trials, two separate diagnostic processes and all 30 historical index trials completed. Mounted-image audit and frozen runtime checks passed; no binary uploaded.
+
+Median synchronous times in seconds (three fresh processes per profile); RSS in MiB:
+
+| Records / profile | Snapshot | Restore filter | Mode | Select all (content) | Validate | Peak RSS |
+|---|---:|---:|---:|---:|---:|---:|
+| 10k one group | 0.107 | 0.00067 | 0.136 | 0.072 | 0.192 | 153.703 |
+| 10k pairs | 0.353 | 0.322 | 0.350 | 0.223 | 0.130 | 141.391 |
+| 50k one group | 0.576 | 0.00080 | 0.648 | 0.535 | 1.058 | 365.781 |
+| 50k pairs | 2.035 | 2.054 | 2.987 | 1.823 | 0.891 | 336.156 |
+| 100k one group | 1.242 | 0.00091 | 1.065 | 0.943 | 2.128 | 630.531 |
+
+100k-onegroup first expansion 199.4 ms (3,072 exposed rows), remaining materialization 2.635 s, plan construction 82.0 ms, validation-stage high-water RSS 528.344 MiB. PR #33 recorded 4.241 s validation and 596.813 MiB validation-stage high-water RSS. Peak RSS remains above the original #27 baseline of 608.359 MiB; first-batch expansion is not comparable to original full expansion. These are observational results across hosted runners, not proof of causal speedup, whole-Mac scan speed, retained allocation, native responsiveness or final performance acceptance. Historical full/selected index measurements do not measure the production reverse validator. Continue with fresh native acceptance before making stronger claims.
