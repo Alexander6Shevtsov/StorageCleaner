@@ -1,4 +1,3 @@
-from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import replace
 from pathlib import Path
@@ -17,9 +16,11 @@ def _variant(record: FileRecord, mode: CleanupMode) -> VariantKey | None:
         return None
     metadata = record.cleanup.metadata
     if mode == CleanupMode.CONTENT:
-        metadata = replace(metadata, attributes=tuple(
+        attributes = tuple(
             (name, value) for name, value in metadata.attributes if name not in LAST_USED_ATTRIBUTES
-        ))
+        )
+        if attributes != metadata.attributes:
+            metadata = replace(metadata, attributes=attributes)
     return (record.size, record.sha256), metadata
 
 
@@ -92,18 +93,19 @@ class CleanupSelection:
             self._prepare_group(key, members)
 
     def _prepare_group(self, key: GroupKey, members: tuple[FileRecord, ...]) -> None:
-        variants: dict[VariantKey, list[FileRecord]] = defaultdict(list)
+        variants: dict[VariantKey, tuple[VariantKey, list[FileRecord]]] = {}
         for record in members:
             path = record.path
             if (variant := _variant(record, self.mode)) is not None:
-                self.variants[path] = variant
-                variants[variant].append(record)
+                canonical, copies = variants.setdefault(variant, (variant, []))
+                self.variants[path] = canonical
+                copies.append(record)
             elif record.fingerprint.links != 1:
                 self.blockers[path] = "Жёсткая ссылка"
             else:
                 self.blockers[path] = record.cleanup_blocker or "Нет подтверждённых данных проверки файла"
         representatives = []
-        for variant, copies in variants.items():
+        for variant, (_, copies) in variants.items():
             keeper = min(copies, key=lambda record: (record.fingerprint.modified_ns, str(record.path)))
             independent = len({record.fingerprint.identity for record in copies}) > 1
             representatives.append((not independent, keeper, variant))
@@ -111,7 +113,7 @@ class CleanupSelection:
                 self.keepers[variant] = keeper
                 self.eligible_groups.add(key)
         representatives.sort(key=lambda member: (member[0], member[1].fingerprint.modified_ns, str(member[1].path)))
-        for variant, copies in variants.items():
+        for variant, (_, copies) in variants.items():
             keeper = self.keepers.get(variant)
             if keeper is not None:
                 self._mark_aliases(copies, keeper)
@@ -189,8 +191,8 @@ class CleanupSelection:
 
     def plan(self) -> CleanupPlan:
         return CleanupPlan(tuple(
-            CleanupItem(self.keepers[self.variants[path]], record)
-            for path, record in sorted(self.selected.items(), key=lambda entry: str(entry[0]))
+            CleanupItem(self.keepers[self.variants[path]], self.selected[path])
+            for path in sorted(self.selected, key=str)
         ), self.mode, self.report_created_utc)
 
 

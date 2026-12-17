@@ -7,7 +7,7 @@ from models.cleanup import CleanupItem, CleanupMode, CleanupPlan
 from models.scan_result import (
     CleanupEvidence, CleanupMetadata, ExactDuplicateGroup, FileFingerprint, FileRecord, ScanResult, ScanScope,
 )
-from services.cleanup_plan import CleanupSelection, _plan_indexes, validate_plan
+from services.cleanup_plan import CleanupSelection, _plan_indexes, _variant, validate_plan
 
 
 class CleanupPlanIndexTests(unittest.TestCase):
@@ -63,6 +63,38 @@ class CleanupPlanIndexTests(unittest.TestCase):
                 selection.clear()
                 self.assertFalse(selection.selected_identities)
                 self.assertEqual(selection.logical_bytes, 0)
+
+    def test_equivalent_members_share_variant_keys_without_changing_metadata_policy(self) -> None:
+        digest = self.records[0].sha256
+        records = tuple(replace(record, sha256=digest) for record in self.records)
+        last_used = b"com.apple.lastuseddate"
+        other_attr = b"com.example.attribute"
+        original = records[0].cleanup.metadata
+        for position, attributes in ((1, ((last_used, b"one"),)), (2, ((last_used, b"two"),)),
+                                     (3, ((other_attr, b"value"),))):
+            record = records[position]
+            changed = replace(record, cleanup=replace(record.cleanup, metadata=replace(original, attributes=attributes)))
+            records = (*records[:position], changed, *records[position + 1:])
+        group = ExactDuplicateGroup(digest, 64, tuple(record.file for record in records),
+                                    len(records), 64 * (len(records) - 1))
+        report = replace(self.report, inventory=records, exact_duplicates=(group,))
+        strict = CleanupSelection(report, CleanupMode.STRICT)
+        content = CleanupSelection(report, CleanupMode.CONTENT)
+        self.assertIs(strict.variants[records[0].path], strict.variants[records[4].path])
+        self.assertIsNot(strict.variants[records[0].path], strict.variants[records[1].path])
+        for record in (records[1], records[2], records[4]):
+            self.assertIs(content.variants[records[0].path], content.variants[record.path])
+        self.assertNotEqual(content.variants[records[0].path], content.variants[records[3].path])
+        self.assertIs(_variant(records[0], CleanupMode.CONTENT)[1], original)
+        self.assertEqual(_variant(records[1], CleanupMode.CONTENT)[1], original)
+        self.assertEqual(records[1].cleanup.metadata.attributes, ((last_used, b"one"),))
+        strict.select_extras()
+        content.select_extras()
+        self.assertEqual(len(strict.selected), 20)
+        self.assertEqual(len(content.selected), 22)
+        self.assertNotIn(records[3].path, content.selected)
+        for selection in (strict, content):
+            validate_plan(report, selection.plan())
 
     def test_sparse_index_retains_only_relevant_paths_and_group_members(self) -> None:
         groups, records = _plan_indexes(self.report, self.plan, {self.item.target.path})
