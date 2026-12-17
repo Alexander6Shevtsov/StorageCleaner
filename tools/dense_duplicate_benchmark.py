@@ -187,10 +187,21 @@ def main() -> None:
         if deferred:
             require(proxy.canFetchMore(parent), "Filter restoration loaded a collapsed group")
         measure("expand_first_group", lambda: page.table.tree.expand(parent))
-        require(not proxy.canFetchMore(parent), "Expansion did not load the full group")
-        require(proxy.rowCount(parent) == (options.count if options.profile == "onegroup" else 2),
-                "Incorrect visible group size")
+        if deferred:
+            require(proxy.rowCount(parent) == page.model.child_fetch_size,
+                    "First expansion did not expose a bounded batch")
+            require(proxy.canFetchMore(parent), "Remaining children are not fetchable")
+            require(page.model.row_record(proxy.mapToSource(proxy.index(0, 0, parent))) == report.inventory[0],
+                    "Incorrect first child after expansion")
+        measure("fetch_next_batch", lambda: proxy.fetchMore(parent) if proxy.canFetchMore(parent) else None)
+        if deferred:
+            require(proxy.rowCount(parent) == 2 * page.model.child_fetch_size,
+                    "Second batch did not expose the expected rows")
         measure("collapse_first_group", lambda: page.table.tree.collapse(parent))
+        measure("materialize_remaining", lambda: page.model.fetch_remaining(proxy.mapToSource(parent)))
+        require(not proxy.canFetchMore(parent), "Full materialization left unfetched children")
+        require(proxy.rowCount(parent) == (options.count if options.profile == "onegroup" else 2),
+                "Incorrect complete group size")
         measure("change_mode", lambda: page.mode_combo.setCurrentIndex(1))
         require(page.model.selection.mode == CleanupMode.CONTENT, "Mode did not change")
         measure("select_all_content", page.select_all)
