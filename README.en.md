@@ -11,7 +11,9 @@ English · [Русский](README.md)
 
 A desktop utility for local, read-only storage analysis, exact duplicate detection, confirmed cleanup and ZIP content comparison.
 
-**Version 1.1.0 · Python 3.14.x · PySide6 / Qt Widgets · macOS Apple Silicon**
+**Development version: 1.1.0 · Python 3.14.x · PySide6 / Qt Widgets · macOS Apple Silicon**
+
+The [v1.1.0-rc.1 source release](https://github.com/Alexander6Shevtsov/StorageCleaner/releases/tag/v1.1.0-rc.1) is available for evaluation. The current `main` branch contains further improvements; fresh native acceptance and public DMG distribution remain pending.
 
 ## Features
 
@@ -124,11 +126,11 @@ Exported reports can contain file names, ZIP entry names, hashes and error detai
 
 The SQLite journal lives at `~/Library/Application Support/StorageCleaner/operations.sqlite3`. The app records the confirmed plan and its checkpoints before changing files. On the next launch, it reconciles interrupted operations and reports them. A transfer with an unconfirmed Trash result remains for manual review.
 
-Open **Duplicates → Journal and recovery** and select one or more records. Files can be restored directly from the system Trash on internal and external APFS volumes. The open journal refreshes availability in the background. When multiple records refer to one file or destination, the newest available record takes precedence. **Restore all available** is enabled whenever at least one entry is available and asks for confirmation. The app verifies the volume UUID, inode, metadata and SHA-256. An occupied destination leaves the file in Trash and the journal explains the refusal. Restoring files refreshes the journal, counts and scan results.
+Open **Recovery** and select one or more records. Files can be restored directly from the system Trash on internal and external APFS volumes. The open journal refreshes availability in the background. When multiple records refer to one file or destination, the newest available record takes precedence. **Restore all** is enabled whenever at least one entry is available and asks for confirmation. The app verifies the volume UUID, inode, metadata and SHA-256. An occupied destination leaves the file in Trash and the journal explains the refusal. Restoring files refreshes the journal, counts and scan results.
 
-Finder’s **Put Back** command returns the file to the intermediate folder from which the app moved it to Trash. When the journal shows the file is available from the recovery folder, select **Restore to original path**.
+Finder’s **Put Back** command returns the file to the intermediate folder from which the app moved it to Trash. When the journal shows the file is available from the recovery folder, select **Restore selected**.
 
-Use **Choose an unlisted file…** to select a file from an older recovery folder and confirm its destination. The app leaves recovery directories in place, including empty ones. Set `STORAGECLEANER_COCOA_EXTERNAL_ROOT` to a writable test directory on an external APFS volume to include the external-volume E2E case.
+Use **Restore an unlisted file…** to select a file from an older recovery folder and confirm its destination. The app leaves recovery directories in place, including empty ones. Set `STORAGECLEANER_COCOA_EXTERNAL_ROOT` to a writable test directory on an external APFS volume to include the external-volume E2E case.
 
 The app reads both copies again before and after the Foundation call. If it detects a change, it attempts to return the moved inode. The post-transfer check allows a new `com.apple.macl` system attribute, observed when macOS moves an item to Trash. File locks are advisory. A process running as the same user can still change or relocate a file between system calls. The app checks access to `/.vol` when binding a file reference to an inode and refuses cleanup or recovery if the reference cannot be verified. [macOS file references](https://developer.apple.com/documentation/corefoundation/cfurlcreatefilereferenceurl%28_%3A_%3A_%3A%29) · [Foundation Trash](https://developer.apple.com/documentation/foundation/filemanager/trashitem%28at%3Aresultingitemurl%3A%29) · [Dataless files on macOS](https://developer.apple.com/documentation/technotes/tn3150-getting-ready-for-data-less-files)
 
@@ -142,6 +144,9 @@ The app reads both copies again before and after the Foundation call. If it dete
 - [macOS build](docs/MACOS_BUILD.md)
 - [Distribution audit](docs/DISTRIBUTION_COMPLIANCE.md)
 - [Qt provenance](docs/QT_PROVENANCE.md)
+- [Latest dense-duplicate benchmarks](docs/DENSE_DUPLICATE_BENCHMARK.md)
+- [Final acceptance checklist](docs/FINAL_ACCEPTANCE_CHECKLIST.md)
+- [Open dependency security audit](https://github.com/Alexander6Shevtsov/StorageCleaner/issues/18)
 
 The project source is available under [MIT](LICENSE). Qt, PySide6 and Shiboken are used under LGPLv3; see [third-party notices](docs/THIRD_PARTY_NOTICES.md), [library source retrieval](docs/LGPL_SOURCES.md) and [relinking instructions](docs/LGPL_RELINKING.md).
 
