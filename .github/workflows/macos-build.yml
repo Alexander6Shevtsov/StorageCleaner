@@ -5,6 +5,8 @@ name: macOS ARM64 build
   pull_request:
     paths:
       - '.github/workflows/macos-build.yml'
+      - '.github/workflows/cleanup-plan-benchmark.yml'
+      - 'tools/run_cleanup_plan_index_benchmark.sh'
       - 'packaging/macos/**'
       - '**/*.py'
       - 'requirements-qt.txt'
@@ -63,3 +65,15 @@ jobs:
             fi
           fi
           bash tools/run_dense_duplicate_benchmark.sh .venv-macos/bin/python
+
+      - name: Compare cleanup validation indexes
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            if git diff --quiet HEAD^1 HEAD -- .github/workflows/macos-build.yml .github/workflows/cleanup-plan-benchmark.yml tools/run_cleanup_plan_index_benchmark.sh tools/cleanup_plan_index_benchmark.py services/cleanup_plan.py models/scan_result.py models/cleanup.py .python-version; then
+              echo "No cleanup plan index benchmark inputs changed."
+              exit 0
+            fi
+          fi
+          bash tools/run_cleanup_plan_index_benchmark.sh .venv-macos/bin/python

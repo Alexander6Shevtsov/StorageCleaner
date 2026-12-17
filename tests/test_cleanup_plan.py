@@ -1,13 +1,48 @@
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
+from random import Random
 import unittest
 
 from models.cleanup import CleanupItem, CleanupMode, CleanupPlan
 from models.scan_result import (
     CleanupEvidence, CleanupMetadata, ExactDuplicateGroup, FileFingerprint, FileRecord, ScanResult, ScanScope,
 )
-from services.cleanup_plan import CleanupSelection, _plan_indexes, _variant, validate_plan
+from services.cleanup_plan import CleanupSelection, VariantKey, _variant, compatible, validate_plan
+from tools.cleanup_plan_index_benchmark import _plan_indexes
+
+
+def reference_validate_plan(report: ScanResult, plan: CleanupPlan) -> None:
+    if report.scope != ScanScope.FOLDERS:
+        raise ValueError("Для очистки просканируйте явно выбранные папки.")
+    if plan.report_created_utc is not None and plan.report_created_utc != report.created_utc:
+        raise ValueError("План очистки относится к предыдущему сканированию.")
+    if not plan.items:
+        raise ValueError("Нет выбранных файлов")
+    if not isinstance(plan.mode, CleanupMode):
+        raise ValueError("Неизвестный режим очистки")
+    roots = set(report.scan_roots)
+    targets = {item.target.path for item in plan.items}
+    identities = {item.target.fingerprint.identity for item in plan.items}
+    if len(targets) != len(plan.items) or len(identities) != len(plan.items):
+        raise ValueError("Пути в плане повторяются")
+    groups, records = _plan_indexes(report, plan, targets)
+    keepers: dict[VariantKey, Path] = {}
+    for item in plan.items:
+        keeper, target = item.keeper, item.target
+        keeper_path, target_path = keeper.path, target.path
+        variant = _variant(target, plan.mode)
+        names = groups.get((target.size, target.sha256), ())
+        if (
+            variant is None or keeper_path in targets or keeper.fingerprint.identity in identities
+            or keeper.file not in names or target.file not in names
+            or records.get(keeper_path) != keeper or records.get(target_path) != target
+            or not compatible(keeper, target, plan.mode)
+            or keeper.cleanup is None or keeper.cleanup.root not in roots
+            or target.cleanup is None or target.cleanup.root not in roots
+            or keepers.setdefault(variant, keeper_path) != keeper_path
+        ):
+            raise ValueError("План не соответствует исходному сканированию или выбору сохраняемого файла")
 
 
 class CleanupPlanIndexTests(unittest.TestCase):
@@ -170,3 +205,58 @@ class CleanupPlanIndexTests(unittest.TestCase):
             plan = replace(self.plan, items=(CleanupItem(self.item.keeper, changed),))
             with self.subTest(changed=changed), self.assertRaises(ValueError):
                 validate_plan(report, plan)
+
+    def test_reverse_membership_matches_previous_validator(self) -> None:
+        random = Random(20261217)
+        records = tuple(replace(record, sha256=self.records[0].sha256) for record in self.records)
+        group = ExactDuplicateGroup(records[0].sha256, 64, tuple(record.file for record in records),
+                                    len(records), 64 * (len(records) - 1))
+        report = replace(self.report, inventory=records, exact_duplicates=(group,))
+        for mode in CleanupMode:
+            for trial in range(160):
+                selected = random.sample(records[1:], random.randint(1, len(records) - 1))
+                items = tuple(CleanupItem(records[0], record) for record in selected)
+                inventory = list(records)
+                groups = [group]
+                case = trial % 8
+                if case == 1:
+                    shadow = replace(random.choice(records), file="Disk/shadow")
+                    inventory.insert(random.randrange(len(inventory) + 1), shadow)
+                elif case == 2:
+                    shadow = replace(group, files=tuple(random.sample(group.files, random.randint(1, len(group.files)))))
+                    groups.insert(random.randrange(2), shadow)
+                elif case == 3:
+                    inventory.remove(random.choice(inventory))
+                elif case == 4:
+                    items += (items[0],)
+                elif case == 5:
+                    altered = replace(records[0], cleanup_blocker="changed")
+                    items += (CleanupItem(altered, random.choice(records[1:])),)
+                elif case == 6:
+                    changed = replace(items[0].target, fingerprint=replace(items[0].target.fingerprint, inode=1))
+                    items = (CleanupItem(records[0], changed), *items[1:])
+                elif case == 7:
+                    random.shuffle(inventory)
+                candidate = replace(report, inventory=tuple(inventory), exact_duplicates=tuple(groups))
+                plan = CleanupPlan(items, mode, report.created_utc)
+                with self.subTest(mode=mode, trial=trial):
+                    try:
+                        reference_validate_plan(candidate, plan)
+                    except ValueError:
+                        with self.assertRaises(ValueError):
+                            validate_plan(candidate, plan)
+                    else:
+                        validate_plan(candidate, plan)
+
+    def test_conflicting_keeper_records_at_same_path_are_rejected(self) -> None:
+        records = tuple(replace(record, sha256=self.records[0].sha256) for record in self.records)
+        group = ExactDuplicateGroup(records[0].sha256, 64, tuple(record.file for record in records),
+                                    len(records), 64 * (len(records) - 1))
+        altered = replace(records[0], cleanup_blocker="changed")
+        report = replace(self.report, inventory=(*records, altered), exact_duplicates=(group,))
+        plan = CleanupPlan((CleanupItem(records[0], records[1]), CleanupItem(altered, records[2])),
+                           report_created_utc=report.created_utc)
+        with self.assertRaises(ValueError):
+            validate_plan(report, plan)
+        with self.assertRaises(ValueError):
+            reference_validate_plan(report, plan)
