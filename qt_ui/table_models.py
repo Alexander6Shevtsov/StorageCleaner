@@ -1,3 +1,4 @@
+from array import array
 import html
 from typing import overload
 
@@ -8,6 +9,7 @@ from PySide6.QtCore import (
     QPersistentModelIndex,
     QSortFilterProxyModel,
     Qt,
+    Signal,
 )
 from PySide6.QtGui import QFont, QIcon
 
@@ -20,6 +22,9 @@ type ModelIndex = QModelIndex | QPersistentModelIndex
 
 
 class ResultTreeModel(QAbstractItemModel):
+    children_fetched = Signal()
+    deferred_child_threshold: int | None = None
+    child_fetch_size = 1_024
     headers = (
         "Файл / группа", "Расположение", "Размер", "SHA-256",
         "Путей", "Объём копий", "Причина",
@@ -31,12 +36,25 @@ class ResultTreeModel(QAbstractItemModel):
         self.file_icons: dict[str, QIcon] = {}
         self._sort_column = -1
         self._sort_keys: dict[int, tuple[int | str, ...]] = {}
+        self._deferred_groups: dict[int, int] = {}
+        self._child_orders: dict[int, array] = {}
+        self._child_order_specs: dict[int, tuple[int, Qt.SortOrder]] = {}
+        self._child_sort = (-1, Qt.SortOrder.AscendingOrder)
+        self._fetching_groups: set[int] = set()
 
     def set_groups(self, groups: tuple[RowGroup, ...]) -> None:
         if groups is self.groups:
             return
         self.beginResetModel()
         self.groups = groups
+        threshold = self.deferred_child_threshold
+        self._deferred_groups = {
+            position: 0 for position, group in enumerate(groups)
+            if len(group.children) > threshold
+        } if threshold is not None else {}
+        self._child_orders.clear()
+        self._child_order_specs.clear()
+        self._fetching_groups.clear()
         self.invalidate_sort_keys()
         self.endResetModel()
 
@@ -44,6 +62,11 @@ class ResultTreeModel(QAbstractItemModel):
         if column is None or column == self._sort_column:
             self._sort_keys.clear()
             self._sort_column = -1
+        if column is not None:
+            self._child_order_specs = {
+                position: spec for position, spec in self._child_order_specs.items()
+                if spec[0] != column
+            }
 
     def sort_value(self, row: TableRow, column: int) -> int | str:
         value = (row.name, row.location, row.size, row.digest,
@@ -58,16 +81,37 @@ class ResultTreeModel(QAbstractItemModel):
         identity = index.internalId()
         keys = self._sort_keys.get(identity)
         if keys is None:
-            rows = (
-                (group.summary for group in self.groups) if identity == 0
-                else self.groups[identity - 1].children
-            )
-            def normalize(value: int | str) -> int | str:
-                return value.casefold() if isinstance(value, str) else value
-
-            keys = tuple(normalize(self.sort_value(row, column)) for row in rows)
+            if identity == 0:
+                rows = (group.summary for group in self.groups)
+            else:
+                position = identity - 1
+                children = self.groups[position].children
+                order = self._child_orders.get(position)
+                rows = children if order is None else (children[entry] for entry in order)
+            keys = tuple(self.normalized_sort_value(row, column) for row in rows)
             self._sort_keys[identity] = keys
         return keys[index.row()]
+
+    def normalized_sort_value(self, row: TableRow, column: int) -> int | str:
+        value = self.sort_value(row, column)
+        return value.casefold() if isinstance(value, str) else value
+
+    def prepare_child_sort(self, column: int, order: Qt.SortOrder) -> None:
+        requested = (column, order)
+        for position, loaded in tuple(self._deferred_groups.items()):
+            if loaded and self._child_order_specs.get(position) != requested:
+                self.fetch_remaining(self.index(position, 0))
+        self._child_sort = requested
+
+    def ordered_comparison(self, left: ModelIndex, right: ModelIndex) -> bool | None:
+        identity = left.internalId()
+        if (identity == 0 or identity != right.internalId()
+                or left.column() != self._child_sort[0]
+                or self._child_order_specs.get(identity - 1) != self._child_sort):
+            return None
+        if self._child_sort[1] == Qt.SortOrder.DescendingOrder:
+            return left.row() > right.row()
+        return left.row() < right.row()
 
     def detail_note(self, row: TableRow) -> str:
         return row.note
@@ -80,9 +124,66 @@ class ResultTreeModel(QAbstractItemModel):
             return len(self.groups)
         if parent.column() != 0 or parent.internalId() != 0:
             return 0
-        if 0 <= parent.row() < len(self.groups):
-            return len(self.groups[parent.row()].children)
+        position = parent.row()
+        if 0 <= position < len(self.groups):
+            return self._deferred_groups.get(position, len(self.groups[position].children))
         return 0
+
+    def canFetchMore(self, parent: ModelIndex) -> bool:
+        return (
+            parent.isValid() and parent.column() == 0 and parent.internalId() == 0
+            and parent.row() in self._deferred_groups
+            and parent.row() not in self._fetching_groups
+        )
+
+    def hasChildren(self, parent: ModelIndex = QModelIndex()) -> bool:
+        if not parent.isValid():
+            return bool(self.groups)
+        position = parent.row()
+        return (
+            parent.column() == 0 and parent.internalId() == 0
+            and 0 <= position < len(self.groups)
+            and bool(self.groups[position].children)
+        )
+
+    def fetchMore(self, parent: ModelIndex) -> None:
+        self._fetch_children(parent, self.child_fetch_size)
+
+    def fetch_remaining(self, parent: ModelIndex) -> None:
+        if self.canFetchMore(parent):
+            self._fetch_children(parent, len(self.groups[parent.row()].children))
+
+    def _fetch_children(self, parent: ModelIndex, limit: int) -> None:
+        if not self.canFetchMore(parent):
+            return
+        position = parent.row()
+        children = self.groups[position].children
+        loaded = self._deferred_groups[position]
+        end = min(loaded + limit, len(children))
+        if position not in self._child_orders:
+            column, order = self._child_sort
+            positions = range(len(children))
+            ordered = (
+                sorted(
+                    positions,
+                    key=lambda entry: self.normalized_sort_value(children[entry], column),
+                    reverse=order == Qt.SortOrder.DescendingOrder,
+                ) if column >= 0 else positions
+            )
+            self._child_orders[position] = array("Q", ordered)
+            self._child_order_specs[position] = self._child_sort
+            self._sort_keys.pop(position + 1, None)
+        self._fetching_groups.add(position)
+        try:
+            self.beginInsertRows(parent, loaded, end - 1)
+            if end == len(children):
+                self._deferred_groups.pop(position)
+            else:
+                self._deferred_groups[position] = end
+            self.endInsertRows()
+        finally:
+            self._fetching_groups.remove(position)
+        self.children_fetched.emit()
 
     def index(
         self, row: int, column: int, parent: ModelIndex = QModelIndex(),
@@ -96,7 +197,8 @@ class ResultTreeModel(QAbstractItemModel):
         if parent.column() != 0 or parent.internalId() != 0:
             return QModelIndex()
         position = parent.row()
-        if 0 <= position < len(self.groups) and row < len(self.groups[position].children):
+        if (0 <= position < len(self.groups)
+                and row < self._deferred_groups.get(position, len(self.groups[position].children))):
             return self.createIndex(row, column, position + 1)
         return QModelIndex()
 
@@ -127,8 +229,10 @@ class ResultTreeModel(QAbstractItemModel):
             group_position = index.internalId() - 1
             if 0 <= group_position < len(self.groups):
                 children = self.groups[group_position].children
-                if 0 <= index.row() < len(children):
-                    return children[index.row()]
+                row = index.row()
+                if 0 <= row < self._deferred_groups.get(group_position, len(children)):
+                    order = self._child_orders.get(group_position)
+                    return children[row if order is None else order[row]]
         return None
 
     def data(
@@ -216,6 +320,12 @@ class ResultFilterModel(QSortFilterProxyModel):
         self.criterion = "all"
         self.setSortRole(SORT_ROLE)
 
+    def sort(self, column: int, order: Qt.SortOrder = Qt.SortOrder.AscendingOrder) -> None:
+        source = self.sourceModel()
+        if isinstance(source, ResultTreeModel):
+            source.prepare_child_sort(column, order)
+        super().sort(column, order)
+
     def set_query(self, query: str) -> None:
         normalized = query.casefold().strip()
         if normalized == self.query:
@@ -259,6 +369,8 @@ class ResultFilterModel(QSortFilterProxyModel):
         source = self.sourceModel()
         if not isinstance(source, ResultTreeModel):
             return False
+        if (ordered := source.ordered_comparison(left, right)) is not None:
+            return ordered
         first = source.sort_key(left)
         second = source.sort_key(right)
         if isinstance(first, int) and isinstance(second, int):

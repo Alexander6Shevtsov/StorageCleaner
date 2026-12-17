@@ -22,6 +22,7 @@ try:
         QEventLoop,
         QMessageLogContext,
         QMimeData,
+        QPersistentModelIndex,
         QPoint,
         QPointF,
         QSettings,
@@ -67,6 +68,7 @@ from qt_ui.theme import DARK, LIGHT, fixed_font
 from services.cleanup_journal import CleanupJournal
 from services.cleanup_plan import CleanupSelection
 from tests.support import FilesystemTestCase, synthetic_mount
+from tools.dense_duplicate_benchmark import synthetic_report
 from tools.generate_test_data import DatasetManifest, Profile, generate_dataset
 
 
@@ -1159,7 +1161,17 @@ class QtInterfaceTests(FilesystemTestCase):
             self.assertEqual(proxy.rowCount(), 0)
             self.assertEqual(accepts.call_count, 1)
         proxy.set_query("entry")
-        self.assertEqual(proxy.rowCount(proxy.index(0, 0)), 2000)
+        self.assertEqual(proxy.rowCount(), 1)
+        parent = proxy.index(0, 0)
+        self.assertEqual(proxy.rowCount(parent), 0)
+        self.assertTrue(proxy.hasChildren(parent))
+        self.assertTrue(proxy.canFetchMore(parent))
+        proxy.fetchMore(parent)
+        self.assertEqual(proxy.rowCount(parent), table.model.child_fetch_size)
+        self.assertTrue(proxy.canFetchMore(parent))
+        proxy.fetchMore(parent)
+        self.assertEqual(proxy.rowCount(parent), 2000)
+        self.assertFalse(proxy.canFetchMore(parent))
 
     def test_cached_sort_keys_refresh_after_group_reset_and_filter(self) -> None:
         source = ResultTreeModel()
@@ -1242,6 +1254,162 @@ class QtInterfaceTests(FilesystemTestCase):
         self.assertTrue(source.positions)
         page.select_all()
         self.assertEqual(set(source.selection.selected), {target, other})
+
+    @unittest.skipUnless(sys.platform == "darwin", "Очистка работает в macOS")
+    def test_large_duplicate_group_defers_children_but_preserves_full_selection_and_sort(self) -> None:
+        report = synthetic_report(2048, "onegroup")
+        snapshot = prepare_report(report, Event())
+        page = self.window.duplicates
+        source, proxy = page.model, page.table.proxy
+        page.set_snapshot(snapshot)
+        group = source.index(0, 0)
+        self.assertEqual(source.rowCount(group), 0)
+        self.assertTrue(source.canFetchMore(group))
+        self.assertTrue(source.hasChildren(group))
+        self.assertFalse(source.index(0, 0, group).isValid())
+        self.assertEqual(len(source.groups[0].children), 2048)
+        proxy.set_query("00002047.bin")
+        self.assertEqual(proxy.rowCount(), 1)
+        parent = proxy.index(0, 0)
+        self.assertTrue(proxy.hasChildren(parent))
+        self.assertTrue(proxy.canFetchMore(parent))
+        page.select_all()
+        self.assertEqual(len(source.selection.selected), 2047)
+        self.assertEqual(len(source.selection.plan().items), 2047)
+        proxy.sort(0, Qt.SortOrder.DescendingOrder)
+        parent = proxy.index(0, 0)
+        proxy.fetchMore(parent)
+        self.assertTrue(proxy.canFetchMore(parent))
+        self.assertEqual(source.rowCount(group), 1024)
+        self.assertEqual(proxy.rowCount(parent), 1024)
+        self.assertEqual(
+            source.row_record(proxy.mapToSource(proxy.index(1023, 0, parent))),
+            report.inventory[1024],
+        )
+        self.assertEqual(
+            source.row_record(proxy.mapToSource(proxy.index(0, 0, parent))),
+            report.inventory[-1],
+        )
+        proxy.fetchMore(parent)
+        self.assertFalse(proxy.canFetchMore(parent))
+        self.assertEqual(source.rowCount(group), 2048)
+        self.assertEqual(proxy.rowCount(parent), 2048)
+        first = proxy.mapToSource(proxy.index(0, 0, parent))
+        last = proxy.mapToSource(proxy.index(2047, 0, parent))
+        self.assertEqual(source.row_record(first), report.inventory[-1])
+        self.assertEqual(source.row_record(last), report.inventory[0])
+        self.assertEqual(source.data(first, Qt.ItemDataRole.CheckStateRole), Qt.CheckState.Checked)
+        self.assertFalse(source.flags(last) & Qt.ItemFlag.ItemIsUserCheckable)
+        page.clear_selection()
+        self.assertEqual(source.data(first, Qt.ItemDataRole.CheckStateRole), Qt.CheckState.Unchecked)
+        proxy.set_query("")
+        self.assertEqual(proxy.rowCount(proxy.index(0, 0)), 2048)
+        page.invalidate()
+        self.assertFalse(page.move_button.isEnabled())
+        self.assertFalse(source.flags(first) & Qt.ItemFlag.ItemIsUserCheckable)
+        source.set_groups(())
+        self.assertFalse(source.hasChildren())
+        page.set_snapshot(snapshot)
+        self.assertTrue(source.canFetchMore(source.index(0, 0)))
+
+    @unittest.skipUnless(sys.platform == "darwin", "Очистка работает в macOS")
+    def test_large_group_sort_change_preserves_loaded_source_identity_and_selection(self) -> None:
+        report = synthetic_report(2048, "onegroup")
+        page = self.window.duplicates
+        source, proxy = page.model, page.table.proxy
+        page.set_snapshot(prepare_report(report, Event()))
+        proxy.sort(0, Qt.SortOrder.AscendingOrder)
+        parent = proxy.index(0, 0)
+        proxy.fetchMore(parent)
+        self.assertEqual(proxy.rowCount(parent), 1024)
+        selected = QPersistentModelIndex(proxy.index(100, 0, parent))
+        record = source.row_record(proxy.mapToSource(selected))
+        self.assertEqual(record, report.inventory[100])
+        page.select_all()
+        proxy.sort(0, Qt.SortOrder.DescendingOrder)
+        parent = proxy.index(0, 0)
+        self.assertFalse(proxy.canFetchMore(parent))
+        self.assertEqual(proxy.rowCount(parent), 2048)
+        self.assertTrue(selected.isValid())
+        self.assertEqual(source.row_record(proxy.mapToSource(selected)), record)
+        self.assertEqual(source.row_record(proxy.mapToSource(proxy.index(0, 0, parent))), report.inventory[-1])
+        self.assertEqual(source.data(proxy.mapToSource(selected), Qt.ItemDataRole.CheckStateRole), Qt.CheckState.Checked)
+        self.assertEqual(len(source.selection.selected), 2047)
+
+    @unittest.skipUnless(sys.platform == "darwin", "Очистка работает в macOS")
+    def test_large_group_reason_change_resorts_all_children_without_changing_keeper_policy(self) -> None:
+        report = synthetic_report(2048, "onegroup")
+        page = self.window.duplicates
+        source, proxy = page.model, page.table.proxy
+        page.set_snapshot(prepare_report(report, Event()))
+        proxy.sort(6, Qt.SortOrder.AscendingOrder)
+        parent = proxy.index(0, 0)
+        proxy.fetchMore(parent)
+        replacement = source.row_record(proxy.mapToSource(proxy.index(0, 0, parent)))
+        self.assertNotEqual(replacement, report.inventory[0])
+        page.select_all()
+        source.selection.set_keeper(replacement)
+        source.refresh_groups(((replacement.size, replacement.sha256),))
+        parent = proxy.index(0, 0)
+        self.assertFalse(proxy.canFetchMore(parent))
+        self.assertEqual(proxy.rowCount(parent), 2048)
+        last = proxy.mapToSource(proxy.index(2047, 0, parent))
+        self.assertEqual(source.row_record(last), replacement)
+        self.assertFalse(source.flags(last) & Qt.ItemFlag.ItemIsUserCheckable)
+        page.select_all()
+        self.assertEqual(len(source.selection.selected), 2047)
+        self.assertNotIn(replacement.path, source.selection.selected)
+        self.assertIn(report.inventory[0].path, source.selection.selected)
+
+    @unittest.skipUnless(sys.platform == "darwin", "Очистка работает в macOS")
+    def test_load_more_button_reaches_nonfinal_large_group_without_changing_selection(self) -> None:
+        report = synthetic_report(4096, "onegroup")
+        original = report.exact_duplicates[0]
+        members = report.inventory[:-2]
+        other_digest = "1" * 64
+        others = tuple(replace(record, sha256=other_digest) for record in report.inventory[-2:])
+        groups = (
+            replace(original, files=tuple(record.file for record in members),
+                    distinct_file_identities=len(members), possible_local_bytes=(len(members) - 1) * 64),
+            replace(original, sha256=other_digest, files=tuple(record.file for record in others),
+                    distinct_file_identities=2, possible_local_bytes=64),
+        )
+        report = replace(report, inventory=(*members, *others), exact_duplicates=groups)
+        self.window.results.set_snapshot(prepare_report(report, Event()), cleanup_enabled=True)
+        self.window.navigate(Section.RESULTS)
+        page = self.window.duplicates
+        table = page.table
+        self.window.results.tabs.setCurrentWidget(page)
+        self.application.processEvents()
+        proxy = table.proxy
+        parent = proxy.index(0, 0)
+        self.assertEqual(proxy.rowCount(), 2)
+        self.assertTrue(proxy.canFetchMore(parent))
+        table.tree.setCurrentIndex(parent)
+        self.assertTrue(table.load_more_button.isVisible())
+        table.load_more_button.click()
+        self.application.processEvents()
+        loaded = proxy.rowCount(parent)
+        self.assertGreater(loaded, 0)
+        self.assertLess(loaded, len(members))
+        self.assertTrue(table.tree.isExpanded(parent))
+        page.select_all()
+        selected = dict(page.model.selection.selected)
+        self.assertEqual(len(selected), 4094)
+        while proxy.canFetchMore(parent):
+            self.assertTrue(table.load_more_button.isEnabled())
+            before = proxy.rowCount(parent)
+            table.load_more_button.click()
+            self.application.processEvents()
+            self.assertGreater(proxy.rowCount(parent), before)
+        self.assertEqual(proxy.rowCount(parent), len(members))
+        self.assertFalse(table.load_more_button.isVisible())
+        self.assertEqual(page.model.selection.selected, selected)
+        last = proxy.mapToSource(proxy.index(len(members) - 1, 0, parent))
+        self.assertEqual(page.model.row_record(last), members[-1])
+        self.assertEqual(page.model.data(last, Qt.ItemDataRole.CheckStateRole), Qt.CheckState.Checked)
+        page.clear_selection()
+        self.assertFalse(page.move_button.isEnabled())
 
     def test_sizes_sort_numerically(self) -> None:
         self.scan_dataset()
