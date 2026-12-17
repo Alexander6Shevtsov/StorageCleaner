@@ -7,7 +7,7 @@ from models.cleanup import CleanupItem, CleanupMode, CleanupPlan
 from models.scan_result import (
     CleanupEvidence, CleanupMetadata, ExactDuplicateGroup, FileFingerprint, FileRecord, ScanResult, ScanScope,
 )
-from services.cleanup_plan import _plan_indexes, validate_plan
+from services.cleanup_plan import CleanupSelection, _plan_indexes, validate_plan
 
 
 class CleanupPlanIndexTests(unittest.TestCase):
@@ -34,6 +34,35 @@ class CleanupPlanIndexTests(unittest.TestCase):
         )
         self.item = CleanupItem(self.records[0], self.records[1])
         self.plan = CleanupPlan((self.item,), report_created_utc=self.report.created_utc)
+
+    def test_selection_plan_preserves_paths_order_and_keeper_changes(self) -> None:
+        for mode in CleanupMode:
+            with self.subTest(mode=mode):
+                selection = CleanupSelection(self.report, mode)
+                selection.select_extras()
+                expected = self.records[1::2]
+                self.assertEqual(tuple(selection.selected.values()), expected)
+                self.assertEqual(selection.logical_bytes, len(expected) * 64)
+                self.assertFalse(selection.set_selected(self.records[0], True))
+                self.assertTrue(selection.set_selected(self.records[1], True))
+                self.assertEqual(selection.logical_bytes, len(expected) * 64)
+                selection.set_keeper(self.records[1])
+                self.assertFalse(selection.can_select(self.records[1]))
+                self.assertTrue(selection.can_select(self.records[0]))
+                selection.select_extras((64, self.records[0].sha256))
+                plan = selection.plan()
+                self.assertEqual(
+                    tuple(item.target for item in plan.items),
+                    (self.records[0], *expected[1:]),
+                )
+                self.assertEqual(plan.items[0].keeper, self.records[1])
+                validate_plan(self.report, plan)
+                selection.set_selected(self.records[0], False)
+                self.assertNotIn(self.records[0].path, selection.selected)
+                self.assertEqual(selection.logical_bytes, (len(expected) - 1) * 64)
+                selection.clear()
+                self.assertFalse(selection.selected_identities)
+                self.assertEqual(selection.logical_bytes, 0)
 
     def test_sparse_index_retains_only_relevant_paths_and_group_members(self) -> None:
         groups, records = _plan_indexes(self.report, self.plan, {self.item.target.path})
