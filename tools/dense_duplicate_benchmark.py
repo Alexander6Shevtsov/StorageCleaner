@@ -187,16 +187,23 @@ def main() -> None:
         if deferred:
             require(proxy.canFetchMore(parent), "Filter restoration loaded a collapsed group")
         measure("expand_first_group", lambda: page.table.tree.expand(parent))
+        first_loaded = proxy.rowCount(parent)
         if deferred:
-            require(proxy.rowCount(parent) == page.model.child_fetch_size,
-                    "First expansion did not expose a bounded batch")
+            require(0 < first_loaded <= 3 * page.model.child_fetch_size and first_loaded < options.count,
+                    f"First expansion loaded {first_loaded} rows instead of a bounded prefix")
             require(proxy.canFetchMore(parent), "Remaining children are not fetchable")
             require(page.model.row_record(proxy.mapToSource(proxy.index(0, 0, parent))) == report.inventory[0],
                     "Incorrect first child after expansion")
-        measure("fetch_next_batch", lambda: proxy.fetchMore(parent) if proxy.canFetchMore(parent) else None)
+            page.table.tree.setCurrentIndex(parent)
+            require(page.table.load_more_button.isVisible() and page.table.load_more_button.isEnabled(),
+                    "Fetch button is unavailable for a partially loaded group")
+        measure("fetch_next_batch", lambda: page.table.load_more_button.click() if deferred else None)
+        next_loaded = proxy.rowCount(parent)
         if deferred:
-            require(proxy.rowCount(parent) == 2 * page.model.child_fetch_size,
-                    "Second batch did not expose the expected rows")
+            require(next_loaded == min(first_loaded + page.model.child_fetch_size, options.count),
+                    f"Next batch loaded {next_loaded} rows after {first_loaded}")
+            require(page.model.row_record(proxy.mapToSource(proxy.index(next_loaded - 1, 0, parent)))
+                    == report.inventory[next_loaded - 1], "Prefix is not globally sorted")
         measure("collapse_first_group", lambda: page.table.tree.collapse(parent))
         measure("materialize_remaining", lambda: page.model.fetch_remaining(proxy.mapToSource(parent)))
         require(not proxy.canFetchMore(parent), "Full materialization left unfetched children")
@@ -220,6 +227,7 @@ def main() -> None:
             "count": options.count, "profile": options.profile, "expected_selected": expected,
             "python": sys.version.split()[0], "platform": sys.platform,
             "qt_platform": application.platformName(), "instrumented": options.instrument,
+            "first_loaded_children": first_loaded, "next_loaded_children": next_loaded,
             "milliseconds": timings,
             "peak_rss_by_stage_mib": memory,
         }, sort_keys=True))

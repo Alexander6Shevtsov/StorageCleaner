@@ -1361,6 +1361,56 @@ class QtInterfaceTests(FilesystemTestCase):
         self.assertNotIn(replacement.path, source.selection.selected)
         self.assertIn(report.inventory[0].path, source.selection.selected)
 
+    @unittest.skipUnless(sys.platform == "darwin", "Очистка работает в macOS")
+    def test_load_more_button_reaches_nonfinal_large_group_without_changing_selection(self) -> None:
+        report = synthetic_report(4096, "onegroup")
+        original = report.exact_duplicates[0]
+        members = report.inventory[:-2]
+        other_digest = "1" * 64
+        others = tuple(replace(record, sha256=other_digest) for record in report.inventory[-2:])
+        groups = (
+            replace(original, files=tuple(record.file for record in members),
+                    distinct_file_identities=len(members), possible_local_bytes=(len(members) - 1) * 64),
+            replace(original, sha256=other_digest, files=tuple(record.file for record in others),
+                    distinct_file_identities=2, possible_local_bytes=64),
+        )
+        report = replace(report, inventory=(*members, *others), exact_duplicates=groups)
+        self.window.results.set_snapshot(prepare_report(report, Event()), cleanup_enabled=True)
+        self.window.navigate(Section.RESULTS)
+        page = self.window.duplicates
+        table = page.table
+        self.window.results.tabs.setCurrentWidget(page)
+        self.application.processEvents()
+        proxy = table.proxy
+        parent = proxy.index(0, 0)
+        self.assertEqual(proxy.rowCount(), 2)
+        self.assertTrue(proxy.canFetchMore(parent))
+        table.tree.setCurrentIndex(parent)
+        self.assertTrue(table.load_more_button.isVisible())
+        table.load_more_button.click()
+        self.application.processEvents()
+        loaded = proxy.rowCount(parent)
+        self.assertGreater(loaded, 0)
+        self.assertLess(loaded, len(members))
+        self.assertTrue(table.tree.isExpanded(parent))
+        page.select_all()
+        selected = dict(page.model.selection.selected)
+        self.assertEqual(len(selected), 4094)
+        while proxy.canFetchMore(parent):
+            self.assertTrue(table.load_more_button.isEnabled())
+            before = proxy.rowCount(parent)
+            table.load_more_button.click()
+            self.application.processEvents()
+            self.assertGreater(proxy.rowCount(parent), before)
+        self.assertEqual(proxy.rowCount(parent), len(members))
+        self.assertFalse(table.load_more_button.isVisible())
+        self.assertEqual(page.model.selection.selected, selected)
+        last = proxy.mapToSource(proxy.index(len(members) - 1, 0, parent))
+        self.assertEqual(page.model.row_record(last), members[-1])
+        self.assertEqual(page.model.data(last, Qt.ItemDataRole.CheckStateRole), Qt.CheckState.Checked)
+        page.clear_selection()
+        self.assertFalse(page.move_button.isEnabled())
+
     def test_sizes_sort_numerically(self) -> None:
         self.scan_dataset()
         proxy = self.window.duplicates.table.proxy

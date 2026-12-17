@@ -9,6 +9,7 @@ from PySide6.QtCore import (
     QPersistentModelIndex,
     QSortFilterProxyModel,
     Qt,
+    Signal,
 )
 from PySide6.QtGui import QFont, QIcon
 
@@ -21,6 +22,7 @@ type ModelIndex = QModelIndex | QPersistentModelIndex
 
 
 class ResultTreeModel(QAbstractItemModel):
+    children_fetched = Signal()
     deferred_child_threshold: int | None = None
     child_fetch_size = 1_024
     headers = (
@@ -181,6 +183,7 @@ class ResultTreeModel(QAbstractItemModel):
             self.endInsertRows()
         finally:
             self._fetching_groups.remove(position)
+        self.children_fetched.emit()
 
     def index(
         self, row: int, column: int, parent: ModelIndex = QModelIndex(),

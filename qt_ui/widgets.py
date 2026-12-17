@@ -200,10 +200,16 @@ class ResultTable(QWidget):
         layout.addWidget(splitter, 1)
         footer = QHBoxLayout()
         footer.addWidget(self.counter, 1)
+        self.load_more_button = action_button("Показать ещё файлы")
+        self.load_more_button.setAccessibleName("Загрузить следующие файлы выбранной группы")
+        self.load_more_button.hide()
+        self.load_more_button.clicked.connect(self.load_more_children)
+        footer.addWidget(self.load_more_button)
         self.details_button = disclosure("Подробности", self.details)
         footer.addWidget(self.details_button)
         layout.addLayout(footer)
-        QWidget.setTabOrder(self.tree, self.details_button)
+        QWidget.setTabOrder(self.tree, self.load_more_button)
+        QWidget.setTabOrder(self.load_more_button, self.details_button)
         QWidget.setTabOrder(self.details_button, self.details)
         self.search_timer = QTimer(self)
         self.search_timer.setSingleShot(True)
@@ -214,6 +220,10 @@ class ResultTable(QWidget):
         self.proxy.modelReset.connect(self.refresh_count)
         self.proxy.rowsRemoved.connect(self.refresh_root_count)
         self.proxy.rowsInserted.connect(self.refresh_root_count)
+        self.proxy.layoutChanged.connect(self.refresh_fetch_button)
+        self.model.children_fetched.connect(self.refresh_fetch_button)
+        self.tree.expanded.connect(self.refresh_fetch_button)
+        self.tree.collapsed.connect(self.refresh_fetch_button)
         selection = self.tree.selectionModel()
         selection.currentChanged.connect(self.selection_changed)
         selection.selectionChanged.connect(self.selection_changed)
@@ -324,6 +334,42 @@ class ResultTable(QWidget):
         if not parent.isValid():
             self.refresh_count()
 
+    def selected_group_index(self) -> QModelIndex:
+        current = self.tree.currentIndex()
+        if not current.isValid() or not self.tree.selectionModel().isSelected(current):
+            return QModelIndex()
+        parent = current.parent()
+        return parent if parent.isValid() else self.proxy.index(current.row(), 0)
+
+    @Slot()
+    def refresh_fetch_button(self) -> None:
+        parent = self.selected_group_index()
+        available = parent.isValid() and self.proxy.canFetchMore(parent)
+        self.load_more_button.setVisible(available)
+        self.load_more_button.setEnabled(available)
+        if available:
+            source_parent = self.proxy.mapToSource(parent)
+            total = len(self.model.groups[source_parent.row()].children)
+            loaded = self.proxy.rowCount(parent)
+            remaining = total - loaded
+            self.load_more_button.setText(
+                f"Показать ещё {local_number(min(remaining, self.model.child_fetch_size))}"
+            )
+            self.load_more_button.setToolTip(
+                f"В выбранной группе показано {local_number(loaded)} из {local_number(total)} файлов. "
+                "Загрузка строк не изменяет выбор для очистки."
+            )
+
+    @Slot()
+    def load_more_children(self) -> None:
+        parent = self.selected_group_index()
+        if parent.isValid() and self.proxy.canFetchMore(parent):
+            if self.tree.isExpanded(parent):
+                self.proxy.fetchMore(parent)
+            else:
+                self.tree.expand(parent)
+        self.refresh_fetch_button()
+
     @Slot()
     def refresh_count(self) -> None:
         count = self.proxy.rowCount()
@@ -333,6 +379,7 @@ class ResultTable(QWidget):
             self.empty.setText("Совпадений для заданного поиска и фильтра нет.")
         else:
             self.empty.setText("В этом разделе результатов нет.")
+        self.refresh_fetch_button()
 
     @Slot()
     def selection_changed(self) -> None:
@@ -344,6 +391,7 @@ class ResultTable(QWidget):
             row is not None and row.record is not None
             and row.record.archive is not None
         )
+        self.refresh_fetch_button()
 
     def render_details(self, row: TableRow | None) -> None:
         if row is None:
