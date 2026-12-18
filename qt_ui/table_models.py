@@ -188,6 +188,24 @@ class ResultTreeModel(QAbstractItemModel):
     def _sort_rows(self, requested: tuple[int, Qt.SortOrder]) -> None:
         hint = QAbstractItemModel.LayoutChangeHint.VerticalSortHint
         layout_args = ("QList<QPersistentModelIndex>", "QAbstractItemModel::LayoutChangeHint")
+        previous_spec = self.sort_spec
+        previous_order = self._group_order
+        previous_rows = self._group_rows
+        self.sort_spec = requested
+        try:
+            self._order_groups()
+            next_order = self._group_order
+            next_rows = self._group_rows
+            next_children = {
+                position: self._order_children(position)
+                for position, page in self._deferred_groups.items()
+                if page is not None
+            }
+        finally:
+            self.sort_spec = previous_spec
+            self._group_order = previous_order
+            self._group_rows = previous_rows
+
         self.layoutAboutToBeChanged[layout_args].emit([], hint)
         indexes = self.persistentIndexList()
         identities = []
@@ -204,13 +222,14 @@ class ResultTreeModel(QAbstractItemModel):
 
         self.sort_spec = requested
         self._sort_dirty = False
-        self._order_groups()
+        self._group_order = next_order
+        self._group_rows = next_rows
         self._child_orders.clear()
         replacements = []
         for position, page in self._deferred_groups.items():
             if page is None:
                 continue
-            desired, retained = page.reorder(self._order_children(position), pinned.get(position, set()))
+            desired, retained = page.reorder(next_children[position], pinned.get(position, set()))
             if page.ranks != desired:
                 replacements.append((position, page, desired, retained))
 
