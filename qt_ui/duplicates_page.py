@@ -250,7 +250,7 @@ class DuplicatesPage(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(12)
-        self.table = ResultTable(theme, filters=True, model_type=CleanupTreeModel)
+        self.table = ResultTable(theme, filters=True, model_type=CleanupTreeModel, paged=True)
         self.table.tree.setObjectName("cleanupTree")
         model = self.table.model
         assert isinstance(model, CleanupTreeModel)

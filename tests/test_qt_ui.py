@@ -62,7 +62,7 @@ from qt_ui.archive_view import ArchiveDialog, ArchiveRows
 from qt_ui.presentation import (
     PreparedReport, RowGroup, TableRow, prepare_report,
 )
-from qt_ui.table_models import SORT_ROLE, ResultFilterModel, ResultTreeModel
+from qt_ui.table_models import SORT_ROLE, PagedResultFilterModel, ResultFilterModel, ResultTreeModel
 from qt_ui.tasks import ProgressSink, TaskProgress, TaskThread
 from qt_ui.theme import DARK, LIGHT, fixed_font
 from services.cleanup_journal import CleanupJournal
@@ -658,6 +658,53 @@ class QtInterfaceTests(FilesystemTestCase):
             self.assertEqual(source.row_data(proxy.mapToSource(pinned)), held)
             proxy.set_query("")
             self.assertEqual(proxy.rowCount(), 2)
+        finally:
+            qInstallMessageHandler(previous)
+        self.assertEqual(messages, [])
+
+    def test_duplicate_paging_keeps_qt_indexes_consistent(self) -> None:
+        source = ResultTreeModel()
+        source.deferred_child_threshold = 4
+        proxy = PagedResultFilterModel(source)
+        proxy.groups_per_page = 4
+        proxy.files_per_page = 3
+        messages = []
+
+        def record_message(level: QtMsgType, context: QMessageLogContext, message: str) -> None:
+            if context.category == "qt.modeltest":
+                messages.append(message)
+
+        previous = qInstallMessageHandler(record_message)
+        try:
+            testers = [QAbstractItemModelTester(model, QAbstractItemModelTester.FailureReportingMode.Warning, model)
+                       for model in (source, proxy)]
+            for tester in testers:
+                tester.setUseFetchMore(False)
+            children = tuple(TableRow(f"{number:02}", "folder", number) for number in range(19))
+            groups = tuple(RowGroup(TableRow(f"{number:02}", "", number), children, f"group {number:02}")
+                           for number in range(13))
+            source.set_groups(groups)
+            proxy.sort(0, Qt.SortOrder.AscendingOrder)
+            parent = QPersistentModelIndex(proxy.index(0, 0))
+            proxy.anchor = QPersistentModelIndex(proxy.mapToSource(parent))
+            proxy.fetchMore(parent)
+            child = QPersistentModelIndex(proxy.index(1, 0, parent))
+            proxy.sort(0, Qt.SortOrder.DescendingOrder)
+            self.assertEqual(proxy.page, 3)
+            self.assertEqual(source.row_data(proxy.mapToSource(child)), children[1])
+            self.assertEqual(child.parent(), parent)
+            proxy.show_files(parent, 15)
+            self.assertEqual(source.row_data(proxy.mapToSource(child)), children[1])
+            self.assertEqual(source.row_data(proxy.mapToSource(proxy.index(0, 0, parent))), children[3])
+            proxy.show_files(parent, 3)
+            self.assertFalse(child.isValid())
+            self.assertEqual(source.row_data(proxy.mapToSource(proxy.index(0, 0, parent))), children[15])
+            proxy.set_query("group 04")
+            self.assertEqual(proxy.match_count, 1)
+            self.assertFalse(parent.isValid())
+            proxy.set_query("")
+            proxy.go_to_page(1)
+            self.assertEqual(proxy.mapToSource(proxy.index(0, 0)).row(), 4)
         finally:
             qInstallMessageHandler(previous)
         self.assertEqual(messages, [])
@@ -1327,34 +1374,27 @@ class QtInterfaceTests(FilesystemTestCase):
         proxy.sort(0, Qt.SortOrder.DescendingOrder)
         parent = proxy.index(0, 0)
         proxy.fetchMore(parent)
-        self.assertTrue(proxy.canFetchMore(parent))
-        self.assertEqual(source.rowCount(group), 1024)
-        self.assertEqual(proxy.rowCount(parent), 1024)
-        self.assertEqual(
-            source.row_record(proxy.mapToSource(proxy.index(1023, 0, parent))),
-            report.inventory[1024],
-        )
-        self.assertEqual(
-            source.row_record(proxy.mapToSource(proxy.index(0, 0, parent))),
-            report.inventory[-1],
-        )
-        proxy.fetchMore(parent)
         self.assertFalse(proxy.canFetchMore(parent))
-        self.assertEqual(source.rowCount(group), 2048)
-        self.assertEqual(proxy.rowCount(parent), 2048)
+        self.assertTrue(source.canFetchMore(group))
+        visible = proxy.files_per_page
+        self.assertEqual(source.rowCount(group), visible)
+        self.assertEqual(proxy.rowCount(parent), visible)
         first = proxy.mapToSource(proxy.index(0, 0, parent))
-        last = proxy.mapToSource(proxy.index(2047, 0, parent))
         self.assertEqual(source.row_record(first), report.inventory[-1])
-        self.assertEqual(source.row_record(last), report.inventory[0])
         self.assertEqual(source.data(first, Qt.ItemDataRole.CheckStateRole), Qt.CheckState.Checked)
-        self.assertFalse(source.flags(last) & Qt.ItemFlag.ItemIsUserCheckable)
         page.clear_selection()
         self.assertEqual(source.data(first, Qt.ItemDataRole.CheckStateRole), Qt.CheckState.Unchecked)
+
+        proxy.show_files(parent, len(report.inventory) - visible)
+        self.assertEqual(source.rowCount(group), visible)
+        last = proxy.mapToSource(proxy.index(visible - 1, 0, parent))
+        self.assertEqual(source.row_record(last), report.inventory[0])
+        self.assertFalse(source.flags(last) & Qt.ItemFlag.ItemIsUserCheckable)
         proxy.set_query("")
-        self.assertEqual(proxy.rowCount(proxy.index(0, 0)), 2048)
+        self.assertEqual(proxy.rowCount(proxy.index(0, 0)), visible)
         page.invalidate()
         self.assertFalse(page.move_button.isEnabled())
-        self.assertFalse(source.flags(first) & Qt.ItemFlag.ItemIsUserCheckable)
+        self.assertFalse(source.flags(last) & Qt.ItemFlag.ItemIsUserCheckable)
         source.set_groups(())
         self.assertFalse(source.hasChildren())
         page.set_snapshot(snapshot)
@@ -1591,8 +1631,9 @@ class QtInterfaceTests(FilesystemTestCase):
         proxy.sort(0, descending)
         parent = proxy.index(0, 0)
         ordered = list(reversed(report.inventory))
-        self.assertTrue(proxy.canFetchMore(parent))
-        self.assertEqual(records(), [*ordered[:1023], record])
+        visible = proxy.files_per_page
+        self.assertTrue(source.canFetchMore(proxy.mapToSource(parent)))
+        self.assertEqual(records(), [*ordered[:visible], record])
         self.assertEqual(view.currentIndex(), selected)
         self.assertTrue(view.selectionModel().isSelected(selected))
         self.assertEqual(proxy.mapToSource(selected), source_selected)
@@ -1600,14 +1641,9 @@ class QtInterfaceTests(FilesystemTestCase):
         self.assertEqual(source.row_data(source_location).record, record)
         self.assertEqual(proxy.data(selected, Qt.ItemDataRole.CheckStateRole), Qt.CheckState.Checked)
 
-        proxy.fetchMore(parent)
-        self.assertEqual(records(), [*ordered[:2047], record])
-        self.assertEqual(proxy.mapToSource(selected), source_selected)
-        self.assertEqual(view.currentIndex(), selected)
-
         proxy.sort(1, ascending)
         by_location = [row.record for row in sorted(source.groups[0].children, key=lambda row: row.location.casefold())]
-        self.assertEqual(records(), by_location[:2048])
+        self.assertEqual(records(), by_location[:visible])
         self.assertEqual(proxy.mapToSource(selected), source_selected)
         self.assertEqual(source.row_data(source_location).record, record)
         self.assertEqual(source_location.column(), 1)
@@ -1619,7 +1655,7 @@ class QtInterfaceTests(FilesystemTestCase):
         self.assertFalse(selected.isValid())
         self.assertEqual(source.row_record(source_selected), record)
         proxy.set_query("00004095.bin")
-        self.assertEqual(records(), by_location[:2048])
+        self.assertEqual(records(), by_location[:visible])
         self.assertEqual(proxy.mapToSource(proxy.mapFromSource(source_selected)), source_selected)
         self.assertEqual(source.selection.plan(), plan)
         validate_plan(report, source.selection.plan())
@@ -1640,14 +1676,13 @@ class QtInterfaceTests(FilesystemTestCase):
         source.selection.set_keeper(replacement)
         source.refresh_groups(((replacement.size, replacement.sha256),))
         parent = proxy.index(0, 0)
-        self.assertTrue(proxy.canFetchMore(parent))
-        self.assertEqual(proxy.rowCount(parent), 1024)
-        self.assertEqual(pinned.row(), 1023)
+        self.assertTrue(source.canFetchMore(proxy.mapToSource(parent)))
+        self.assertEqual(proxy.rowCount(parent), proxy.files_per_page + 1)
+        self.assertEqual(pinned.row(), proxy.files_per_page)
         self.assertEqual(source.row_record(proxy.mapToSource(pinned)), replacement)
         self.assertFalse(proxy.flags(pinned) & Qt.ItemFlag.ItemIsUserCheckable)
-        proxy.fetchMore(parent)
-        self.assertFalse(proxy.canFetchMore(parent))
-        self.assertEqual(pinned.row(), 2047)
+        proxy.show_files(parent, len(report.inventory) - proxy.files_per_page)
+        self.assertEqual(pinned.row(), proxy.files_per_page - 1)
         self.assertEqual(source.row_record(proxy.mapToSource(pinned)), replacement)
         page.select_all()
         self.assertEqual(len(source.selection.selected), 2047)
@@ -1669,7 +1704,9 @@ class QtInterfaceTests(FilesystemTestCase):
         page.table.tree.setCurrentIndex(child)
         self.assertTrue(proxy.setData(child, Qt.CheckState.Checked, Qt.ItemDataRole.CheckStateRole))
         proxy.sort(0, Qt.SortOrder.DescendingOrder)
-        self.assertEqual(parent.row(), 255)
+        self.assertEqual(proxy.page, 255 // proxy.groups_per_page)
+        self.assertEqual(proxy.mapToSource(parent).row(), 255)
+        self.assertLess(parent.row(), proxy.groups_per_page)
         self.assertEqual(child.parent(), parent)
         self.assertEqual(source.row_record(proxy.mapToSource(child)), record)
         self.assertTrue(page.table.tree.isExpanded(parent))
@@ -1720,20 +1757,65 @@ class QtInterfaceTests(FilesystemTestCase):
         page.select_all()
         selected = dict(page.model.selection.selected)
         self.assertEqual(len(selected), 4094)
-        while proxy.canFetchMore(parent):
+        seen = []
+        while True:
+            count = proxy.rowCount(parent)
+            self.assertLessEqual(count, proxy.files_per_page)
+            seen.extend(page.model.row_record(proxy.mapToSource(proxy.index(row, 0, parent)))
+                        for row in range(count))
+            if not table.load_more_button.isVisible():
+                break
             self.assertTrue(table.load_more_button.isEnabled())
-            before = proxy.rowCount(parent)
             table.load_more_button.click()
             self.application.processEvents()
-            self.assertGreater(proxy.rowCount(parent), before)
-        self.assertEqual(proxy.rowCount(parent), len(members))
-        self.assertFalse(table.load_more_button.isVisible())
+        self.assertEqual(seen, list(members))
+        table.file_page.setValue(1)
+        self.assertEqual(page.model.row_record(proxy.mapToSource(proxy.index(0, 0, parent))), members[0])
+        table.file_page.setValue(table.file_page.maximum())
         self.assertEqual(page.model.selection.selected, selected)
-        last = proxy.mapToSource(proxy.index(len(members) - 1, 0, parent))
+        last = proxy.mapToSource(proxy.index(proxy.rowCount(parent) - 1, 0, parent))
         self.assertEqual(page.model.row_record(last), members[-1])
         self.assertEqual(page.model.data(last, Qt.ItemDataRole.CheckStateRole), Qt.CheckState.Checked)
         page.clear_selection()
         self.assertFalse(page.move_button.isEnabled())
+
+    @unittest.skipUnless(sys.platform == "darwin", "Очистка работает в macOS")
+    def test_duplicate_group_pages_cover_sorted_and_filtered_report(self) -> None:
+        report = synthetic_report(1000, "pairs")
+        page = self.window.duplicates
+        source, proxy = page.model, page.table.proxy
+        page.set_snapshot(prepare_report(report, Event()))
+        page.select_all()
+        plan = source.selection.plan()
+        self.assertEqual(len(plan.items), 500)
+
+        for column, order in ((0, Qt.SortOrder.DescendingOrder), (1, Qt.SortOrder.AscendingOrder)):
+            proxy.sort(column, order)
+            self.assertEqual([proxy.mapToSource(proxy.index(row, 0)).row() for row in range(proxy.rowCount())],
+                             list(range(proxy.page_start, proxy.page_start + proxy.rowCount())))
+            observed = set()
+            for number in range(proxy.page_count):
+                page.table.group_page.setValue(number + 1)
+                rows = [proxy.mapToSource(proxy.index(row, 0)).row() for row in range(proxy.rowCount())]
+                self.assertEqual(rows, list(range(proxy.page_start, proxy.page_start + len(rows))))
+                self.assertLessEqual(len(rows), proxy.groups_per_page)
+                observed.update(rows)
+            self.assertEqual(observed, set(range(500)))
+
+        page.table.group_page.setValue(1)
+        hidden = report.inventory[-1]
+        proxy.set_query(hidden.path.name)
+        self.assertEqual(proxy.match_count, 1)
+        parent = proxy.index(0, 0)
+        child = proxy.index(1, 0, parent)
+        self.assertEqual(source.row_record(proxy.mapToSource(child)), hidden)
+        self.assertTrue(proxy.setData(child, Qt.CheckState.Unchecked, Qt.ItemDataRole.CheckStateRole))
+        proxy.set_query("")
+        self.assertEqual(proxy.match_count, 500)
+        updated = source.selection.plan()
+        self.assertEqual({item.target.path for item in updated.items},
+                         {item.target.path for item in plan.items} - {hidden.path})
+        validate_plan(report, updated)
 
     def test_sizes_sort_numerically(self) -> None:
         self.scan_dataset()

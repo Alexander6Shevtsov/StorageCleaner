@@ -29,6 +29,8 @@ type ModelIndex = QModelIndex | QPersistentModelIndex
 class _ChildPage:
     order: list[int]
     ranks: list[int] = field(default_factory=list)
+    start: int = 0
+    window_size: int = 0
 
     def reorder(self, order: list[int], anchors: set[int]) -> tuple[list[int], set[int]]:
         count = len(self.ranks)
@@ -36,6 +38,22 @@ class _ChildPage:
             self.order = order
             self.ranks = list(range(count))
             return self.ranks, set()
+
+        if self.window_size:
+            shown = {self.order[rank] for rank in self.ranks}
+            self.order = order
+            self.start = 0
+            retained = set()
+            self.ranks = []
+            for rank, entry in enumerate(order):
+                if entry in shown:
+                    self.ranks.append(rank)
+                if entry in anchors:
+                    retained.add(rank)
+                if len(self.ranks) == count:
+                    break
+            desired = sorted(retained.union(range(min(self.window_size, len(order)))))
+            return desired, retained
 
         shown = {self.order[rank] for rank in self.ranks}
         self.order = order
@@ -236,7 +254,7 @@ class ResultTreeModel(QAbstractItemModel):
             for position, page in self._deferred_groups.items():
                 if page is None:
                     continue
-                staged = _ChildPage(page.order, page.ranks)
+                staged = _ChildPage(page.order, page.ranks, page.start, page.window_size)
                 desired, retained = staged.reorder(next_children[position], pinned.get(position, set()))
                 next_pages[position] = staged
                 if staged.ranks != desired:
@@ -361,6 +379,39 @@ class ResultTreeModel(QAbstractItemModel):
     def fetch_remaining(self, parent: ModelIndex) -> None:
         if self.canFetchMore(parent):
             self._fetch_children(parent, len(self.group_at(parent.row()).children))
+
+    def child_page(self, parent: ModelIndex) -> tuple[int, int, int] | None:
+        if not self.hasChildren(parent) or not parent.isValid():
+            return None
+        position = self._group_order[parent.row()]
+        if position not in self._deferred_groups:
+            return None
+        page = self._deferred_groups[position]
+        return (page.start, len(page.ranks), len(page.order)) if page else (0, 0, len(self.groups[position].children))
+
+    def show_child_page(self, parent: QModelIndex, start: int, size: int) -> None:
+        if self._sorting or not parent.isValid():
+            return
+        position = self._group_order[parent.row()]
+        if position not in self._deferred_groups or position in self._fetching_groups:
+            return
+        page = self._deferred_groups[position]
+        if page is None:
+            page = _ChildPage(self._order_children(position))
+            self._deferred_groups[position] = page
+        if not 0 <= start < len(page.order):
+            return
+        desired = list(range(start, min(start + size, len(page.order))))
+        if page.ranks == desired:
+            return
+        self._fetching_groups.add(position)
+        try:
+            self._replace_page(parent, page, desired, set(page.ranks).intersection(desired))
+            page.start = start
+            page.window_size = size
+        finally:
+            self._fetching_groups.remove(position)
+            self.child_availability_changed.emit()
 
     def _fetch_children(self, parent: ModelIndex, limit: int) -> None:
         if not self.canFetchMore(parent):
@@ -525,6 +576,7 @@ class ResultFilterModel(QSortFilterProxyModel):
             return
         self.beginFilterChange()
         self.query = normalized
+        self.prepare_filter()
         self.endFilterChange(QSortFilterProxyModel.Direction.Rows)
 
     def set_criterion(self, criterion: str) -> None:
@@ -532,6 +584,7 @@ class ResultFilterModel(QSortFilterProxyModel):
             return
         self.beginFilterChange()
         self.criterion = criterion
+        self.prepare_filter()
         self.endFilterChange(QSortFilterProxyModel.Direction.Rows)
 
     def filterAcceptsRow(self, source_row: int, source_parent: ModelIndex) -> bool:
@@ -542,7 +595,12 @@ class ResultFilterModel(QSortFilterProxyModel):
             return False
         if not 0 <= source_row < len(source.groups):
             return False
-        group = source.group_at(source_row)
+        return self.accepts_group(source.group_at(source_row))
+
+    def prepare_filter(self) -> None:
+        pass
+
+    def accepts_group(self, group: RowGroup) -> bool:
         if self.query and self.query not in group.search_text:
             return False
         summary = group.summary
@@ -553,3 +611,76 @@ class ResultFilterModel(QSortFilterProxyModel):
         if self.criterion == "empty" and summary.size != 0:
             return False
         return True
+
+
+class PagedResultFilterModel(ResultFilterModel):
+    groups_per_page = 128
+    files_per_page = 256
+
+    def __init__(self, source: ResultTreeModel, parent: QObject | None = None) -> None:
+        super().__init__(parent)
+        self._tree = source
+        self.page = 0
+        self.match_count = 0
+        self.page_start = 0
+        self._rows: range | set[int] = range(0)
+        self.anchor = QPersistentModelIndex()
+        source.modelReset.connect(self.reset_page)
+        source.layoutChanged.connect(self.update_page_after_sort)
+        self.setSourceModel(source)
+        self.reset_page()
+
+    @property
+    def page_count(self) -> int:
+        return max(1, (self.match_count + self.groups_per_page - 1) // self.groups_per_page)
+
+    def _set_rows(self, anchor: int = -1) -> None:
+        total = len(self._tree.groups)
+        hits = None if not self.query and self.criterion == "all" else [
+            row for row in range(total) if self.accepts_group(self._tree.group_at(row))
+        ]
+        self.match_count = total if hits is None else len(hits)
+        if anchor >= 0:
+            rank = anchor if hits is None else bisect_left(hits, anchor)
+            if hits is None or (rank < len(hits) and hits[rank] == anchor):
+                self.page = rank // self.groups_per_page
+        self.page = min(self.page, self.page_count - 1)
+        start = min(self.page * self.groups_per_page, max(0, self.match_count - self.groups_per_page))
+        self.page_start = start
+        stop = min(start + self.groups_per_page, self.match_count)
+        self._rows = range(start, stop) if hits is None else set(hits[start:stop])
+
+    def reset_page(self) -> None:
+        self.anchor = QPersistentModelIndex()
+        self.prepare_filter()
+
+    def prepare_filter(self) -> None:
+        self.page = 0
+        self._set_rows(self.anchor.row())
+
+    def update_page_after_sort(self) -> None:
+        self._set_rows(self.anchor.row())
+
+    def go_to_page(self, page: int) -> None:
+        if page == self.page or not 0 <= page < self.page_count:
+            return
+        self.beginFilterChange()
+        self.page = page
+        self._set_rows()
+        self.endFilterChange(QSortFilterProxyModel.Direction.Rows)
+
+    def filterAcceptsRow(self, source_row: int, source_parent: ModelIndex) -> bool:
+        return source_parent.isValid() or source_row in self._rows
+
+    def canFetchMore(self, parent: ModelIndex) -> bool:
+        if not parent.isValid():
+            return False
+        source = self.mapToSource(parent)
+        return self._tree.canFetchMore(source) and not self._tree.rowCount(source)
+
+    def fetchMore(self, parent: ModelIndex) -> None:
+        if self.canFetchMore(parent):
+            self.show_files(parent, 0)
+
+    def show_files(self, parent: ModelIndex, start: int) -> None:
+        self._tree.show_child_page(self.mapToSource(parent), start, self.files_per_page)

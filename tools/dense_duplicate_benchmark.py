@@ -153,7 +153,9 @@ def main() -> None:
         selection = page.model.selection
         require(selection is not None, "Missing cleanup selection")
         proxy = page.table.proxy
-        require(proxy.rowCount() == len(report.exact_duplicates), "Unexpected group count")
+        require(proxy.match_count == len(report.exact_duplicates), "Unexpected global group count")
+        require(proxy.rowCount() == min(proxy.groups_per_page, len(report.exact_duplicates)),
+                "Incorrect group page size")
         deferred = options.profile == "onegroup" and options.count > page.model.deferred_child_threshold
         if deferred:
             require(proxy.canFetchMore(proxy.index(0, 0)), "Large collapsed group loaded prematurely")
@@ -182,7 +184,7 @@ def main() -> None:
         measure("clear_selection", page.clear_selection)
         require(not selection.selected and selection.logical_bytes == 0, "Selection not cleared")
         measure("filter_restore", lambda: proxy.set_query(""))
-        require(proxy.rowCount() == len(report.exact_duplicates), "Group count not restored")
+        require(proxy.match_count == len(report.exact_duplicates), "Global group count not restored")
         parent = proxy.index(0, 0)
         if deferred:
             require(proxy.canFetchMore(parent), "Filter restoration loaded a collapsed group")
@@ -212,7 +214,7 @@ def main() -> None:
         if deferred:
             first_batches = check_batches(0, first_loaded, limit=3)
             require(0 < first_loaded < options.count, "Expansion did not leave a partial group")
-            require(proxy.canFetchMore(parent), "Remaining children are not fetchable")
+            require(page.model.canFetchMore(proxy.mapToSource(parent)), "Remaining children are not fetchable")
             require(page.model.row_record(proxy.mapToSource(proxy.index(0, 0, parent))) == report.inventory[0],
                     "Incorrect first child after expansion")
             inserted_ranges.clear()
@@ -226,15 +228,17 @@ def main() -> None:
         measure("fetch_next_batch", lambda: page.table.load_more_button.click() if deferred else None)
         next_loaded = proxy.rowCount(parent)
         if deferred:
-            next_batches = check_batches(before_next, next_loaded, limit=3)
-            require(next_loaded >= min(before_next + page.model.child_fetch_size, options.count),
-                    "Load-more button did not append the requested batch")
-            require(page.model.row_record(proxy.mapToSource(proxy.index(next_loaded - 1, 0, parent)))
-                    == report.inventory[next_loaded - 1], "Prefix is not globally sorted")
+            next_batches = len(inserted_ranges)
+            require(next_loaded == min(proxy.files_per_page, options.count - proxy.files_per_page),
+                    "Next file page has the wrong size")
+            require(all(0 <= first <= last < proxy.files_per_page for first, last in inserted_ranges),
+                    "Next file page emitted an unbounded insertion")
+            require(page.model.row_record(proxy.mapToSource(proxy.index(0, 0, parent)))
+                    == report.inventory[proxy.files_per_page], "Next file page is not globally sorted")
             page.model.rowsInserted.disconnect(observe_insertion)
         measure("collapse_first_group", lambda: page.table.tree.collapse(parent))
         measure("materialize_remaining", lambda: page.model.fetch_remaining(proxy.mapToSource(parent)))
-        require(not proxy.canFetchMore(parent), "Full materialization left unfetched children")
+        require(not page.model.canFetchMore(proxy.mapToSource(parent)), "Full materialization left unfetched children")
         require(proxy.rowCount(parent) == (options.count if options.profile == "onegroup" else 2),
                 "Incorrect complete group size")
         measure("change_mode", lambda: page.mode_combo.setCurrentIndex(1))
