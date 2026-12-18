@@ -54,6 +54,42 @@ jobs:
       - name: Audit mounted image and generate candidate SBOM
         run: bash packaging/macos/audit_dmg.sh dist/macos
 
+      - name: Check native Cocoa and Trash with synthetic fixtures
+        env:
+          QT_QPA_PLATFORM: cocoa
+          STORAGECLEANER_RUN_COCOA_E2E: '1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            if git diff --quiet HEAD^1 HEAD -- .github/workflows/macos-build.yml tests/test_cleanup_cocoa.py tests/cocoa_cleanup_fixtures.py core services models qt_ui requirements-qt.txt packaging/macos/requirements.txt .python-version; then
+              echo "Cocoa smoke inputs unchanged; NOT TESTED."
+              exit 0
+            fi
+          fi
+          if [[ "$(stat -f %Su /dev/console)" != "$(id -un)" ]]; then
+            echo "::notice::Cocoa smoke BLOCKED: runner user does not own the console session."
+            exit 0
+          fi
+          unset STORAGECLEANER_COCOA_EXTERNAL_ROOT STORAGECLEANER_COCOA_EVIDENCE
+          unset STORAGECLEANER_FINDER_INTERNAL_FIXTURE STORAGECLEANER_FINDER_EXTERNAL_FIXTURE
+          .venv-macos/bin/python -B -W error - <<'PY'
+          import unittest
+
+          names = (
+              "test_restore_directly_from_internal_trash",
+              "test_move_and_restore_through_cocoa_with_normalizable_unicode_paths",
+              "test_first_cycle_preserves_existing_xattrs_and_rechecks_access_metadata",
+          )
+          suite = unittest.defaultTestLoader.loadTestsFromNames([
+              f"tests.test_cleanup_cocoa.CleanupCocoaTests.{name}" for name in names
+          ])
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          if not result.wasSuccessful() or result.testsRun != len(names) or result.skipped:
+              raise SystemExit("Cocoa smoke FAIL or incomplete")
+          print("Cocoa smoke PASS: three source-level tests in the hosted console session.")
+          PY
+
       - name: Measure dense duplicate UI and selection
         shell: bash
         run: |
