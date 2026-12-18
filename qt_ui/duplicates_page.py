@@ -11,11 +11,12 @@ from models.cleanup import CleanupMode, CleanupPlan, CleanupResult, CleanupStatu
 from models.scan_result import FileRecord, ScanResult
 from qt_ui.presentation import PreparedReport, RowGroup, TableRow, compact_size, local_number
 from qt_ui.system_trash import supports_trash
-from qt_ui.table_models import SORT_ROLE, ModelIndex, ResultTreeModel
+from qt_ui.table_models import RESULT_FLAGS, SORT_ROLE, ModelIndex, ResultTreeModel
 from qt_ui.theme import ThemeManager
 from qt_ui.widgets import ResultTable, action_button, disclosure, text_label
 from services.cleanup_plan import CleanupSelection, GroupKey, different_attributes
 
+CHECKABLE_RESULT_FLAGS = RESULT_FLAGS | Qt.ItemFlag.ItemIsUserCheckable
 CONTENT_WARNING = (
     "Режим «По содержимому» допускает различия во времени последнего открытия файла, "
     "которое записывает macOS. У копий могут отличаться даты в Finder и Spotlight."
@@ -33,11 +34,17 @@ class CleanupTreeModel(ResultTreeModel):
         self.selection: CleanupSelection | None = None
         self.enabled = False
         self.positions: dict[GroupKey, int] = {}
+        self._checkable_rows: dict[int, bool] = {}
+
+    def set_groups(self, groups: tuple[RowGroup, ...]) -> None:
+        self._checkable_rows.clear()
+        super().set_groups(groups)
 
     def set_selection(self, selection: CleanupSelection | None, groups: tuple[RowGroup, ...]) -> None:
         same_groups = groups is self.groups
         previous = self.selection
         self.selection = selection
+        self._checkable_rows.clear()
         if selection is None:
             self.positions.clear()
         elif not same_groups or previous is None:
@@ -50,7 +57,7 @@ class CleanupTreeModel(ResultTreeModel):
             self.set_groups(groups)
             self.selection_changed.emit()
         elif selection is None:
-            self.invalidate_sort_keys(6)
+            self.invalidate_sort(6)
             if previous is not None:
                 self.reason_sort_changed.emit()
             self.selection_changed.emit()
@@ -60,6 +67,14 @@ class CleanupTreeModel(ResultTreeModel):
     def row_record(self, index: ModelIndex) -> FileRecord | None:
         row = self.row_data(index)
         return row.record if row is not None and index.column() == 0 else None
+
+    def _can_check(self, record: FileRecord, selection: CleanupSelection) -> bool:
+        identity = id(record)
+        checkable = self._checkable_rows.get(identity)
+        if checkable is None:
+            checkable = selection.can_select(record)
+            self._checkable_rows[identity] = checkable
+        return checkable
 
     def _keeper(self, record: FileRecord) -> FileRecord | None:
         selection = self.selection
@@ -75,8 +90,7 @@ class CleanupTreeModel(ResultTreeModel):
         return "\n".join(filter(None, (detail, row.note)))
 
     def sort_value(self, row: TableRow, column: int) -> int | str:
-        record, selection = row.record, self.selection
-        if column == 6 and record is not None and selection is not None:
+        if column == 6 and (record := row.record) is not None and (selection := self.selection) is not None:
             return selection.blockers.get(record.path, "") or (
                 "Сохраняется" if selection.keeper_for(record) == record else ""
             )
@@ -94,16 +108,13 @@ class CleanupTreeModel(ResultTreeModel):
         record = row.record if row is not None else None
         selection = self.selection
         if record is not None and selection is not None:
+            if role == Qt.ItemDataRole.CheckStateRole:
+                if index.column() == 0 and self._can_check(record, selection):
+                    return Qt.CheckState.Checked if record.path in selection.selected else Qt.CheckState.Unchecked
+                return None
             keeper = self._keeper(record)
             blocker = selection.blockers.get(record.path, "")
             detail = selection.blocker_details.get(record.path, blocker)
-            if (
-                index.column() == 0 and role == Qt.ItemDataRole.CheckStateRole
-                and selection.can_select(record)
-            ):
-                return (
-                    Qt.CheckState.Checked if record.path in selection.selected else Qt.CheckState.Unchecked
-                )
             if role in (Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.AccessibleTextRole):
                 if index.column() == 0 and keeper == record and not blocker:
                     return f"{record.path.name} · Сохраняется"
@@ -122,11 +133,14 @@ class CleanupTreeModel(ResultTreeModel):
         return super().data(index, role)
 
     def flags(self, index: ModelIndex) -> Qt.ItemFlag:
-        flags = super().flags(index)
-        record = self.row_record(index)
-        if self.enabled and record is not None and self.selection and self.selection.can_select(record):
-            flags |= Qt.ItemFlag.ItemIsUserCheckable
-        return flags
+        if not index.isValid():
+            return Qt.ItemFlag.NoItemFlags
+        selection = self.selection
+        if self.enabled and selection is not None and index.internalId() != 0 and index.column() == 0:
+            record = self.row_record(index)
+            if record is not None and self._can_check(record, selection):
+                return CHECKABLE_RESULT_FLAGS
+        return RESULT_FLAGS
 
     def setData(self, index: ModelIndex, value: object, role: int = Qt.ItemDataRole.EditRole) -> bool:
         selection = self.selection
@@ -149,13 +163,14 @@ class CleanupTreeModel(ResultTreeModel):
             Qt.ItemDataRole.ToolTipRole,
         ]
         if not check_only:
+            self._checkable_rows.clear()
             roles.extend(reason_roles)
-            self.invalidate_sort_keys(6)
+            self.invalidate_sort(6)
         for key in keys:
             position = self.positions.get(key)
             if position is None:
                 continue
-            parent = self.index(position, 0)
+            parent = self.group_index(position)
             count = self.rowCount(parent)
             if count:
                 self.dataChanged.emit(self.index(0, 0, parent), self.index(count - 1, 0, parent), roles)

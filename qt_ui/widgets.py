@@ -221,7 +221,7 @@ class ResultTable(QWidget):
         self.proxy.rowsRemoved.connect(self.refresh_root_count)
         self.proxy.rowsInserted.connect(self.refresh_root_count)
         self.proxy.layoutChanged.connect(self.refresh_fetch_button)
-        self.model.children_fetched.connect(self.refresh_fetch_button)
+        self.model.child_availability_changed.connect(self.refresh_fetch_button)
         self.tree.expanded.connect(self.refresh_fetch_button)
         self.tree.collapsed.connect(self.refresh_fetch_button)
         selection = self.tree.selectionModel()
@@ -349,7 +349,7 @@ class ResultTable(QWidget):
         self.load_more_button.setEnabled(available)
         if available:
             source_parent = self.proxy.mapToSource(parent)
-            total = len(self.model.groups[source_parent.row()].children)
+            total = len(self.model.group_at(source_parent.row()).children)
             loaded = self.proxy.rowCount(parent)
             remaining = total - loaded
             self.load_more_button.setText(
