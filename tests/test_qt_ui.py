@@ -1446,6 +1446,120 @@ class QtInterfaceTests(FilesystemTestCase):
         self.assertEqual(persistent.row(), 1)
 
     @unittest.skipUnless(sys.platform == "darwin", "Очистка работает в macOS")
+    def test_persistent_remap_failure_leaves_selected_file_and_plan_unchanged(self) -> None:
+        report = synthetic_report(6, "pairs")
+        page = self.window.duplicates
+        source, proxy = page.model, page.table.proxy
+        page.set_snapshot(prepare_report(report, Event()))
+        parent = proxy.index(0, 0)
+        child = proxy.index(1, 0, parent)
+        selected = QPersistentModelIndex(child)
+        source_index = QPersistentModelIndex(proxy.mapToSource(child))
+        page.table.tree.setCurrentIndex(child)
+        self.assertTrue(proxy.setData(child, Qt.CheckState.Checked, Qt.ItemDataRole.CheckStateRole))
+        plan = source.selection.plan()
+        original_spec = source.sort_spec
+        native_remap = source.changePersistentIndexList
+        original_record = source.row_record(source_index)
+        self.assertEqual(original_record, plan.items[0].target)
+        direction = Qt.SortOrder.DescendingOrder
+
+        for remapped in (False, True):
+            with self.subTest(remapped=remapped):
+                before = QSignalSpy(source.layoutAboutToBeChanged)
+                after = QSignalSpy(source.layoutChanged)
+
+                def failing_remap(old_indexes, new_indexes):
+                    if remapped:
+                        native_remap(old_indexes, new_indexes)
+                    raise RuntimeError("persistent remap")
+
+                with patch.object(source, "changePersistentIndexList", side_effect=failing_remap):
+                    with self.assertRaisesRegex(RuntimeError, "persistent remap"):
+                        source.sort(0, direction)
+
+                self.assertEqual((before.count(), after.count()), (1, 1))
+                self.assertEqual(source.sort_spec, original_spec)
+                self.assertTrue(source_index.isValid() and selected.isValid())
+                self.assertEqual(proxy.mapToSource(selected), source_index)
+                self.assertEqual(source.row_record(source_index), original_record)
+                self.assertEqual(page.table.tree.currentIndex(), selected)
+                self.assertEqual(proxy.data(selected, Qt.ItemDataRole.CheckStateRole), Qt.CheckState.Checked)
+                self.assertEqual(source.selection.plan(), plan)
+
+        proxy.sort(0, direction)
+        self.assertEqual(selected.parent().row(), 2)
+        self.assertEqual(source.row_record(proxy.mapToSource(selected)), original_record)
+        self.assertEqual(source.selection.plan(), plan)
+        validate_plan(report, source.selection.plan())
+
+    def test_deferred_page_preparation_failure_leaves_row_signals_balanced(self) -> None:
+        class FailingRanks(list):
+            def copy(self):
+                raise MemoryError("rank preparation")
+
+        source = ResultTreeModel()
+        source.deferred_child_threshold = 2
+        source.child_fetch_size = 2
+        children = tuple(TableRow(f"file-{position}", "/synthetic", position) for position in range(6))
+        source.set_groups((RowGroup(TableRow("group", "/synthetic", 1), children),))
+        parent = source.index(0, 0)
+        source.fetchMore(parent)
+        pinned = QPersistentModelIndex(source.index(0, 0, parent))
+        page = source._deferred_groups[0]
+        inserted = QSignalSpy(source.rowsInserted)
+        inserting = QSignalSpy(source.rowsAboutToBeInserted)
+        removed = QSignalSpy(source.rowsRemoved)
+        removing = QSignalSpy(source.rowsAboutToBeRemoved)
+        availability = QSignalSpy(source.child_availability_changed)
+
+        page.ranks = FailingRanks(page.ranks)
+        with self.assertRaisesRegex(MemoryError, "rank preparation"):
+            source.fetchMore(parent)
+        with self.assertRaisesRegex(MemoryError, "rank preparation"):
+            source._replace_page(parent, page, [2, 3], set())
+        self.assertEqual((inserting.count(), inserted.count(), removing.count(), removed.count()), (0, 0, 0, 0))
+        self.assertEqual(availability.count(), 1)
+        self.assertEqual(source.rowCount(parent), 2)
+        self.assertEqual(source.row_data(pinned), children[0])
+
+        page.ranks = list(page.ranks)
+        source.fetchMore(parent)
+        self.assertEqual((inserting.count(), inserted.count()), (1, 1))
+        self.assertEqual(source.rowCount(parent), 4)
+        self.assertEqual(source.row_data(pinned), children[0])
+
+    def test_sort_replacement_can_resume_after_a_completed_removal(self) -> None:
+        source = ResultTreeModel()
+        source.deferred_child_threshold = 2
+        source.child_fetch_size = 2
+        children = tuple(TableRow(f"file-{position}", "/synthetic", position) for position in range(6))
+        source.set_groups((RowGroup(TableRow("group", "/synthetic", 1), children),))
+        parent = source.index(0, 0)
+        source.fetchMore(parent)
+        pinned = QPersistentModelIndex(source.index(0, 0, parent))
+        before = QSignalSpy(source.layoutAboutToBeChanged)
+        after = QSignalSpy(source.layoutChanged)
+        removing = QSignalSpy(source.rowsAboutToBeRemoved)
+        removed = QSignalSpy(source.rowsRemoved)
+        inserting = QSignalSpy(source.rowsAboutToBeInserted)
+        availability = QSignalSpy(source.child_availability_changed)
+
+        with patch.object(source, "_insert_ranks", side_effect=MemoryError("rank insertion")):
+            with self.assertRaisesRegex(MemoryError, "rank insertion"):
+                source.sort(0, Qt.SortOrder.DescendingOrder)
+
+        self.assertEqual((before.count(), after.count(), removing.count(), removed.count()), (1, 1, 1, 1))
+        self.assertEqual((inserting.count(), availability.count()), (0, 1))
+        self.assertEqual(source.rowCount(parent), 1)
+        self.assertEqual(source.row_data(pinned), children[0])
+        self.assertTrue(source.canFetchMore(parent))
+        source.fetchMore(parent)
+        self.assertEqual([source.row_data(source.index(row, 0, parent)) for row in range(3)],
+                         [children[5], children[4], children[0]])
+        self.assertEqual(source.row_data(pinned), children[0])
+
+    @unittest.skipUnless(sys.platform == "darwin", "Очистка работает в macOS")
     def test_large_group_sort_keeps_global_order_and_preserves_selection(self) -> None:
         report = synthetic_report(4096, "onegroup")
         page = self.window.duplicates

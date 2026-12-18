@@ -183,7 +183,7 @@ class ResultTreeModel(QAbstractItemModel):
             self._sort_rows(requested)
         finally:
             self._sorting = False
-        self.child_availability_changed.emit()
+            self.child_availability_changed.emit()
 
     def _sort_rows(self, requested: tuple[int, Qt.SortOrder]) -> None:
         hint = QAbstractItemModel.LayoutChangeHint.VerticalSortHint
@@ -257,13 +257,28 @@ class ResultTreeModel(QAbstractItemModel):
                     row = rows[entry]
                 mapped.append(self.createIndex(row, index.column(), index.internalId()))
 
+            deferred_groups = self._deferred_groups | next_pages
+            persistent = [QPersistentModelIndex(index) for index in indexes]
+            previous_dirty = self._sort_dirty
+            previous_cached = self._child_orders
+            previous_deferred = self._deferred_groups
             self.sort_spec = requested
             self._sort_dirty = False
             self._group_order = next_order
             self._group_rows = next_rows
             self._child_orders = next_cached
-            self._deferred_groups.update(next_pages)
-            self.changePersistentIndexList(indexes, mapped)
+            self._deferred_groups = deferred_groups
+            try:
+                self.changePersistentIndexList(indexes, mapped)
+            except BaseException:
+                self.sort_spec = previous_spec
+                self._sort_dirty = previous_dirty
+                self._group_order = previous_order
+                self._group_rows = previous_rows
+                self._child_orders = previous_cached
+                self._deferred_groups = previous_deferred
+                super().changePersistentIndexList([QModelIndex(index) for index in persistent], indexes)
+                raise
         finally:
             self.layoutChanged[layout_args].emit([], hint)
 
@@ -278,8 +293,10 @@ class ResultTreeModel(QAbstractItemModel):
             if row >= 0 and page.ranks[row] not in retained:
                 continue
             if row < last:
+                remaining = page.ranks.copy()
+                del remaining[row + 1:last + 1]
                 self.beginRemoveRows(parent, row + 1, last)
-                del page.ranks[row + 1:last + 1]
+                page.ranks = remaining
                 self.endRemoveRows()
             last = row - 1
 
@@ -294,8 +311,10 @@ class ResultTreeModel(QAbstractItemModel):
         self, parent: QModelIndex, page: _ChildPage, row: int, ranks: list[int] | range,
     ) -> None:
         if ranks:
+            expanded = page.ranks.copy()
+            expanded[row:row] = ranks
             self.beginInsertRows(parent, row, row + len(ranks) - 1)
-            page.ranks[row:row] = ranks
+            page.ranks = expanded
             self.endInsertRows()
 
     def detail_note(self, row: TableRow) -> str:
@@ -358,7 +377,7 @@ class ResultTreeModel(QAbstractItemModel):
                 self._insert_ranks(parent, page, row, range(first, last))
         finally:
             self._fetching_groups.remove(position)
-        self.child_availability_changed.emit()
+            self.child_availability_changed.emit()
 
     def index(
         self, row: int, column: int, parent: ModelIndex = QModelIndex(),
