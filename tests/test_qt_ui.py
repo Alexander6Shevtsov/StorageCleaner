@@ -1360,6 +1360,35 @@ class QtInterfaceTests(FilesystemTestCase):
         page.set_snapshot(snapshot)
         self.assertTrue(source.canFetchMore(source.index(0, 0)))
 
+    def test_repeated_lazy_sort_preserves_multiple_indexes_and_all_rows(self) -> None:
+        source = ResultTreeModel()
+        source.deferred_child_threshold = 16
+        source.child_fetch_size = 16
+        children = tuple(TableRow(f"file-{number:04d}", f"/{number}", number)
+                         for number in range(129))
+        source.set_groups((RowGroup(TableRow("Group", "/", 1), children),))
+        parent = source.index(0, 0)
+        source.fetchMore(parent)
+        anchors = [QPersistentModelIndex(source.index(number, 0, parent))
+                   for number in (1, 7, 14)]
+        names = [source.row_data(index).name for index in anchors]
+        for direction in (Qt.SortOrder.DescendingOrder, Qt.SortOrder.AscendingOrder,
+                          Qt.SortOrder.DescendingOrder, Qt.SortOrder.AscendingOrder):
+            source.sort(0, direction)
+            parent = source.index(0, 0)
+            self.assertEqual([source.row_data(index).name for index in anchors], names)
+            source.fetchMore(parent)
+            visible = [source.row_data(source.index(number, 0, parent)).name
+                       for number in range(source.rowCount(parent))]
+            self.assertEqual(len(visible), len(set(visible)))
+            self.assertEqual(visible, sorted(visible, reverse=direction == Qt.SortOrder.DescendingOrder))
+        source.fetch_remaining(parent)
+        visible = [source.row_data(source.index(number, 0, parent)).name
+                   for number in range(source.rowCount(parent))]
+        self.assertEqual(visible, [child.name for child in children])
+        self.assertEqual([source.row_data(index).name for index in anchors], names)
+        self.assertFalse(source.canFetchMore(parent))
+
     def test_sort_key_failure_preserves_layout_and_persistent_indexes(self) -> None:
         source = ResultTreeModel()
         source.set_groups((
