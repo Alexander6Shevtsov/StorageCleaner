@@ -1389,6 +1389,34 @@ class QtInterfaceTests(FilesystemTestCase):
         self.assertEqual([source.row_data(index).name for index in anchors], names)
         self.assertFalse(source.canFetchMore(parent))
 
+    def test_child_sort_key_failure_preserves_persistent_file_identity(self) -> None:
+        source = ResultTreeModel()
+        children = (TableRow("Zulu", "/zulu", 1), TableRow("Alpha", "/alpha", 2))
+        source.set_groups((RowGroup(TableRow("Group", "/", 1), children),))
+        parent = source.index(0, 0)
+        persistent = QPersistentModelIndex(source.index(0, 0, parent))
+        previous_spec = source.sort_spec
+        original = source.normalized_sort_value
+        before = QSignalSpy(source.layoutAboutToBeChanged)
+        after = QSignalSpy(source.layoutChanged)
+
+        def failing_key(record, column):
+            if record.name == "Alpha":
+                raise ValueError("child sort key")
+            return original(record, column)
+
+        with patch.object(source, "normalized_sort_value", side_effect=failing_key):
+            with self.assertRaisesRegex(ValueError, "child sort key"):
+                source.sort(0, Qt.SortOrder.AscendingOrder)
+
+        self.assertEqual(before.count(), after.count())
+        self.assertEqual(source.sort_spec, previous_spec)
+        self.assertTrue(persistent.isValid())
+        self.assertEqual(source.row_data(persistent).name, "Zulu")
+        source.sort(0, Qt.SortOrder.AscendingOrder)
+        self.assertEqual(source.row_data(persistent).name, "Zulu")
+        self.assertEqual(persistent.row(), 1)
+
     def test_sort_key_failure_preserves_layout_and_persistent_indexes(self) -> None:
         source = ResultTreeModel()
         source.set_groups((

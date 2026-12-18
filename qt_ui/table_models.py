@@ -207,48 +207,65 @@ class ResultTreeModel(QAbstractItemModel):
             self._group_rows = previous_rows
 
         self.layoutAboutToBeChanged[layout_args].emit([], hint)
-        indexes = self.persistentIndexList()
-        identities = []
-        pinned: dict[int, set[int]] = defaultdict(set)
-        for index in indexes:
-            identity = index.internalId()
-            if identity:
-                position = identity - 1
-                entry = self._child_entry(position, index.row())
-                pinned[position].add(entry)
-                identities.append((position, entry))
-            else:
-                identities.append((self._group_order[index.row()], None))
+        try:
+            indexes = self.persistentIndexList()
+            identities = []
+            pinned: dict[int, set[int]] = defaultdict(set)
+            for index in indexes:
+                identity = index.internalId()
+                if identity:
+                    position = identity - 1
+                    entry = self._child_entry(position, index.row())
+                    pinned[position].add(entry)
+                    identities.append((position, entry))
+                else:
+                    identities.append((self._group_order[index.row()], None))
 
-        self.sort_spec = requested
-        self._sort_dirty = False
-        self._group_order = next_order
-        self._group_rows = next_rows
-        self._child_orders.clear()
-        replacements = []
-        for position, page in self._deferred_groups.items():
-            if page is None:
-                continue
-            desired, retained = page.reorder(next_children[position], pinned.get(position, set()))
-            if page.ranks != desired:
-                replacements.append((position, page, desired, retained))
+            self.sort_spec = requested
+            try:
+                next_cached = {
+                    position: self._order_children(position)
+                    for position in pinned
+                    if self._deferred_groups.get(position) is None
+                }
+            finally:
+                self.sort_spec = previous_spec
 
-        mapped = []
-        child_rows: dict[int, dict[int, int]] = {}
-        for index, (position, entry) in zip(indexes, identities, strict=True):
-            if entry is None:
-                row = self._group_rows[position]
-            else:
-                rows = child_rows.get(position)
-                if rows is None:
-                    page = self._deferred_groups.get(position)
-                    ordered = (page.order[rank] for rank in page.ranks) if page else self._child_order(position)
-                    rows = {item: row for row, item in enumerate(ordered) if item in pinned[position]}
-                    child_rows[position] = rows
-                row = rows[entry]
-            mapped.append(self.createIndex(row, index.column(), index.internalId()))
-        self.changePersistentIndexList(indexes, mapped)
-        self.layoutChanged[layout_args].emit([], hint)
+            replacements = []
+            next_pages = {}
+            for position, page in self._deferred_groups.items():
+                if page is None:
+                    continue
+                staged = _ChildPage(page.order, page.ranks)
+                desired, retained = staged.reorder(next_children[position], pinned.get(position, set()))
+                next_pages[position] = staged
+                if staged.ranks != desired:
+                    replacements.append((position, staged, desired, retained))
+
+            mapped = []
+            child_rows: dict[int, dict[int, int]] = {}
+            for index, (position, entry) in zip(indexes, identities, strict=True):
+                if entry is None:
+                    row = next_rows[position]
+                else:
+                    rows = child_rows.get(position)
+                    if rows is None:
+                        page = next_pages.get(position)
+                        ordered = (page.order[rank] for rank in page.ranks) if page else next_cached[position]
+                        rows = {item: row for row, item in enumerate(ordered) if item in pinned[position]}
+                        child_rows[position] = rows
+                    row = rows[entry]
+                mapped.append(self.createIndex(row, index.column(), index.internalId()))
+
+            self.sort_spec = requested
+            self._sort_dirty = False
+            self._group_order = next_order
+            self._group_rows = next_rows
+            self._child_orders = next_cached
+            self._deferred_groups.update(next_pages)
+            self.changePersistentIndexList(indexes, mapped)
+        finally:
+            self.layoutChanged[layout_args].emit([], hint)
 
         for position, page, desired, retained in replacements:
             self._replace_page(self.group_index(position), page, desired, retained)
