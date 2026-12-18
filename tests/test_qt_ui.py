@@ -1360,6 +1360,34 @@ class QtInterfaceTests(FilesystemTestCase):
         page.set_snapshot(snapshot)
         self.assertTrue(source.canFetchMore(source.index(0, 0)))
 
+    def test_sort_key_failure_preserves_layout_and_persistent_indexes(self) -> None:
+        source = ResultTreeModel()
+        source.set_groups((
+            RowGroup(TableRow("Zulu", "/zulu", 1), ()),
+            RowGroup(TableRow("Alpha", "/alpha", 2), ()),
+        ))
+        persistent = QPersistentModelIndex(source.index(0, 0))
+        previous_spec = source.sort_spec
+        previous_order = list(source._group_order)
+        before = QSignalSpy(source.layoutAboutToBeChanged)
+        after = QSignalSpy(source.layoutChanged)
+
+        with patch.object(source, "normalized_sort_value", side_effect=ValueError("sort key")):
+            with self.assertRaisesRegex(ValueError, "sort key"):
+                source.sort(0, Qt.SortOrder.AscendingOrder)
+
+        self.assertEqual(before.count(), 0)
+        self.assertEqual(after.count(), 0)
+        self.assertEqual(source.sort_spec, previous_spec)
+        self.assertEqual(source._group_order, previous_order)
+        self.assertFalse(source._sorting)
+        self.assertEqual(source.row_data(persistent).name, "Zulu")
+
+        source.sort(0, Qt.SortOrder.AscendingOrder)
+        self.assertEqual(source.row_data(source.index(0, 0)).name, "Alpha")
+        self.assertEqual(source.row_data(persistent).name, "Zulu")
+        self.assertEqual(persistent.row(), 1)
+
     @unittest.skipUnless(sys.platform == "darwin", "Очистка работает в macOS")
     def test_large_group_sort_keeps_global_order_and_preserves_selection(self) -> None:
         report = synthetic_report(4096, "onegroup")
