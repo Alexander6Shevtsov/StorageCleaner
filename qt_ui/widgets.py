@@ -2,7 +2,7 @@ from collections.abc import Callable
 from html import escape
 
 from PySide6.QtCore import (
-    QModelIndex, QPersistentModelIndex, QPoint, Qt, QTimer, QUrl,
+    QModelIndex, QPersistentModelIndex, QPoint, QSignalBlocker, Qt, QTimer, QUrl,
     Signal, Slot,
 )
 from PySide6.QtGui import QBrush, QColor, QFont
@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QMenu,
     QPushButton,
+    QSpinBox,
     QSplitter,
     QStackedWidget,
     QStyledItemDelegate,
@@ -30,7 +31,7 @@ from PySide6.QtWidgets import (
 from qt_ui.icons import icon
 from qt_ui.presentation import RowGroup, TableRow, local_number
 from qt_ui.table_models import (
-    MATCH_ROLE, ModelIndex, ResultFilterModel, ResultTreeModel,
+    MATCH_ROLE, ModelIndex, PagedResultFilterModel, ResultFilterModel, ResultTreeModel,
 )
 from qt_ui.theme import ThemeManager, fixed_font
 
@@ -118,7 +119,7 @@ class ResultTable(QWidget):
 
     def __init__(
         self, theme: ThemeManager, filters: bool = False, archives: bool = False,
-        model_type: type[ResultTreeModel] = ResultTreeModel,
+        model_type: type[ResultTreeModel] = ResultTreeModel, *, paged: bool = False,
     ) -> None:
         super().__init__()
         layout = QVBoxLayout(self)
@@ -141,8 +142,10 @@ class ResultTable(QWidget):
         controls.addWidget(self.filter)
         layout.addLayout(controls)
         self.model = model_type(self)
-        self.proxy = ResultFilterModel(self)
-        self.proxy.setSourceModel(self.model)
+        self.pager = PagedResultFilterModel(self.model, self) if paged else None
+        self.proxy = self.pager or ResultFilterModel(self)
+        if self.pager is None:
+            self.proxy.setSourceModel(self.model)
         self.tree = QTreeView()
         self.tree.setModel(self.proxy)
         self.tree.setItemDelegate(MatchDelegate(self.proxy, theme, self.tree))
@@ -200,6 +203,20 @@ class ResultTable(QWidget):
         layout.addWidget(splitter, 1)
         footer = QHBoxLayout()
         footer.addWidget(self.counter, 1)
+        self.group_page = QSpinBox()
+        self.group_page.setAccessibleName("Страница групп")
+        self.group_page.setPrefix("Группы · ")
+        self.group_page.setKeyboardTracking(False)
+        self.group_page.valueChanged.connect(self.show_group_page)
+        self.group_page.hide()
+        footer.addWidget(self.group_page)
+        self.file_page = QSpinBox()
+        self.file_page.setAccessibleName("Страница файлов выбранной группы")
+        self.file_page.setPrefix("Файлы · ")
+        self.file_page.setKeyboardTracking(False)
+        self.file_page.valueChanged.connect(self.show_file_page)
+        self.file_page.hide()
+        footer.addWidget(self.file_page)
         self.load_more_button = action_button("Показать ещё файлы")
         self.load_more_button.setAccessibleName("Загрузить следующие файлы выбранной группы")
         self.load_more_button.hide()
@@ -208,7 +225,9 @@ class ResultTable(QWidget):
         self.details_button = disclosure("Подробности", self.details)
         footer.addWidget(self.details_button)
         layout.addLayout(footer)
-        QWidget.setTabOrder(self.tree, self.load_more_button)
+        QWidget.setTabOrder(self.tree, self.group_page)
+        QWidget.setTabOrder(self.group_page, self.file_page)
+        QWidget.setTabOrder(self.file_page, self.load_more_button)
         QWidget.setTabOrder(self.load_more_button, self.details_button)
         QWidget.setTabOrder(self.details_button, self.details)
         self.search_timer = QTimer(self)
@@ -220,8 +239,8 @@ class ResultTable(QWidget):
         self.proxy.modelReset.connect(self.refresh_count)
         self.proxy.rowsRemoved.connect(self.refresh_root_count)
         self.proxy.rowsInserted.connect(self.refresh_root_count)
-        self.proxy.layoutChanged.connect(self.refresh_fetch_button)
-        self.model.children_fetched.connect(self.refresh_fetch_button)
+        self.proxy.layoutChanged.connect(self.refresh_count)
+        self.model.child_availability_changed.connect(self.refresh_fetch_button)
         self.tree.expanded.connect(self.refresh_fetch_button)
         self.tree.collapsed.connect(self.refresh_fetch_button)
         selection = self.tree.selectionModel()
@@ -341,15 +360,49 @@ class ResultTable(QWidget):
         parent = current.parent()
         return parent if parent.isValid() else self.proxy.index(current.row(), 0)
 
+    @Slot(int)
+    def show_group_page(self, value: int) -> None:
+        if self.pager is not None:
+            self.update_filter(lambda: self.pager.go_to_page(value - 1))
+            self.tree.scrollToTop()
+
+    @Slot(int)
+    def show_file_page(self, value: int) -> None:
+        if self.pager is None:
+            return
+        group = QPersistentModelIndex(self.selected_group_index())
+        if not group.isValid():
+            return
+        self.tree.expand(group)
+        start = (value - 1) * self.pager.files_per_page
+        self.update_filter(lambda: self.pager.show_files(group, start))
+        if group.isValid() and not self.selected_group_index().isValid():
+            self.tree.setCurrentIndex(group)
+        self.refresh_fetch_button()
+
     @Slot()
     def refresh_fetch_button(self) -> None:
         parent = self.selected_group_index()
+        if self.pager is not None:
+            page = self.model.child_page(self.proxy.mapToSource(parent))
+            self.file_page.setVisible(page is not None)
+            self.load_more_button.setVisible(page is not None and page[0] + self.pager.files_per_page < page[2])
+            if page is not None:
+                start, loaded, total = page
+                size = self.pager.files_per_page
+                with QSignalBlocker(self.file_page):
+                    count = (total + size - 1) // size
+                    self.file_page.setRange(1, count)
+                    self.file_page.setValue(start // size + 1)
+                    self.file_page.setSuffix(f" из {local_number(count)}")
+                self.load_more_button.setText("Следующие файлы" if loaded else "Показать файлы")
+            return
         available = parent.isValid() and self.proxy.canFetchMore(parent)
         self.load_more_button.setVisible(available)
         self.load_more_button.setEnabled(available)
         if available:
             source_parent = self.proxy.mapToSource(parent)
-            total = len(self.model.groups[source_parent.row()].children)
+            total = len(self.model.group_at(source_parent.row()).children)
             loaded = self.proxy.rowCount(parent)
             remaining = total - loaded
             self.load_more_button.setText(
@@ -363,6 +416,15 @@ class ResultTable(QWidget):
     @Slot()
     def load_more_children(self) -> None:
         parent = self.selected_group_index()
+        if self.pager is not None:
+            state = self.model.child_page(self.proxy.mapToSource(parent))
+            if state is not None:
+                start, loaded, _ = state
+                if loaded:
+                    self.show_file_page(start // self.pager.files_per_page + 2)
+                else:
+                    self.tree.expand(parent)
+            return
         if parent.isValid() and self.proxy.canFetchMore(parent):
             if self.tree.isExpanded(parent):
                 self.proxy.fetchMore(parent)
@@ -373,7 +435,20 @@ class ResultTable(QWidget):
     @Slot()
     def refresh_count(self) -> None:
         count = self.proxy.rowCount()
-        self.counter.setText(f"Показано: {count} из {len(self.model.groups)}")
+        total = len(self.model.groups)
+        if self.pager is not None:
+            start = self.pager.page_start
+            self.counter.setText(
+                f"Группы {local_number(start + 1)}–{local_number(start + count)} из {local_number(self.pager.match_count)}"
+                if count else "Групп: 0"
+            )
+            with QSignalBlocker(self.group_page):
+                self.group_page.setRange(1, self.pager.page_count)
+                self.group_page.setValue(self.pager.page + 1)
+                self.group_page.setSuffix(f" из {local_number(self.pager.page_count)}")
+            self.group_page.setVisible(self.pager.page_count > 1)
+        else:
+            self.counter.setText(f"Показано: {count} из {total}")
         self.table_stack.setCurrentIndex(0 if count else 1)
         if self.model.groups:
             self.empty.setText("Совпадений для заданного поиска и фильтра нет.")
@@ -383,6 +458,9 @@ class ResultTable(QWidget):
 
     @Slot()
     def selection_changed(self) -> None:
+        if self.pager is not None:
+            group = self.selected_group_index()
+            self.pager.anchor = QPersistentModelIndex(self.proxy.mapToSource(group))
         row = self.selected_row()
         if row is not self.detail_row:
             self.detail_row = row
