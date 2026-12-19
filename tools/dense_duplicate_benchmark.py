@@ -10,13 +10,12 @@ import sys
 import traceback
 from datetime import UTC, datetime
 from pathlib import Path
-from threading import Event
 from time import perf_counter
 from unittest.mock import patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QCoreApplication, QEvent, Qt
+from PySide6.QtCore import QCoreApplication, QEvent, QEventLoop, QTimer, Qt
 from PySide6.QtWidgets import QApplication, QDialog
 
 from models.cleanup import CleanupMode
@@ -25,6 +24,7 @@ from models.scan_result import (
 )
 from qt_ui.duplicates_page import DuplicatesPage
 from qt_ui.presentation import prepare_report
+from qt_ui.tasks import TaskThread
 from qt_ui.theme import ThemeManager
 from services.cleanup_plan import validate_plan
 
@@ -118,6 +118,34 @@ def main() -> None:
     memory = {}
     divisor = 1024 ** 2 if sys.platform == "darwin" else 1024
 
+    page = None
+
+    def wait_for(ready):
+        if ready():
+            return
+        loop = QEventLoop()
+        poll = QTimer()
+        poll.timeout.connect(lambda: loop.quit() if ready() else None)
+        deadline = QTimer()
+        deadline.setSingleShot(True)
+        deadline.timeout.connect(loop.quit)
+        poll.start(5)
+        deadline.start(30_000)
+        loop.exec()
+        require(ready(), "Background operation did not complete")
+
+    def in_worker(operation):
+        worker = TaskThread(lambda cancel, _publish: operation(cancel), application)
+        worker.start()
+        try:
+            wait_for(lambda: not worker.isRunning())
+            require(not worker.outcome.error and not worker.outcome.cancelled, worker.outcome.error)
+            return worker.outcome.value
+        finally:
+            worker.cancel.set()
+            worker.wait()
+            worker.deleteLater()
+
     def measure(name, operation):
         profiler = cProfile.Profile() if options.instrument and name in PROFILE_STAGES else None
         started = perf_counter()
@@ -130,25 +158,29 @@ def main() -> None:
                 **profile_rows(profiler),
             }, sort_keys=True), flush=True)
         started = perf_counter()
+        if page is not None and page.preparing:
+            wait_for(lambda: not page.preparing)
         application.processEvents()
         timings[name + "_events"] = (perf_counter() - started) * 1000
         memory[name] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / divisor
         require(not failures, "Qt callback exception: " + "\n".join(failures))
         return result
 
-    page = None
-    try:
-        report = measure("fixture", lambda: synthetic_report(options.count, options.profile))
-        expected = options.count - len(report.exact_duplicates)
-        snapshot = measure("prepare_report", lambda: prepare_report(report, Event()))
-        require(not snapshot.tables_truncated, "Synthetic folder report unexpectedly truncated")
-        require(snapshot.stats.duplicate_paths == options.count, "Incorrect prepared path count")
+    def open_window():
         theme = ThemeManager(application, application)
         with patch("qt_ui.duplicates_page.supports_trash", return_value=True):
-            page = DuplicatesPage(theme, durable_journal=True)
-        page.resize(1100, 700)
-        page.show()
-        application.processEvents()
+            window = DuplicatesPage(theme, durable_journal=True)
+        window.resize(1100, 700)
+        window.show()
+        return window
+
+    try:
+        page = measure("open_window", open_window)
+        report = measure("fixture", lambda: synthetic_report(options.count, options.profile))
+        expected = options.count - len(report.exact_duplicates)
+        snapshot = measure("prepare_report", lambda: in_worker(lambda cancel: prepare_report(report, cancel)))
+        require(not snapshot.tables_truncated, "Synthetic folder report unexpectedly truncated")
+        require(snapshot.stats.duplicate_paths == options.count, "Incorrect prepared path count")
         measure("set_snapshot", lambda: page.set_snapshot(snapshot))
         selection = page.model.selection
         require(selection is not None, "Missing cleanup selection")
@@ -163,10 +195,10 @@ def main() -> None:
         measure("filter_no_match", lambda: proxy.set_query("not-present-in-fixture"))
         require(proxy.rowCount() == 0, "Non-matching filter returned groups")
         measure("select_all_filtered", page.select_all)
-        require(len(selection.selected) == expected, "Mass selection lost filtered records")
+        require(selection.selected_count == expected, "Mass selection lost filtered records")
         require(selection.logical_bytes == expected * 64, "Incorrect selected bytes")
-        plan = measure("create_plan", selection.plan)
-        measure("validate_plan", lambda: validate_plan(report, plan))
+        plan = measure("create_plan", lambda: in_worker(lambda _cancel: selection.plan()))
+        measure("validate_plan", lambda: in_worker(lambda cancel: validate_plan(report, plan, cancel=cancel)))
         require(len(plan.items) == expected, "Incorrect plan count")
         targets = {item.target.fingerprint.identity for item in plan.items}
         keepers = {item.keeper.fingerprint.identity for item in plan.items}
@@ -182,7 +214,7 @@ def main() -> None:
             require(rejected.call_count == 1, "Confirmation was not constructed")
         require(not requested, "Unexpected cleanup request")
         measure("clear_selection", page.clear_selection)
-        require(not selection.selected and selection.logical_bytes == 0, "Selection not cleared")
+        require(not selection.selected_count and selection.logical_bytes == 0, "Selection not cleared")
         measure("filter_restore", lambda: proxy.set_query(""))
         require(proxy.match_count == len(report.exact_duplicates), "Global group count not restored")
         parent = proxy.index(0, 0)
@@ -244,7 +276,7 @@ def main() -> None:
         measure("change_mode", lambda: page.mode_combo.setCurrentIndex(1))
         require(page.model.selection.mode == CleanupMode.CONTENT, "Mode did not change")
         measure("select_all_content", page.select_all)
-        require(len(page.model.selection.selected) == expected, "Content selection count differs")
+        require(page.model.selection.selected_count == expected, "Content selection count differs")
         measure("invalidate", page.invalidate)
         require(page.model.selection is None and page.report is None, "Selection retained after invalidation")
         del selection

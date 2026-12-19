@@ -147,6 +147,10 @@ class CleanupCocoaTests(unittest.TestCase):
 
         def respond() -> None:
             dialog = QApplication.activeModalWidget()
+            if dialog is None and title == "Подтверждение переноса в корзину":
+                embedded = self.window.findChild(QDialog, "cleanupConfirmation")
+                if embedded is not None and embedded.isVisible():
+                    dialog = embedded
             is_restore_prompt = (
                 title == "Подтверждение восстановления" and isinstance(dialog, QMessageBox)
                 and dialog.text().startswith("Восстановить ")
@@ -186,6 +190,7 @@ class CleanupCocoaTests(unittest.TestCase):
         if not self.page.selection_button.isChecked():
             self.click(self.page.selection_button)
         self.click(self.page.all_button)
+        self.wait_for(lambda: not self.page.preparing)
 
     def move_selected(self, expected: int, name: str, *, file_count: int = 11, evidence: bool = True) -> None:
         self.assertEqual(len(self.page.model.selection.selected), expected)

@@ -138,9 +138,10 @@ class ResultTable(QWidget):
             ("3 и более копий", "multiple"), ("Пустые файлы", "empty"),
         ):
             self.filter.addItem(title, criterion)
-        self.filter.setVisible(filters)
         controls.addWidget(self.filter)
         layout.addLayout(controls)
+        if not filters:
+            self.filter.hide()
         self.model = model_type(self)
         self.pager = PagedResultFilterModel(self.model, self) if paged else None
         self.proxy = self.pager or ResultFilterModel(self)
@@ -171,9 +172,10 @@ class ResultTable(QWidget):
         self.tree.sortByColumn(0, Qt.SortOrder.AscendingOrder)
         self.archive_button = action_button("Записи архива")
         self.archive_button.clicked.connect(self.open_archive)
-        self.archive_button.setVisible(archives)
         self.archive_button.setEnabled(False)
         controls.addWidget(self.archive_button)
+        if not archives:
+            self.archive_button.hide()
         self.empty = text_label(
             "Результатов пока нет.",
             "muted", True,

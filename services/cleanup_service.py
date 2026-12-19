@@ -30,7 +30,7 @@ def run_cleanup(
     notify: Callable[[ScanProgress], None] | None = None,
     *, journal: JournalSession | None = None,
 ) -> CleanupResult:
-    validate_plan(report, plan)
+    validate_plan(report, plan, cancel=cancel)
     operations = journal.begin(plan) if journal else (None,) * len(plan.items)
     entries = []
     halt_reason = ""
