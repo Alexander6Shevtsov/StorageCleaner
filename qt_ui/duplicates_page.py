@@ -1,17 +1,23 @@
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from html import escape
 from pathlib import Path
+from threading import Event
 
-from PySide6.QtCore import QObject, Qt, Signal, Slot
+from PySide6.QtCore import QEvent, QObject, QSignalBlocker, Qt, Signal, Slot
+from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
-    QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QPlainTextEdit, QProgressBar, QVBoxLayout, QWidget,
+    QApplication, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QPlainTextEdit, QProgressBar, QSpinBox, QVBoxLayout, QWidget,
 )
+from shiboken6 import isValid
 
+from core.errors import check_cancel
+from core.report_index import ReportIndex
 from models.cleanup import CleanupMode, CleanupPlan, CleanupResult, CleanupStatus
 from models.scan_result import FileRecord, ScanResult
-from qt_ui.presentation import PreparedReport, RowGroup, TableRow, compact_size, local_number
+from qt_ui.presentation import IndexedDuplicateRows, PreparedReport, RowGroup, TableRow, compact_size, local_number
 from qt_ui.system_trash import supports_trash
 from qt_ui.table_models import RESULT_FLAGS, SORT_ROLE, ModelIndex, ResultTreeModel
+from qt_ui.tasks import ReplaceableTask, TaskOperation, TaskOutcome, TaskValue
 from qt_ui.theme import ThemeManager
 from qt_ui.widgets import ResultTable, action_button, disclosure, text_label
 from services.cleanup_plan import CleanupSelection, GroupKey, different_attributes
@@ -33,22 +39,25 @@ class CleanupTreeModel(ResultTreeModel):
         super().__init__(parent)
         self.selection: CleanupSelection | None = None
         self.enabled = False
-        self.positions: dict[GroupKey, int] = {}
+        self.positions: Mapping[GroupKey, int] = {}
         self._checkable_rows: dict[int, bool] = {}
 
-    def set_groups(self, groups: tuple[RowGroup, ...]) -> None:
+    def set_groups(self, groups: Sequence[RowGroup]) -> None:
         self._checkable_rows.clear()
         super().set_groups(groups)
 
-    def set_selection(self, selection: CleanupSelection | None, groups: tuple[RowGroup, ...]) -> None:
+    def set_selection(
+        self, selection: CleanupSelection | None, groups: Sequence[RowGroup],
+        visible: Iterable[GroupKey] | None = None,
+    ) -> None:
         same_groups = groups is self.groups
         previous = self.selection
         self.selection = selection
         self._checkable_rows.clear()
         if selection is None:
-            self.positions.clear()
+            self.positions = {}
         elif not same_groups or previous is None:
-            self.positions = {
+            self.positions = groups.index.positions if isinstance(groups, IndexedDuplicateRows) else {
                 (group.summary.size, group.summary.digest): index
                 for index, group in enumerate(groups)
                 if group.summary.size is not None and group.summary.digest
@@ -62,7 +71,7 @@ class CleanupTreeModel(ResultTreeModel):
                 self.reason_sort_changed.emit()
             self.selection_changed.emit()
         else:
-            self.refresh_groups(self.positions)
+            self.refresh_groups(self.positions if visible is None else visible)
 
     def row_record(self, index: ModelIndex) -> FileRecord | None:
         row = self.row_data(index)
@@ -84,14 +93,14 @@ class CleanupTreeModel(ResultTreeModel):
         selection, record = self.selection, row.record
         if selection is None or record is None:
             return row.note
-        detail = selection.blocker_details.get(record.path) or selection.blockers.get(record.path)
+        detail = selection.blocker_for(record, detailed=True) or None
         if detail is None and selection.keeper_for(record) == record:
             detail = "Сохраняется в своей разновидности."
         return "\n".join(filter(None, (detail, row.note)))
 
     def sort_value(self, row: TableRow, column: int) -> int | str:
         if column == 6 and (record := row.record) is not None and (selection := self.selection) is not None:
-            return selection.blockers.get(record.path, "") or (
+            return selection.blocker_for(record) or (
                 "Сохраняется" if selection.keeper_for(record) == record else ""
             )
         return super().sort_value(row, column)
@@ -110,11 +119,11 @@ class CleanupTreeModel(ResultTreeModel):
         if record is not None and selection is not None:
             if role == Qt.ItemDataRole.CheckStateRole:
                 if index.column() == 0 and self._can_check(record, selection):
-                    return Qt.CheckState.Checked if record.path in selection.selected else Qt.CheckState.Unchecked
+                    return Qt.CheckState.Checked if selection.is_selected(record) else Qt.CheckState.Unchecked
                 return None
             keeper = self._keeper(record)
-            blocker = selection.blockers.get(record.path, "")
-            detail = selection.blocker_details.get(record.path, blocker)
+            blocker = selection.blocker_for(record)
+            detail = selection.blocker_for(record, detailed=True)
             if role in (Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.AccessibleTextRole):
                 if index.column() == 0 and keeper == record and not blocker:
                     return f"{record.path.name} · Сохраняется"
@@ -184,11 +193,61 @@ class CleanupTreeModel(ResultTreeModel):
         self.selection_changed.emit()
 
 
-def _dialog(title: str, hint: str, body: str, parent: QWidget) -> tuple[QDialog, QDialogButtonBox]:
-    dialog = QDialog(parent)
+class CleanupConfirmationDialog(QDialog):
+    def __init__(self, parent: QWidget) -> None:
+        host = parent.window()
+        super().__init__(host, Qt.WindowType.Widget)
+        self.host = host
+        self.setObjectName("cleanupConfirmation")
+        self.setAutoFillBackground(True)
+
+    def center_in_host(self) -> None:
+        width = min(780, self.host.width())
+        height = min(500, self.host.height())
+        self.setGeometry((self.host.width() - width) // 2, (self.host.height() - height) // 2, width, height)
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if watched is self.host:
+            if event.type() == QEvent.Type.Resize:
+                self.center_in_host()
+            if event.type() == QEvent.Type.Close:
+                self.reject()
+                return True
+        return super().eventFilter(watched, event)
+
+    def run(self) -> QDialog.DialogCode:
+        direct = Qt.FindChildOption.FindDirectChildrenOnly
+        siblings = self.host.findChildren(QWidget, options=direct)
+        actions = self.host.findChildren(QAction, options=direct)
+        disabled = [widget for widget in (*siblings, *actions) if widget is not self and widget.isEnabled()]
+        focus = QApplication.focusWidget()
+        self.host.installEventFilter(self)
+        try:
+            for widget in disabled:
+                widget.setEnabled(False)
+            self.center_in_host()
+            self.raise_()
+            self.show()
+            return self.exec()
+        finally:
+            self.host.removeEventFilter(self)
+            for widget in disabled:
+                if isValid(widget):
+                    widget.setEnabled(True)
+            if focus is not None and isValid(focus) and focus.isVisible() and focus.isEnabled():
+                focus.setFocus()
+
+
+def _dialog(
+    title: str, hint: str, body: str, parent: QWidget, *, confirmation: bool = False,
+) -> tuple[QDialog, QDialogButtonBox]:
+    dialog = CleanupConfirmationDialog(parent) if confirmation else QDialog(parent)
     dialog.setWindowTitle(title)
     dialog.resize(780, 500)
     layout = QVBoxLayout(dialog)
+    if confirmation:
+        dialog.setAccessibleName(title)
+        layout.addWidget(text_label(title, "title", True))
     layout.addWidget(text_label(hint, wrap=True))
     viewer = QPlainTextEdit()
     viewer.setReadOnly(True)
@@ -206,15 +265,21 @@ def _path_text(path: Path) -> str:
 
 
 def confirm_cleanup(plan: CleanupPlan, parent: QWidget) -> bool:
-    sections = []
-    for item in plan.items:
-        detail = (
-            f"В корзину  {_path_text(item.target.path)}  ·  {compact_size(item.target.size)}\n"
-            f"Сохранить  {_path_text(item.keeper.path)}"
-        )
-        if plan.mode == CleanupMode.CONTENT and (names := different_attributes(item.keeper, item.target)):
-            detail += "\nРазличаются  " + ", ".join(name.decode("utf-8", "backslashreplace") for name in names)
-        sections.append(detail)
+    page_size = 128
+
+    def page_text(number: int) -> str:
+        start = (number - 1) * page_size
+        sections = []
+        for item in plan.items[start:start + page_size]:
+            detail = (
+                f"В корзину  {_path_text(item.target.path)}  ·  {compact_size(item.target.size)}\n"
+                f"Сохранить  {_path_text(item.keeper.path)}"
+            )
+            if plan.mode == CleanupMode.CONTENT and (names := different_attributes(item.keeper, item.target)):
+                detail += "\nРазличаются  " + ", ".join(name.decode("utf-8", "backslashreplace") for name in names)
+            sections.append(detail)
+        return "\n\n".join(sections)
+
     warning = "\n" + CONTENT_WARNING if plan.mode == CleanupMode.CONTENT else ""
     dialog, buttons = _dialog(
         "Подтверждение переноса в корзину",
@@ -222,20 +287,34 @@ def confirm_cleanup(plan: CleanupPlan, parent: QWidget) -> bool:
         f"Логический объём  {compact_size(plan.logical_bytes)}\n"
         "Перед переносом приложение заново проверит обе копии. "
         "Файлы в корзине продолжают занимать место." + warning,
-        "\n\n".join(sections), parent,
+        page_text(1), parent, confirmation=True,
     )
+    if len(plan.items) > page_size:
+        pages = QSpinBox(dialog)
+        count = (len(plan.items) + page_size - 1) // page_size
+        pages.setAccessibleName("Страница плана очистки")
+        pages.setPrefix("Страница ")
+        pages.setRange(1, count)
+        pages.setSuffix(f" из {local_number(count)}")
+        pages.setKeyboardTracking(False)
+        viewer = dialog.findChild(QPlainTextEdit)
+        pages.valueChanged.connect(lambda number: viewer.setPlainText(page_text(number)))
+        dialog.layout().insertWidget(dialog.layout().indexOf(buttons), pages)
     cancel = buttons.addButton("Отмена", QDialogButtonBox.ButtonRole.RejectRole)
     confirm = buttons.addButton("Переместить в корзину", QDialogButtonBox.ButtonRole.AcceptRole)
     buttons.accepted.connect(dialog.accept)
     confirm.setAutoDefault(False)
     cancel.setDefault(True)
     cancel.setFocus()
-    accepted = dialog.exec() == QDialog.DialogCode.Accepted
-    dialog.deleteLater()
-    return accepted
+    assert isinstance(dialog, CleanupConfirmationDialog)
+    try:
+        return dialog.run() == QDialog.DialogCode.Accepted
+    finally:
+        dialog.deleteLater()
 
 
 class DuplicatesPage(QWidget):
+    background_threshold = 2_000
     cleanup_requested = Signal(object)
     cancel_requested = Signal()
 
@@ -243,9 +322,15 @@ class DuplicatesPage(QWidget):
         super().__init__()
         self.busy = False
         self.confirming = False
+        self.preparing = False
+        self.large_report = False
+        self.cleaning = False
+        self.operation = ReplaceableTask(self)
         self.durable_journal = durable_journal
         self.available = supports_trash()
         self.report: ScanResult | None = None
+        self._duplicate_index: ReportIndex | None = None
+        self._pending_snapshot: PreparedReport | None = None
         self.logs: list[CleanupResult] = []
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -302,6 +387,9 @@ class DuplicatesPage(QWidget):
         group_controls.addStretch()
         options_layout.addLayout(group_controls)
         layout.addWidget(self.table, 1)
+        self.operation_error = text_label("", "muted", True)
+        self.operation_error.hide()
+        layout.addWidget(self.operation_error)
         self.cleanup_actions = QWidget()
         footer = QHBoxLayout(self.cleanup_actions)
         footer.setContentsMargins(0, 0, 0, 0)
@@ -324,7 +412,7 @@ class DuplicatesPage(QWidget):
         self.progress.setAccessibleName("Прогресс очистки")
         progress_row.addWidget(self.progress)
         self.cancel_button = action_button("Отменить оставшиеся")
-        self.cancel_button.clicked.connect(self.cancel_requested)
+        self.cancel_button.clicked.connect(self.cancel_operation)
         progress_row.addWidget(self.cancel_button)
         layout.addWidget(self.progress_area)
         self.progress_area.hide()
@@ -333,32 +421,130 @@ class DuplicatesPage(QWidget):
         self.table.tree.selectionModel().selectionChanged.connect(self.sync_controls)
         self.sync_controls()
 
+    def _visible_groups(self) -> tuple[GroupKey, ...]:
+        proxy = self.table.proxy
+        keys = []
+        for row in range(proxy.rowCount()):
+            source = proxy.mapToSource(proxy.index(row, 0))
+            summary = self.model.group_at(source.row()).summary
+            if summary.size is not None and summary.digest:
+                keys.append((summary.size, summary.digest))
+        return tuple(keys)
+
     def set_snapshot(self, snapshot: PreparedReport, *, cleanup_enabled: bool = True) -> None:
+        self._pending_snapshot = None
+        self.cancel_operation()
+        self.operation_error.hide()
         self.report = snapshot.report if cleanup_enabled else None
-        stats = snapshot.stats
+        self._duplicate_index = snapshot.duplicate_index if cleanup_enabled else None
+        self.large_report = snapshot.stats.duplicate_paths > self.background_threshold
+        if self.available and self.report is not None:
+            if self.large_report:
+                self._pending_snapshot = snapshot
+                self.table.tree.selectionModel().clear()
+                self.model.set_selection(None, ())
+                self.table.tree.setColumnHidden(6, True)
+                self._prepare_mode(self.report, self.cleanup_mode())
+                return
+            selection = CleanupSelection(self.report, self.cleanup_mode())
+        else:
+            selection = None
+        self._install_snapshot(snapshot, selection)
+
+    def _install_snapshot(self, snapshot: PreparedReport, selection: CleanupSelection | None) -> None:
         self.table.tree.selectionModel().clear()
-        selection = CleanupSelection(self.report, self.cleanup_mode()) if self.available and self.report is not None else None
         self.model.set_selection(selection, snapshot.duplicates)
         self.table.empty.setText("Одинаковые файлы не найдены.")
-        self.table.tree.setColumnHidden(6, selection is None or not selection.blockers)
+        self.table.tree.setColumnHidden(6, selection is None or not selection.has_blockers)
         self.table.selection_changed()
         self.table.refresh_count()
+        stats = snapshot.stats
         if 0 < stats.duplicate_groups <= 10 and stats.duplicate_paths <= 16:
             self.table.tree.expandAll()
 
     def invalidate(self) -> None:
+        self.cancel_operation()
         self.report = None
+        self._duplicate_index = None
         self.model.set_selection(None, self.model.groups)
         self.sync_controls()
         self.table.tree.setColumnHidden(6, True)
         self.table.tree.viewport().update()
 
+    def release_report(self) -> None:
+        self.operation.shutdown()
+        self.preparing = False
+        self._pending_snapshot = None
+        self.report = None
+        self._duplicate_index = None
+        self.model.set_selection(None, ())
+
+    def closeEvent(self, event) -> None:
+        self.operation.shutdown()
+        self.preparing = False
+        super().closeEvent(event)
+
     def set_busy(self, busy: bool, cleaning: bool) -> None:
         self.busy = busy
-        self.model.enabled = self.available and not busy and not self.confirming
+        self.cleaning = cleaning
+        self._update_enabled()
+
+    def _update_enabled(self) -> None:
+        self.model.enabled = self.available and not (self.busy or self.confirming or self.preparing)
         self.table.tree.viewport().update()
-        self.progress_area.setVisible(cleaning)
+        self.progress_area.setVisible(self.cleaning or self.preparing)
         self.sync_controls()
+
+    def _restore_mode(self) -> None:
+        selection = self.model.selection
+        mode = selection.mode if selection is not None else self.cleanup_mode()
+        with QSignalBlocker(self.mode_combo):
+            self.mode_combo.setCurrentIndex(self.mode_combo.findData(mode))
+        self.mode_warning.setVisible(mode == CleanupMode.CONTENT)
+
+    @Slot()
+    def cancel_operation(self) -> None:
+        self.operation.cancel()
+        if self.preparing:
+            self.preparing = False
+            self.cancel_button.setText("Отменить оставшиеся")
+            self._restore_mode()
+            self._update_enabled()
+            if self.model.selection is None:
+                self._publish_pending_read_only()
+                self.operation_error.setText("Подготовка отменена. Выберите режим проверки копий.")
+                self.operation_error.show()
+        elif self.cleaning and self.sender() is self.cancel_button:
+            self.cancel_requested.emit()
+
+    def _publish_pending_read_only(self) -> None:
+        snapshot, self._pending_snapshot = self._pending_snapshot, None
+        if snapshot is not None:
+            self._install_snapshot(snapshot, None)
+
+    def _submit(
+        self, label: str, operation: TaskOperation, apply: Callable[[TaskValue], None],
+    ) -> None:
+        self.preparing = True
+        self.operation_error.hide()
+        self.cancel_button.setText("Отмена")
+        self.set_progress(label, 0, 0, "", True)
+        self._update_enabled()
+
+        def done(outcome: TaskOutcome) -> None:
+            self.preparing = False
+            self.cancel_button.setText("Отменить оставшиеся")
+            self._update_enabled()
+            if outcome.value is not None:
+                apply(outcome.value)
+            else:
+                self._restore_mode()
+                self._publish_pending_read_only()
+                if outcome.error:
+                    self.operation_error.setText(outcome.error)
+                    self.operation_error.show()
+
+        self.operation.submit(operation, done)
 
     def set_progress(
         self, stage: str, processed: int, total: int, filename: str, can_cancel: bool,
@@ -385,9 +571,32 @@ class DuplicatesPage(QWidget):
         mode = self.cleanup_mode()
         self.mode_warning.setVisible(mode == CleanupMode.CONTENT)
         if self.available and self.report is not None:
-            selection = CleanupSelection(self.report, mode)
-            self.model.set_selection(selection, self.model.groups)
-            self.table.tree.setColumnHidden(6, not selection.blockers)
+            self._prepare_mode(self.report, mode)
+
+    def _prepare_mode(self, report: ScanResult, mode: CleanupMode) -> None:
+        def apply(value: TaskValue) -> None:
+            assert isinstance(value, CleanupSelection)
+            if self.report is not report or self.cleanup_mode() != mode:
+                return
+            snapshot, self._pending_snapshot = self._pending_snapshot, None
+            if snapshot is not None:
+                self._install_snapshot(snapshot, value)
+                return
+            self.model.set_selection(value, self.model.groups, self._visible_groups())
+            self.table.tree.setColumnHidden(6, not value.has_blockers)
+
+        if self.large_report:
+            previous = self.model.selection
+            index = self._duplicate_index
+
+            def prepare(cancel: Event, _publish) -> CleanupSelection:
+                if previous is not None:
+                    return previous.with_mode(mode, cancel)
+                return CleanupSelection(report, mode, cancel=cancel, index=index)
+
+            self._submit("Подготовка выбора дубликатов", prepare, apply)
+        else:
+            apply(CleanupSelection(report, mode))
 
     @Slot()
     def resort_reasons(self) -> None:
@@ -398,22 +607,24 @@ class DuplicatesPage(QWidget):
     @Slot()
     def sync_controls(self) -> None:
         selection = self.model.selection
-        enabled = selection is not None and not self.busy and not self.confirming
+        enabled = selection is not None and not (self.busy or self.confirming or self.preparing)
         row = self.table.selected_row()
         record = row.record if row else None
-        selected = len(selection.selected) if selection is not None else 0
-        self.selection_controls.setVisible(bool(selection is not None and selection.groups))
+        selected = selection.selected_count if selection is not None else 0
+        self.selection_controls.setVisible(bool(self.available and self.report is not None and self.model.groups))
         self.cleanup_actions.setVisible(bool(selection is not None and selection.groups) or bool(self.logs))
         self.move_button.setVisible(selection is not None)
         self.count.setVisible(selection is not None)
-        self.mode_combo.setEnabled(enabled)
+        self.mode_combo.setEnabled(bool(
+            self.available and self.report is not None and not (self.busy or self.confirming or self.preparing)
+        ))
         self.keep_button.setEnabled(bool(enabled and record and selection.can_select(record)))
-        self.group_button.setEnabled(bool(enabled and self.current_group() in selection.eligible_groups))
-        self.all_button.setEnabled(bool(enabled and selection.eligible_groups))
+        self.group_button.setEnabled(bool(enabled and selection.group_is_eligible(self.current_group())))
+        self.all_button.setEnabled(bool(enabled and selection.has_eligible_groups))
         self.clear_button.setEnabled(bool(enabled and selected))
         self.move_button.setEnabled(bool(enabled and selected))
         self.log_button.setEnabled(
-            not self.confirming and (not self.busy if self.durable_journal else bool(self.logs))
+            not (self.confirming or self.preparing) and (not self.busy if self.durable_journal else bool(self.logs))
         )
         if selection is not None:
             self.count.setText(
@@ -428,7 +639,7 @@ class DuplicatesPage(QWidget):
             record = row.record
             selection.set_keeper(record)
             self.model.refresh_groups(((record.size, record.sha256),))
-            self.table.tree.setColumnHidden(6, not selection.blockers)
+            self.table.tree.setColumnHidden(6, not selection.has_blockers)
 
     @Slot()
     def select_group(self) -> None:
@@ -441,35 +652,71 @@ class DuplicatesPage(QWidget):
     @Slot()
     def select_all(self) -> None:
         selection = self.model.selection
-        if self.all_button.isEnabled() and selection is not None:
+        if not self.all_button.isEnabled() or selection is None:
+            return
+
+        def refresh() -> None:
+            keys = (key for key in self._visible_groups() if selection.group_is_eligible(key))
+            self.model.refresh_groups(keys, check_only=True)
+
+        def prepare(cancel: Event, _publish) -> CleanupSelection:
+            staged.select_extras(cancel=cancel)
+            check_cancel(cancel)
+            return staged
+
+        def apply(value: TaskValue) -> None:
+            assert isinstance(value, CleanupSelection)
+            if self.model.selection is not selection:
+                return
+            selection.apply_bulk_selection(value)
+            refresh()
+
+        if self.large_report:
+            staged = selection.copy_for_work(selecting=True)
+            self._submit("Выбор лишних копий", prepare, apply)
+        else:
             selection.select_extras()
-            self.model.refresh_groups(selection.eligible_groups, check_only=True)
+            refresh()
 
     @Slot()
     def clear_selection(self) -> None:
         selection = self.model.selection
         if self.clear_button.isEnabled() and selection is not None:
-            groups = {
-                (record.size, record.sha256) for record in selection.selected.values()
-            }
             selection.clear()
-            self.model.refresh_groups(groups, check_only=True)
+            self.model.refresh_groups(self._visible_groups(), check_only=True)
 
     @Slot()
     def preview(self) -> None:
         selection = self.model.selection
         if not self.move_button.isEnabled() or selection is None:
             return
-        plan = selection.plan()
+        if selection.selected_count > self.background_threshold:
+            staged = selection.copy_for_work()
+
+            def prepare(cancel: Event, _publish) -> CleanupPlan:
+                check_cancel(cancel)
+                plan = staged.plan()
+                check_cancel(cancel)
+                return plan
+
+            self._submit("Подготовка плана очистки", prepare, self._show_plan)
+        else:
+            self._show_plan(selection.plan())
+
+    def _show_plan(self, value: TaskValue) -> None:
+        assert isinstance(value, CleanupPlan)
+        report = self.report
+        selection = self.model.selection
+        if self.busy or report is None or selection is None or selection.mode != value.mode:
+            return
         self.confirming = True
-        self.set_busy(self.busy, False)
+        self._update_enabled()
         try:
-            if confirm_cleanup(plan, self):
-                self.cleanup_requested.emit(plan)
+            if confirm_cleanup(value, self) and self.report is report and self.model.selection is selection:
+                self.cleanup_requested.emit(value)
         finally:
             self.confirming = False
-            self.model.enabled = self.available and not self.busy
-            self.sync_controls()
+            self._update_enabled()
 
     @Slot(object)
     def add_log(self, result: CleanupResult) -> None:

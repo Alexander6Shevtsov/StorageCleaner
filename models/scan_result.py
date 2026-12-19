@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
 from os import stat_result
@@ -149,6 +149,7 @@ class FileRecord:
     cleanup_blocker: str = ""
     allocated_blocks: int | None = None
     scan_root: Path | None = None
+    _path: Path | None = field(init=False, default=None, repr=False, compare=False)
 
     def __init__(
         self, path: Path | None = None, file: str | None = None, sha256: str | None = None,
@@ -171,10 +172,15 @@ class FileRecord:
         object.__setattr__(self, "cleanup_blocker", cleanup_blocker)
         object.__setattr__(self, "allocated_blocks", allocated_blocks)
         object.__setattr__(self, "scan_root", scan_root)
+        object.__setattr__(self, "_path", None)
 
     @property
     def path(self) -> Path:
-        return self.directory / self.name
+        path = self._path
+        if path is None:
+            path = self.directory / self.name
+            object.__setattr__(self, "_path", path)
+        return path
 
     @property
     def suffix(self) -> str:

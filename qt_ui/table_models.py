@@ -1,7 +1,7 @@
 import html
 from bisect import bisect_left
 from collections import defaultdict
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from typing import overload
 
@@ -16,7 +16,9 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import QFont, QIcon
 
-from qt_ui.presentation import RowGroup, TableRow, compact_size, local_number
+from qt_ui.presentation import (
+    DUPLICATE_NOTE, IndexedChildren, IndexedDuplicateRows, RowGroup, TableRow, compact_size, local_number,
+)
 
 SORT_ROLE = int(Qt.ItemDataRole.UserRole)
 GROUP_ROLE = SORT_ROLE + 2
@@ -103,7 +105,7 @@ class ResultTreeModel(QAbstractItemModel):
 
     def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
-        self.groups: tuple[RowGroup, ...] = ()
+        self.groups: Sequence[RowGroup] = ()
         self.file_icons: dict[str, QIcon] = {}
         self.sort_spec = (-1, Qt.SortOrder.AscendingOrder)
         self._sort_dirty = False
@@ -114,16 +116,22 @@ class ResultTreeModel(QAbstractItemModel):
         self._child_orders: dict[int, list[int]] = {}
         self._fetching_groups: set[int] = set()
 
-    def set_groups(self, groups: tuple[RowGroup, ...]) -> None:
+    def set_groups(self, groups: Sequence[RowGroup]) -> None:
         if groups is self.groups:
             return
         self.beginResetModel()
         self.groups = groups
         threshold = self.deferred_child_threshold
-        self._deferred_groups = {
-            position: None for position, group in enumerate(groups)
-            if len(group.children) > threshold
-        } if threshold is not None else {}
+        if threshold is None:
+            self._deferred_groups = {}
+        elif isinstance(groups, IndexedDuplicateRows):
+            self._deferred_groups = {
+                position: None for position in range(len(groups)) if groups.child_count(position) > threshold
+            } if groups.max_children > threshold else {}
+        else:
+            self._deferred_groups = {
+                position: None for position, group in enumerate(groups) if len(group.children) > threshold
+            }
         self._child_orders.clear()
         self._fetching_groups.clear()
         self._sort_dirty = False
@@ -156,10 +164,22 @@ class ResultTreeModel(QAbstractItemModel):
         if column < 0:
             self._group_order = list(reversed(positions) if descending else positions)
         else:
-            self._group_order = sorted(
-                positions, key=lambda position: self.normalized_sort_value(self.groups[position].summary, column),
-                reverse=descending,
-            )
+            groups = self.groups
+            if isinstance(groups, IndexedDuplicateRows):
+                metadata = groups.index.report.exact_duplicates
+                keys = (
+                    groups.name_keys.__getitem__,
+                    lambda position: "",
+                    lambda position: metadata[position].size,
+                    lambda position: metadata[position].sha256.casefold(),
+                    lambda position: len(metadata[position].files),
+                    lambda position: metadata[position].possible_local_bytes,
+                    lambda position: DUPLICATE_NOTE.casefold(),
+                )
+                key = keys[column]
+            else:
+                key = lambda position: self.normalized_sort_value(groups[position].summary, column)
+            self._group_order = sorted(positions, key=key, reverse=descending)
         self._group_rows = [0] * len(self.groups)
         for row, position in enumerate(self._group_order):
             self._group_rows[position] = row
@@ -171,10 +191,18 @@ class ResultTreeModel(QAbstractItemModel):
         descending = order == Qt.SortOrder.DescendingOrder
         if column < 0:
             return list(reversed(positions) if descending else positions)
-        return sorted(
-            positions, key=lambda entry: self.normalized_sort_value(children[entry], column),
-            reverse=descending,
-        )
+        if isinstance(children, IndexedChildren) and column < 4:
+            keys = (
+                lambda record: record.name.casefold(),
+                lambda record: (record.directory.name or record.directory.anchor).casefold(),
+                lambda record: record.size,
+                lambda record: (record.sha256 or "").casefold(),
+            )
+            extract = keys[column]
+            records, ordinals = children.records, children.ordinals
+            return sorted(positions, key=lambda entry: extract(records[ordinals[entry]]), reverse=descending)
+        return sorted(positions, key=lambda entry: self.normalized_sort_value(children[entry], column),
+                      reverse=descending)
 
     def _child_order(self, position: int) -> list[int]:
         order = self._child_orders.get(position)
@@ -636,9 +664,21 @@ class PagedResultFilterModel(ResultFilterModel):
 
     def _set_rows(self, anchor: int = -1) -> None:
         total = len(self._tree.groups)
-        hits = None if not self.query and self.criterion == "all" else [
-            row for row in range(total) if self.accepts_group(self._tree.group_at(row))
-        ]
+        groups = self._tree.groups
+        if not self.query and self.criterion == "all":
+            hits = None
+        elif isinstance(groups, IndexedDuplicateRows):
+            metadata = groups.index.report.exact_duplicates
+            query, criterion = self.query, self.criterion
+            hits = [
+                row for row, position in enumerate(self._tree._group_order)
+                if (not query or query in groups.search[position])
+                and (criterion != "savings" or metadata[position].possible_local_bytes)
+                and (criterion != "multiple" or len(metadata[position].files) >= 3)
+                and (criterion != "empty" or metadata[position].size == 0)
+            ]
+        else:
+            hits = [row for row in range(total) if self.accepts_group(self._tree.group_at(row))]
         self.match_count = total if hits is None else len(hits)
         if anchor >= 0:
             rank = anchor if hits is None else bisect_left(hits, anchor)

@@ -1,4 +1,4 @@
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from itertools import chain
@@ -6,9 +6,12 @@ from pathlib import Path
 from threading import Event
 
 from core.errors import check_cancel
+from core.report_index import ReportIndex, display_path
 from models.scan_result import FileRecord, ScanResult, ScanScope
 
 TABLE_ROW_LIMIT = 2_000
+INDEXED_DUPLICATE_LIMIT = 2_000
+DUPLICATE_NOTE = "Полностью одинаковое содержимое. Указан логический объём копий."
 
 
 def local_number(value: int | float, decimals: int = 0) -> str:
@@ -77,16 +80,13 @@ class TableRow:
         lines = [self.name, *(f"{name}: {value}" for name, value in self.fields)]
         if self.note:
             lines.append(self.note)
-        detail = "\n".join(lines)
-        if len(detail) > 6000:
-            return detail[:6000] + "\n… Полные данные доступны в JSON."
-        return detail
+        return _limit_detail("\n".join(lines))
 
 
 @dataclass(frozen=True, slots=True)
 class RowGroup:
     summary: TableRow
-    children: tuple[TableRow, ...] = ()
+    children: Sequence[TableRow] = ()
     search_text: str = ""
 
 
@@ -105,10 +105,17 @@ class ReportStats:
 class PreparedReport:
     report: ScanResult
     stats: ReportStats
-    duplicates: tuple[RowGroup, ...]
+    duplicates: Sequence[RowGroup]
     zip_sections: tuple[tuple[RowGroup, ...], ...]
     issues: tuple[RowGroup, ...]
     tables_truncated: bool = False
+    duplicate_index: ReportIndex | None = None
+
+
+def _limit_detail(detail: str) -> str:
+    if len(detail) > 6000:
+        return detail[:6000] + "\n… Полные данные доступны в JSON."
+    return detail
 
 
 def _file_row(record: FileRecord, note: str = "", warning: bool = False) -> TableRow:
@@ -137,8 +144,113 @@ def _row_group(summary: TableRow, children: tuple[TableRow, ...], cancel: Event)
     return RowGroup(summary, children, search)
 
 
+class IndexedChildren(Sequence[TableRow]):
+    __slots__ = ("ordinals", "records")
+
+    def __init__(self, index: ReportIndex, position: int) -> None:
+        self.ordinals = index.members(position)
+        self.records = index.report.inventory
+
+    def __len__(self) -> int:
+        return len(self.ordinals)
+
+    def __getitem__(self, row: int | slice) -> TableRow | tuple[TableRow, ...]:
+        if isinstance(row, slice):
+            return tuple(_file_row(self.records[i]) for i in self.ordinals[row])
+        return _file_row(self.records[self.ordinals[row]])
+
+
+class IndexedDuplicateRows(Sequence[RowGroup]):
+    __slots__ = ("index", "search", "name_keys", "max_children", "_ends", "_members")
+
+    def __init__(
+        self, index: ReportIndex, search: tuple[str, ...], name_keys: tuple[str, ...], max_children: int,
+    ) -> None:
+        self.index = index
+        self.search = search
+        self.name_keys = name_keys
+        self.max_children = max_children
+        self._ends = memoryview(index.end_data).cast("Q")
+        self._members = memoryview(index.member_data).cast("Q")
+
+    def __len__(self) -> int:
+        return len(self.search)
+
+    def child_count(self, position: int) -> int:
+        return self._ends[position + 1] - self._ends[position]
+
+    def name(self, position: int) -> str:
+        return self.index.report.inventory[self._members[self._ends[position]]].name
+
+    def __getitem__(self, position: int | slice) -> RowGroup | tuple[RowGroup, ...]:
+        if isinstance(position, slice):
+            return tuple(self[row] for row in range(*position.indices(len(self))))
+        if position < 0:
+            position += len(self)
+        if not 0 <= position < len(self):
+            raise IndexError(position)
+        group = self.index.report.exact_duplicates[position]
+        summary = TableRow(self.name(position), "", group.size, group.sha256, len(group.files),
+                           group.possible_local_bytes, DUPLICATE_NOTE)
+        return RowGroup(summary, IndexedChildren(self.index, position), self.search[position])
+
+
+def _indexed_rows(
+    index: ReportIndex, count: int, cancel: Event,
+) -> tuple[IndexedDuplicateRows, tuple[RowGroup, ...]]:
+    searches = []
+    name_keys = []
+    max_children = 0
+    zip_positions = []
+    labels: dict[int, str] = {}
+    prefixes: dict[Path, str] = {}
+    records = index.report.inventory
+    for position in range(count):
+        check_cancel(cancel)
+        group = index.report.exact_duplicates[position]
+        members = index.members(position)
+        max_children = max(max_children, len(members))
+        size_label = labels.get(group.size)
+        if size_label is None:
+            size_label = labels[group.size] = f"Логический размер: {local_number(group.size)} байт"
+        first_name = records[members[0]].name
+        name_key = first_name.casefold()
+        name_keys.append(first_name if first_name == name_key else name_key)
+        digest = f"\nSHA-256: {group.sha256}" if group.sha256 else ""
+        summary = (f"{first_name}\nРасположение: \n{size_label}{digest}\n"
+                   f"Путей в группе: {local_number(len(group.files))}\n"
+                   f"Логический объём копий: {local_number(group.possible_local_bytes)} байт\n{DUPLICATE_NOTE}")
+        parts = [_limit_detail(summary)]
+        has_zip = False
+        for ordinal in members:
+            check_cancel(cancel)
+            record = records[ordinal]
+            label = size_label if record.size == group.size else f"Логический размер: {local_number(record.size)} байт"
+            record_digest = digest if record.sha256 == group.sha256 else (
+                f"\nSHA-256: {record.sha256}" if record.sha256 else ""
+            )
+            name = record.name
+            if index.distinct_paths:
+                prefix = prefixes.get(record.directory)
+                if prefix is None:
+                    directory = str(record.directory)
+                    prefix = prefixes[record.directory] = (
+                        "" if directory == "." else directory + ("" if directory.endswith("/") else "/")
+                    )
+                path = prefix + name
+            else:
+                path = display_path(record)
+            parts.append(_limit_detail(f"{name}\nПуть: {path}\n{label}{record_digest}"))
+            has_zip |= record.suffix.casefold() == ".zip"
+        searches.append("\n".join(parts).casefold())
+        if has_zip:
+            zip_positions.append(position)
+    rows = IndexedDuplicateRows(index, tuple(searches), tuple(name_keys), max_children)
+    return rows, tuple(rows[position] for position in zip_positions)
+
+
 def prepare_report(report: ScanResult, cancel: Event) -> PreparedReport:
-    lookup: dict[str, FileRecord] = {}
+    lookup: dict[str, int] = {}
     logical_bytes = 0
     aliases: set[tuple[int, int]] = set()
     limited = report.scope != ScanScope.FOLDERS
@@ -159,6 +271,8 @@ def prepare_report(report: ScanResult, cancel: Event) -> PreparedReport:
     else:
         issue_rows = report.issues
     known_names = {issue.file for issue in issue_rows}
+    duplicate_paths = sum(len(group.files) for group in report.exact_duplicates)
+    use_index = not limited and duplicate_paths > INDEXED_DUPLICATE_LIMIT
     visible_duplicates = []
     for group in report.exact_duplicates:
         check_cancel(cancel)
@@ -166,37 +280,42 @@ def prepare_report(report: ScanResult, cancel: Event) -> PreparedReport:
             tables_truncated = True
             break
         names = group.files[:rows_left - 1] if limited else group.files
-        rows_left -= len(names) + 1
-        tables_truncated |= len(names) < len(group.files)
-        visible_duplicates.append((group, names))
+        if limited:
+            rows_left -= len(names) + 1
+            tables_truncated |= len(names) < len(group.files)
+        if not use_index:
+            visible_duplicates.append((group, names))
         for name in names:
             check_cancel(cancel)
             known_names.add(name)
-    for record in report.inventory:
+    for ordinal, record in enumerate(report.inventory):
         check_cancel(cancel)
         if record.file in known_names:
-            lookup[record.file] = record
+            lookup[record.file] = ordinal
         fingerprint = record.fingerprint
         if fingerprint.links > 1:
             if fingerprint.identity in aliases:
                 continue
             aliases.add(fingerprint.identity)
         logical_bytes += record.size
-    duplicates: list[RowGroup] = []
-    zip_exact: list[RowGroup] = []
-    for group, names in visible_duplicates:
-        check_cancel(cancel)
-        members = _file_rows((lookup[name] for name in names), cancel)
-        count = len(group.files)
-        summary = TableRow(
-            members[0].name, "",
-            group.size, group.sha256, count, group.possible_local_bytes,
-            "Полностью одинаковое содержимое. Указан логический объём копий.",
-        )
-        prepared = _row_group(summary, members, cancel)
-        duplicates.append(prepared)
-        if any(lookup[name].suffix.casefold() == ".zip" for name in names):
-            zip_exact.append(prepared)
+    del known_names, aliases
+    index = None
+    if use_index:
+        index = ReportIndex.build(report, report.exact_duplicates, lookup, cancel)
+        duplicates, zip_exact = _indexed_rows(index, len(report.exact_duplicates), cancel)
+    else:
+        duplicate_rows = []
+        zip_rows = []
+        for group, names in visible_duplicates:
+            check_cancel(cancel)
+            members = _file_rows((report.inventory[lookup[name]] for name in names), cancel)
+            summary = TableRow(members[0].name, "", group.size, group.sha256, len(group.files),
+                               group.possible_local_bytes, DUPLICATE_NOTE)
+            prepared = _row_group(summary, members, cancel)
+            duplicate_rows.append(prepared)
+            if any(row.record.suffix.casefold() == ".zip" for row in members):
+                zip_rows.append(prepared)
+        duplicates, zip_exact = tuple(duplicate_rows), tuple(zip_rows)
     zip_content: list[RowGroup] = []
     rows_left = TABLE_ROW_LIMIT
     for group in report.zip_content_matches:
@@ -239,7 +358,8 @@ def prepare_report(report: ScanResult, cancel: Event) -> PreparedReport:
     zip_issues: list[RowGroup] = []
     for issue in issue_rows:
         check_cancel(cancel)
-        record = lookup.get(issue.file)
+        ordinal = lookup.get(issue.file)
+        record = report.inventory[ordinal] if ordinal is not None else None
         limited_issue = issue.kind == "skip"
         label = "Ограничение" if limited_issue else "Ошибка / пропуск"
         note = f"{label} · {issue.error}"
@@ -257,11 +377,11 @@ def prepare_report(report: ScanResult, cancel: Event) -> PreparedReport:
         len(report.inventory), logical_bytes, len(report.exact_duplicates),
         sum(group.possible_local_bytes for group in report.exact_duplicates),
         len(report.issues),
-        skipped, sum(len(group.files) for group in report.exact_duplicates),
+        skipped, duplicate_paths,
     )
     check_cancel(cancel)
     return PreparedReport(
-        report, stats, tuple(duplicates),
-        (tuple(zip_exact), tuple(zip_content), tuple(ambiguous), tuple(zip_issues)),
-        tuple(issues), tables_truncated,
+        report, stats, duplicates,
+        (zip_exact, tuple(zip_content), tuple(ambiguous), tuple(zip_issues)),
+        tuple(issues), tables_truncated, index,
     )

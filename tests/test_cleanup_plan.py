@@ -2,8 +2,11 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from random import Random
+from threading import Event
 import unittest
 
+from core.errors import ScanCancelled
+from core.report_index import ReportIndex, display_path
 from models.cleanup import CleanupItem, CleanupMode, CleanupPlan
 from models.scan_result import (
     CleanupEvidence, CleanupMetadata, ExactDuplicateGroup, FileFingerprint, FileRecord, ScanResult, ScanScope,
@@ -70,6 +73,35 @@ class CleanupPlanIndexTests(unittest.TestCase):
         self.item = CleanupItem(self.records[0], self.records[1])
         self.plan = CleanupPlan((self.item,), report_created_utc=self.report.created_utc)
 
+    def test_indexed_plan_matches_disjoint_metadata_variants_and_rejects_stale_records(self) -> None:
+        dated, alias = self.records[1], self.records[3]
+        evidence = dated.cleanup
+        metadata = replace(evidence.metadata, attributes=((b"com.apple.lastuseddate", b"modified"),))
+        dated = replace(dated, cleanup=replace(evidence, metadata=metadata))
+        alias = replace(alias, fingerprint=self.records[2].fingerprint)
+        groups = list(self.groups)
+        groups[1] = replace(groups[1], distinct_file_identities=1)
+        records = (self.records[0], dated, self.records[2], alias, *self.records[4:])
+        report = replace(self.report, inventory=records, exact_duplicates=tuple(groups))
+        index = ReportIndex.build(report, report.exact_duplicates, {r.file: i for i, r in enumerate(records)}, Event())
+        for mode in CleanupMode:
+            legacy = CleanupSelection(report, mode)
+            indexed = CleanupSelection(report, mode, index=index)
+            legacy.select_extras()
+            indexed.select_extras()
+            self.assertEqual(tuple(indexed.plan().items), legacy.plan().items)
+            self.assertEqual(indexed.blockers, legacy.blockers)
+            self.assertEqual(indexed.blocker_details, legacy.blocker_details)
+            self.assertFalse(indexed.can_select(replace(dated)))
+            validate_plan(report, indexed.plan())
+
+    def test_display_path_matches_pathlib_with_absolute_and_unusual_components(self) -> None:
+        for directory in (Path("."), Path("/"), Path("//"), Path("/first//second"), Path("relative")):
+            for name in ("", ".", "..", ".profile", "File Name", "nested/file", "/different/file", "e\u0301"):
+                with self.subTest(directory=directory, name=name):
+                    record = replace(self.records[0], directory=directory, name=name)
+                    self.assertEqual(display_path(record), str(record.path))
+
     def test_selection_plan_preserves_paths_order_and_keeper_changes(self) -> None:
         for mode in CleanupMode:
             with self.subTest(mode=mode):
@@ -99,6 +131,52 @@ class CleanupPlanIndexTests(unittest.TestCase):
                 self.assertFalse(selection.selected_identities)
                 self.assertEqual(selection.logical_bytes, 0)
 
+    def test_mode_change_reuses_membership_and_resets_selection_and_custom_keeper(self) -> None:
+        selection = CleanupSelection(self.report, CleanupMode.STRICT)
+        selection.select_extras()
+        content = selection.with_mode(CleanupMode.CONTENT, Event())
+        self.assertIs(content.groups, selection.groups)
+        self.assertFalse(content.selected)
+        self.assertTrue(selection.selected)
+        content.select_extras()
+        validate_plan(self.report, content.plan())
+        selection.set_keeper(self.records[1])
+        rebuilt = selection.with_mode(CleanupMode.CONTENT, Event())
+        self.assertFalse(rebuilt.selected)
+        self.assertEqual(rebuilt.keeper_for(self.records[1]), self.records[0])
+        self.assertEqual(selection.keeper_for(self.records[0]), self.records[1])
+
+    def test_bulk_selection_template_preserves_mode_and_keeper_changes(self) -> None:
+        selection = CleanupSelection(self.report, CleanupMode.STRICT)
+        cancel = Event()
+        selection.select_extras(cancel=cancel)
+        first = selection.plan()
+        selection.clear()
+        switched = selection.with_mode(CleanupMode.CONTENT, cancel)
+        switched.select_extras(cancel=cancel)
+        self.assertEqual(switched.plan().items, first.items)
+        validate_plan(self.report, switched.plan())
+
+        switched.clear()
+        switched.set_keeper(first.items[0].target)
+        switched.select_extras(cancel=cancel)
+        plan = switched.plan()
+        self.assertIn(first.items[0].keeper, {item.target for item in plan.items})
+        self.assertNotIn(first.items[0].target, {item.target for item in plan.items})
+        validate_plan(self.report, plan)
+
+        switched.clear()
+        cancel.set()
+        with self.assertRaises(ScanCancelled):
+            switched.select_extras(cancel=cancel)
+        self.assertFalse(switched.selected)
+
+    def test_validate_plan_checks_cancellation_before_using_report(self) -> None:
+        cancel = Event()
+        cancel.set()
+        with self.assertRaises(ScanCancelled):
+            validate_plan(self.report, self.plan, cancel=cancel)
+
     def test_equivalent_members_share_variant_keys_without_changing_metadata_policy(self) -> None:
         digest = self.records[0].sha256
         records = tuple(replace(record, sha256=digest) for record in self.records)
@@ -114,7 +192,7 @@ class CleanupPlanIndexTests(unittest.TestCase):
                                     len(records), 64 * (len(records) - 1))
         report = replace(self.report, inventory=records, exact_duplicates=(group,))
         strict = CleanupSelection(report, CleanupMode.STRICT)
-        content = CleanupSelection(report, CleanupMode.CONTENT)
+        content = strict.with_mode(CleanupMode.CONTENT, Event())
         self.assertIs(strict.variants[records[0].path], strict.variants[records[4].path])
         self.assertIsNot(strict.variants[records[0].path], strict.variants[records[1].path])
         for record in (records[1], records[2], records[4]):

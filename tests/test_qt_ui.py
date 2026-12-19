@@ -22,6 +22,7 @@ try:
         QEventLoop,
         QMessageLogContext,
         QMimeData,
+        QObject,
         QPersistentModelIndex,
         QPoint,
         QPointF,
@@ -37,7 +38,7 @@ try:
     from PySide6.QtGui import QAccessible, QDropEvent, QFontDatabase
     from PySide6.QtTest import QAbstractItemModelTester, QSignalSpy, QTest
     from PySide6.QtWidgets import (
-        QComboBox, QDialog, QDialogButtonBox, QFileDialog, QLabel, QLineEdit, QMenu, QMessageBox, QPlainTextEdit,
+        QComboBox, QDialog, QDialogButtonBox, QFileDialog, QLabel, QLineEdit, QMenu, QMessageBox, QPlainTextEdit, QSpinBox,
     )
 except ModuleNotFoundError as failure:
     if failure.name == "PySide6":
@@ -65,6 +66,7 @@ from qt_ui.presentation import (
 from qt_ui.table_models import SORT_ROLE, PagedResultFilterModel, ResultFilterModel, ResultTreeModel
 from qt_ui.tasks import ProgressSink, TaskProgress, TaskThread
 from qt_ui.theme import DARK, LIGHT, fixed_font
+from qt_ui.widgets import ResultTable
 from services.cleanup_journal import CleanupJournal
 from services.cleanup_plan import CleanupSelection, validate_plan
 from tests.support import FilesystemTestCase, synthetic_mount
@@ -129,6 +131,14 @@ class QtInterfaceTests(FilesystemTestCase):
             self.model.busy_changed.disconnect(loop.quit)
         self.assertFalse(self.model.busy, "Qt worker did not finish")
         self.application.processEvents()
+
+    def wait_duplicate_operation(self) -> None:
+        page = self.window.duplicates
+        deadline = QDeadlineTimer(5000)
+        while page.operation.worker is not None and not deadline.hasExpired():
+            QTest.qWait(5)
+        self.assertIsNone(page.operation.worker, "Duplicate operation did not finish")
+        self.assertFalse(page.preparing)
 
     def wait_started(self, started: Event) -> None:
         deadline = QDeadlineTimer(3000)
@@ -1357,6 +1367,7 @@ class QtInterfaceTests(FilesystemTestCase):
         page = self.window.duplicates
         source, proxy = page.model, page.table.proxy
         page.set_snapshot(snapshot)
+        self.wait_duplicate_operation()
         group = source.index(0, 0)
         self.assertEqual(source.rowCount(group), 0)
         self.assertTrue(source.canFetchMore(group))
@@ -1369,6 +1380,7 @@ class QtInterfaceTests(FilesystemTestCase):
         self.assertTrue(proxy.hasChildren(parent))
         self.assertTrue(proxy.canFetchMore(parent))
         page.select_all()
+        self.wait_duplicate_operation()
         self.assertEqual(len(source.selection.selected), 2047)
         self.assertEqual(len(source.selection.plan().items), 2047)
         proxy.sort(0, Qt.SortOrder.DescendingOrder)
@@ -1398,6 +1410,7 @@ class QtInterfaceTests(FilesystemTestCase):
         source.set_groups(())
         self.assertFalse(source.hasChildren())
         page.set_snapshot(snapshot)
+        self.wait_duplicate_operation()
         self.assertTrue(source.canFetchMore(source.index(0, 0)))
 
     def test_repeated_lazy_sort_preserves_multiple_indexes_and_all_rows(self) -> None:
@@ -1605,6 +1618,7 @@ class QtInterfaceTests(FilesystemTestCase):
         page = self.window.duplicates
         source, proxy = page.model, page.table.proxy
         page.set_snapshot(prepare_report(report, Event()))
+        self.wait_duplicate_operation()
         ascending = Qt.SortOrder.AscendingOrder
         descending = Qt.SortOrder.DescendingOrder
 
@@ -1666,6 +1680,7 @@ class QtInterfaceTests(FilesystemTestCase):
         page = self.window.duplicates
         source, proxy = page.model, page.table.proxy
         page.set_snapshot(prepare_report(report, Event()))
+        self.wait_duplicate_operation()
         proxy.sort(6, Qt.SortOrder.AscendingOrder)
         parent = proxy.index(0, 0)
         proxy.fetchMore(parent)
@@ -1673,6 +1688,7 @@ class QtInterfaceTests(FilesystemTestCase):
         replacement = source.row_record(proxy.mapToSource(pinned))
         self.assertNotEqual(replacement, report.inventory[0])
         page.select_all()
+        self.wait_duplicate_operation()
         source.selection.set_keeper(replacement)
         source.refresh_groups(((replacement.size, replacement.sha256),))
         parent = proxy.index(0, 0)
@@ -1685,10 +1701,52 @@ class QtInterfaceTests(FilesystemTestCase):
         self.assertEqual(pinned.row(), proxy.files_per_page - 1)
         self.assertEqual(source.row_record(proxy.mapToSource(pinned)), replacement)
         page.select_all()
+        self.wait_duplicate_operation()
         self.assertEqual(len(source.selection.selected), 2047)
         self.assertNotIn(replacement.path, source.selection.selected)
         self.assertIn(report.inventory[0].path, source.selection.selected)
         validate_plan(report, source.selection.plan())
+
+    def test_result_table_filter_is_shown_only_as_a_child(self) -> None:
+        shown_as_window = []
+
+        class FilterVisibility(QObject):
+            def eventFilter(self, watched, event):
+                if (event.type() == QEvent.Type.Show and isinstance(watched, QComboBox)
+                        and watched.accessibleName() == "Фильтр групп дубликатов"):
+                    shown_as_window.append(watched.isWindow())
+                return False
+
+        observer = FilterVisibility()
+        self.application.installEventFilter(observer)
+        try:
+            table = ResultTable(self.window.theme, filters=True, archives=True)
+            self.addCleanup(table.deleteLater)
+            self.addCleanup(table.close)
+            table.show()
+            self.assertTrue(table.filter.isVisibleTo(table))
+            self.assertTrue(table.archive_button.isVisibleTo(table))
+            self.assertEqual(shown_as_window, [False])
+        finally:
+            self.application.removeEventFilter(observer)
+
+    def test_indexed_group_names_preserve_casefolded_stable_sort_order(self) -> None:
+        report = synthetic_report(6, "pairs")
+        names = {0: "ß.bin", 2: "SS.bin", 4: "a.bin"}
+        records = tuple(replace(record, name=names[position]) if position in names else record
+                        for position, record in enumerate(report.inventory))
+        report = replace(report, inventory=records)
+        with patch("qt_ui.presentation.INDEXED_DUPLICATE_LIMIT", 0):
+            snapshot = prepare_report(report, Event())
+        model = ResultTreeModel()
+        model.set_groups(snapshot.duplicates)
+        for order, expected in (
+            (Qt.SortOrder.AscendingOrder, ("a.bin", "ß.bin", "SS.bin")),
+            (Qt.SortOrder.DescendingOrder, ("ß.bin", "SS.bin", "a.bin")),
+        ):
+            with self.subTest(order=order):
+                model.sort(0, order)
+                self.assertEqual(tuple(model.group_at(row).summary.name for row in range(3)), expected)
 
     @unittest.skipUnless(sys.platform == "darwin", "Очистка работает в macOS")
     def test_sorting_groups_preserves_persistent_parent_and_child_and_cleanup_updates(self) -> None:
@@ -1737,6 +1795,7 @@ class QtInterfaceTests(FilesystemTestCase):
         )
         report = replace(report, inventory=(*members, *others), exact_duplicates=groups)
         self.window.results.set_snapshot(prepare_report(report, Event()), cleanup_enabled=True)
+        self.wait_duplicate_operation()
         self.window.navigate(Section.RESULTS)
         page = self.window.duplicates
         table = page.table
@@ -1755,6 +1814,7 @@ class QtInterfaceTests(FilesystemTestCase):
         self.assertLess(loaded, len(members))
         self.assertTrue(table.tree.isExpanded(parent))
         page.select_all()
+        self.wait_duplicate_operation()
         selected = dict(page.model.selection.selected)
         self.assertEqual(len(selected), 4094)
         seen = []
@@ -1816,6 +1876,212 @@ class QtInterfaceTests(FilesystemTestCase):
         self.assertEqual({item.target.path for item in updated.items},
                          {item.target.path for item in plan.items} - {hidden.path})
         validate_plan(report, updated)
+
+    @unittest.skipUnless(sys.platform == "darwin", "Очистка работает в macOS")
+    def test_snapshot_publishes_rows_with_matching_selection_and_discards_replaced_work(self) -> None:
+        page = self.window.duplicates
+        page.background_threshold = 4
+        outdated = synthetic_report(20, "pairs")
+        replacement = synthetic_report(12, "onegroup")
+        started, release = Event(), Event()
+        create = CleanupSelection.__init__
+
+        def delayed_create(selection, report, mode, *, cancel=None, index=None):
+            if report is outdated:
+                started.set()
+                release.wait(5)
+            create(selection, report, mode, cancel=cancel, index=index)
+
+        notifications = []
+
+        def observe():
+            selection = page.model.selection
+            notifications.append((len(page.model.groups), len(selection.groups) if selection is not None else 0))
+
+        page.model.modelReset.connect(observe)
+        with patch.object(CleanupSelection, "__init__", delayed_create):
+            page.set_snapshot(prepare_report(outdated, Event()))
+            self.wait_started(started)
+            try:
+                self.assertFalse(page.model.groups)
+                self.assertIsNone(page.model.selection)
+                page.set_snapshot(prepare_report(replacement, Event()))
+                self.assertFalse(page.model.groups)
+            finally:
+                release.set()
+            self.wait_duplicate_operation()
+
+        self.assertIs(page.report, replacement)
+        self.assertEqual(notifications, [(1, 1)])
+        self.assertEqual(len(page.model.selection.groups), 1)
+        self.assertEqual(page.table.proxy.match_count, 1)
+
+    @unittest.skipUnless(sys.platform == "darwin", "Очистка работает в macOS")
+    def test_cancelled_snapshot_retains_read_only_results_and_can_retry(self) -> None:
+        page = self.window.duplicates
+        page.background_threshold = 4
+        report = synthetic_report(20, "pairs")
+        started, release = Event(), Event()
+        create = CleanupSelection.__init__
+
+        def delayed_create(selection, current, mode, *, cancel=None, index=None):
+            started.set()
+            release.wait(5)
+            create(selection, current, mode, cancel=cancel, index=index)
+
+        with patch.object(CleanupSelection, "__init__", delayed_create):
+            page.set_snapshot(prepare_report(report, Event()))
+            self.wait_started(started)
+            try:
+                page.cancel_operation()
+                self.assertEqual(len(page.model.groups), 10)
+                self.assertIsNone(page.model.selection)
+                self.assertFalse(page.move_button.isEnabled())
+                self.assertTrue(page.mode_combo.isEnabled())
+            finally:
+                release.set()
+            self.wait_duplicate_operation()
+
+        page.mode_combo.setCurrentIndex(1)
+        self.wait_duplicate_operation()
+        self.assertEqual(len(page.model.selection.groups), 10)
+        self.assertEqual(page.model.selection.mode, page.cleanup_mode())
+        self.assertIs(page.report, report)
+
+    @unittest.skipUnless(sys.platform == "darwin", "Очистка работает в macOS")
+    def test_cancelled_bulk_selection_cannot_update_replacement_report(self) -> None:
+        page = self.window.duplicates
+        page.background_threshold = 4
+        report = synthetic_report(20, "pairs")
+        page.set_snapshot(prepare_report(report, Event()))
+        self.wait_duplicate_operation()
+        selection = page.model.selection
+        page.table.proxy.set_query("not found")
+        started, release = Event(), Event()
+        select_extras = CleanupSelection.select_extras
+
+        def delayed_select(candidate, *, cancel):
+            started.set()
+            release.wait(5)
+            select_extras(candidate, cancel=cancel)
+
+        with patch.object(CleanupSelection, "select_extras", delayed_select):
+            page.select_all()
+            self.wait_started(started)
+            try:
+                self.assertFalse(page.move_button.isEnabled())
+                self.assertFalse(selection.selected)
+                page.cancel_operation()
+                replacement = synthetic_report(2, "pairs")
+                page.set_snapshot(prepare_report(replacement, Event()))
+            finally:
+                release.set()
+            self.wait_duplicate_operation()
+
+        self.assertIs(page.report, replacement)
+        self.assertFalse(selection.selected)
+        self.assertFalse(page.model.selection.selected)
+        self.assertEqual(len(page.model.selection.groups), 1)
+        self.assertFalse(page.move_button.isEnabled())
+
+    @unittest.skipUnless(sys.platform == "darwin", "Очистка работает в macOS")
+    def test_confirmation_pages_include_last_item_without_changing_plan(self) -> None:
+        page = self.window.duplicates
+        report = synthetic_report(260, "onegroup")
+        page.set_snapshot(prepare_report(report, Event()))
+        page.select_all()
+        plan = page.model.selection.plan()
+        displayed = []
+        requested = []
+        page.cleanup_requested.connect(requested.append)
+
+        def reject(dialog):
+            picker = dialog.findChild(QSpinBox)
+            content = dialog.findChild(QPlainTextEdit)
+            displayed.append(content.toPlainText())
+            picker.setValue(picker.maximum())
+            displayed.append(content.toPlainText())
+            return QDialog.DialogCode.Rejected
+
+        with patch.object(QDialog, "exec", reject):
+            page.preview()
+
+        self.assertIn(str(plan.items[0].target.path), displayed[0])
+        self.assertIn(str(plan.items[-1].target.path), displayed[-1])
+        self.assertEqual(page.model.selection.plan(), plan)
+        self.assertEqual(requested, [])
+
+    @unittest.skipUnless(sys.platform == "darwin", "Очистка работает в macOS")
+    def test_cleanup_confirmation_blocks_parent_and_escape_rejects(self) -> None:
+        page = self.window.duplicates
+        report = synthetic_report(20, "pairs")
+        self.window.results.set_snapshot(prepare_report(report, Event()), cleanup_enabled=True)
+        self.window.navigate(Section.RESULTS)
+        page.select_all()
+        requested = []
+        observed = []
+        page.cleanup_requested.connect(requested.append)
+        parent_enabled = self.window.centralWidget().isEnabled()
+        action_enabled = self.window.new_action.isEnabled()
+
+        def respond():
+            dialog = self.window.findChild(QDialog, "cleanupConfirmation")
+            if dialog is None:
+                return
+            observed.extend((dialog.isVisible(), self.window.centralWidget().isEnabled(),
+                             self.window.new_action.isEnabled()))
+            QTimer.singleShot(1000, dialog, dialog.reject)
+            QTest.keyClick(dialog, Qt.Key.Key_Escape)
+            observed.append(dialog.isVisible())
+
+        QTimer.singleShot(0, respond)
+        page.preview()
+
+        self.assertEqual(observed, [True, False, False, False])
+        self.assertEqual(self.window.centralWidget().isEnabled(), parent_enabled)
+        self.assertEqual(self.window.new_action.isEnabled(), action_enabled)
+        self.assertEqual(requested, [])
+
+    @unittest.skipUnless(sys.platform == "darwin", "Очистка работает в macOS")
+    def test_report_index_shares_scanned_records_across_view_cleanup_and_mode(self) -> None:
+        first = self.write_file("indexed/retained.dat", b"identical payload")
+        second = self.write_file("indexed/replacement.dat", b"identical payload")
+        third = self.write_file("indexed/target.dat", b"identical payload")
+        os.utime(first, (100, 100))
+        os.utime(second, (200, 200))
+        os.utime(third, (300, 300))
+        report = scan_folders([first.parent], Event())
+        plain = prepare_report(report, Event())
+        with patch("qt_ui.presentation.INDEXED_DUPLICATE_LIMIT", 0):
+            snapshot = prepare_report(report, Event())
+        index = snapshot.duplicate_index
+        self.assertIsNotNone(index)
+        self.assertTrue(index.members(0).readonly)
+        self.assertEqual(snapshot.duplicates[0].search_text, plain.duplicates[0].search_text)
+        self.assertEqual(tuple(snapshot.duplicates[0].children), plain.duplicates[0].children)
+        page = self.window.duplicates
+        page.background_threshold = 1
+        self.window.results.set_snapshot(snapshot, cleanup_enabled=True)
+        self.wait_duplicate_operation()
+        selection = page.model.selection
+        self.assertIs(selection.index, index)
+        candidate = next(record for record in report.inventory if record.path == second)
+        target = next(record for record in report.inventory if record.path == third)
+        page.table.proxy.set_query(second.name)
+        self.assertEqual(page.table.proxy.match_count, 1)
+        selection.set_keeper(candidate)
+        self.assertFalse(selection.can_select(candidate))
+        self.assertFalse(selection.can_select(replace(target)))
+        page.select_all()
+        self.wait_duplicate_operation()
+        plan = selection.plan()
+        self.assertEqual({item.target.path for item in plan.items}, {first, third})
+        self.assertTrue(all(item.keeper is candidate for item in plan.items))
+        validate_plan(report, plan)
+        page.mode_combo.setCurrentIndex(1)
+        self.wait_duplicate_operation()
+        self.assertIs(page.model.selection.index, index)
+        self.assertIs(page.model.selection.keeper_for(target), plan.items[0].target)
 
     def test_sizes_sort_numerically(self) -> None:
         self.scan_dataset()

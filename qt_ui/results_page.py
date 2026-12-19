@@ -7,7 +7,8 @@ from PySide6.QtWidgets import QHBoxLayout, QMenu, QStackedWidget, QTabWidget, QV
 from models.scan_result import ScanScope
 from qt_ui.duplicates_page import DuplicatesPage
 from qt_ui.presentation import PreparedReport, compact_size, count_phrase, local_date, local_number
-from qt_ui.storage_pages import FoldersPage, LargeFilesPage, StorageWorker
+from qt_ui.storage_pages import FoldersPage, LargeFilesPage
+from qt_ui.tasks import ReplaceableTask
 from qt_ui.theme import ThemeManager
 from qt_ui.widgets import Panel, ResultTable, action_button, text_label
 
@@ -84,7 +85,7 @@ class ResultsPage(QWidget):
         self.tabs = QTabWidget()
         self.tabs.setAccessibleName("Виды результатов")
         self.duplicates = DuplicatesPage(theme, durable_journal)
-        self.storage_worker = StorageWorker(self)
+        self.storage_worker = ReplaceableTask(self)
         self.large_files = LargeFilesPage(self.storage_worker)
         self.folders = FoldersPage(self.storage_worker)
         self.issues = ResultTable(theme)
@@ -179,8 +180,7 @@ class ResultsPage(QWidget):
         self.cleanup_available = False
         self.large_files.set_report(None)
         self.folders.set_report(None)
-        self.duplicates.report = None
-        self.duplicates.model.set_selection(None, ())
+        self.duplicates.release_report()
         self.issues.set_groups(())
         self.stack.setCurrentIndex(0)
 
