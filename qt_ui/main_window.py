@@ -31,7 +31,7 @@ from qt_ui.results_page import ResultsPage
 from qt_ui.tasks import TaskProgress
 from qt_ui.theme import ThemeManager
 from qt_ui.view_model import CleanerViewModel
-from qt_ui.widgets import text_label
+from qt_ui.widgets import announce_error, text_label
 from services.cleanup_journal import CleanupJournal
 
 
@@ -449,7 +449,11 @@ class MainWindow(QMainWindow):
     def show_notice(self, message: str, error: bool) -> None:
         self.journal_notice_active = False
         self.notice_timeout.stop()
-        self.notice_label.setText(message[:700])
+        visible_message = message[:700]
+        new_error = error and (
+            self.notice_label.text() != visible_message or not self.notice_label.property("error")
+        )
+        self.notice_label.setText(visible_message)
         self.notice_label.setProperty("error", error)
         scan_complete = message.startswith("Сканирование завершено")
         cancelled = message.startswith(("Запрошена отмена", "Сканирование отменено"))
@@ -465,6 +469,8 @@ class MainWindow(QMainWindow):
         self.notice_label.style().unpolish(self.notice_label)
         self.notice_label.style().polish(self.notice_label)
         self.update_notice_visibility()
+        if new_error and visible_message:
+            announce_error(self.notice_label, visible_message)
         if not self.view_model.busy:
             if scan_complete or cancelled:
                 self.set_scan_complete(scan_complete, limited=error)

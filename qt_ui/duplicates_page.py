@@ -3,10 +3,11 @@ from html import escape
 from pathlib import Path
 from threading import Event
 
-from PySide6.QtCore import QEvent, QObject, QSignalBlocker, Qt, Signal, Slot
+from PySide6.QtCore import QEvent, QObject, QSignalBlocker, Qt, QTimer, Signal, Slot
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
-    QApplication, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QPlainTextEdit, QProgressBar, QSpinBox, QVBoxLayout, QWidget,
+    QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout,
+    QPlainTextEdit, QProgressBar, QSpinBox, QVBoxLayout, QWidget,
 )
 from shiboken6 import isValid
 
@@ -19,7 +20,7 @@ from qt_ui.system_trash import supports_trash
 from qt_ui.table_models import RESULT_FLAGS, SORT_ROLE, ModelIndex, ResultTreeModel
 from qt_ui.tasks import ReplaceableTask, TaskOperation, TaskOutcome, TaskValue
 from qt_ui.theme import ThemeManager
-from qt_ui.widgets import ResultTable, action_button, disclosure, text_label
+from qt_ui.widgets import ResultTable, action_button, announce_error, disclosure, text_label
 from services.cleanup_plan import CleanupSelection, GroupKey, different_attributes
 
 CHECKABLE_RESULT_FLAGS = RESULT_FLAGS | Qt.ItemFlag.ItemIsUserCheckable
@@ -395,6 +396,9 @@ class DuplicatesPage(QWidget):
         footer.setContentsMargins(0, 0, 0, 0)
         self.count = text_label("", "muted", True)
         footer.addWidget(self.count, 1)
+        self.file_checkbox = QCheckBox("Выбрать текущий файл")
+        self.file_checkbox.clicked.connect(self.toggle_current_file)
+        footer.addWidget(self.file_checkbox)
         self.log_button = action_button("Журнал очистки")
         self.log_button.clicked.connect(self.show_log)
         self.log_button.setVisible(not durable_journal)
@@ -419,6 +423,7 @@ class DuplicatesPage(QWidget):
         self.model.selection_changed.connect(self.sync_controls)
         self.model.selection_changed.connect(lambda: self.table.render_details(self.table.selected_row()))
         self.table.tree.selectionModel().selectionChanged.connect(self.sync_controls)
+        self.table.tree.selectionModel().currentChanged.connect(self.sync_controls)
         self.sync_controls()
 
     def _visible_groups(self) -> tuple[GroupKey, ...]:
@@ -543,6 +548,7 @@ class DuplicatesPage(QWidget):
                 if outcome.error:
                     self.operation_error.setText(outcome.error)
                     self.operation_error.show()
+                    announce_error(self.operation_error, outcome.error)
 
         self.operation.submit(operation, done)
 
@@ -618,7 +624,18 @@ class DuplicatesPage(QWidget):
         self.mode_combo.setEnabled(bool(
             self.available and self.report is not None and not (self.busy or self.confirming or self.preparing)
         ))
-        self.keep_button.setEnabled(bool(enabled and record and selection.can_select(record)))
+        selectable = bool(enabled and record and self.model._can_check(record, selection))
+        self.keep_button.setEnabled(selectable)
+        self.file_checkbox.setEnabled(selectable)
+        self.file_checkbox.setVisible(bool(selection is not None and selection.groups))
+        name = f"Выбрать для очистки: {record.path.name}" if record else "Выбрать текущий файл"
+        if self.file_checkbox.accessibleName() != name:
+            self.file_checkbox.setAccessibleName(name)
+        description = str(record.path) if record is not None else ""
+        if self.file_checkbox.accessibleDescription() != description:
+            self.file_checkbox.setAccessibleDescription(description)
+        with QSignalBlocker(self.file_checkbox):
+            self.file_checkbox.setChecked(bool(selection is not None and record and selection.is_selected(record)))
         self.group_button.setEnabled(bool(enabled and selection.group_is_eligible(self.current_group())))
         self.all_button.setEnabled(bool(enabled and selection.has_eligible_groups))
         self.clear_button.setEnabled(bool(enabled and selected))
@@ -630,6 +647,17 @@ class DuplicatesPage(QWidget):
             self.count.setText(
                 f"Выбрано {local_number(selected)} · Логический объём {compact_size(selection.logical_bytes)}"
             )
+
+    @Slot(bool)
+    def toggle_current_file(self, checked: bool) -> None:
+        tree = self.table.tree
+        current = tree.currentIndex()
+        if self.file_checkbox.isEnabled() and tree.selectionModel().isSelected(current):
+            index = self.table.proxy.mapToSource(current.siblingAtColumn(0))
+            value = Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked
+            if self.model.setData(index, value, Qt.ItemDataRole.CheckStateRole):
+                return
+        self.sync_controls()
 
     @Slot()
     def choose_keeper(self) -> None:
@@ -711,12 +739,25 @@ class DuplicatesPage(QWidget):
             return
         self.confirming = True
         self._update_enabled()
+        accepted = False
         try:
-            if confirm_cleanup(value, self) and self.report is report and self.model.selection is selection:
+            accepted = confirm_cleanup(value, self)
+            if accepted and self.report is report and self.model.selection is selection:
                 self.cleanup_requested.emit(value)
         finally:
             self.confirming = False
             self._update_enabled()
+            if not accepted:
+                QTimer.singleShot(0, self.move_button, self.restore_cleanup_focus)
+
+    @Slot()
+    def restore_cleanup_focus(self) -> None:
+        if self.move_button.isVisible() and self.move_button.isEnabled():
+            host = self.window()
+            active = QApplication.activeWindow()
+            if isinstance(active, CleanupConfirmationDialog) and active.host is host:
+                host.activateWindow()
+            self.move_button.setFocus(Qt.FocusReason.OtherFocusReason)
 
     @Slot(object)
     def add_log(self, result: CleanupResult) -> None:

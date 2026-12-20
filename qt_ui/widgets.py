@@ -5,7 +5,7 @@ from PySide6.QtCore import (
     QModelIndex, QPersistentModelIndex, QPoint, QSignalBlocker, Qt, QTimer, QUrl,
     Signal, Slot,
 )
-from PySide6.QtGui import QBrush, QColor, QFont
+from PySide6.QtGui import QAccessible, QAccessibleAnnouncementEvent, QBrush, QColor, QFont
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -43,6 +43,13 @@ def text_label(text: str, role: str = "", wrap: bool = False) -> QLabel:
     if role:
         label.setProperty("role", role)
     return label
+
+
+def announce_error(widget: QWidget, message: str) -> None:
+    if widget.isVisible() and QAccessible.isActive():
+        event = QAccessibleAnnouncementEvent(widget, message)
+        event.setPoliteness(QAccessible.AnnouncementPoliteness.Assertive)
+        QAccessible.updateAccessibility(event)
 
 
 def action_button(text: str, primary: bool = False) -> QPushButton:
