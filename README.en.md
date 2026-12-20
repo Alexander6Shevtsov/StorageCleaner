@@ -5,31 +5,25 @@ English · [Русский](README.md)
 <img src="assets/app_icon.png" alt="StorageCleaner" width="96">
 
 [![CI](https://github.com/Alexander6Shevtsov/StorageCleaner/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Alexander6Shevtsov/StorageCleaner/actions/workflows/ci.yml)
-![Python](https://img.shields.io/badge/Python-3.14-blue)
-![Platform](https://img.shields.io/badge/Platform-macOS-lightgrey)
-![License](https://img.shields.io/badge/License-MIT-green)
+![Python 3.14](https://img.shields.io/badge/Python-3.14-blue)
+![Apple Silicon](https://img.shields.io/badge/macOS-Apple%20Silicon-lightgrey)
+[![MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
-A desktop utility for local, read-only storage analysis, exact duplicate detection, confirmed cleanup and ZIP content comparison.
+A macOS desktop utility for local storage analysis, exact duplicate detection, and moving extra copies to the system Trash. Analysis does not modify file contents. Cleanup requires reviewing and confirming a plan.
 
-**Development version: 1.1.0 · Python 3.14.x · PySide6 / Qt Widgets · macOS Apple Silicon**
-
-The [v1.1.0-rc.1 source release](https://github.com/Alexander6Shevtsov/StorageCleaner/releases/tag/v1.1.0-rc.1) is available for evaluation. The current `main` branch contains further improvements; fresh native acceptance and public DMG distribution remain pending.
+**In development: 1.1.0.** [v1.1.0-rc.1](https://github.com/Alexander6Shevtsov/StorageCleaner/releases/tag/v1.1.0-rc.1) is a source-only prerelease. Stable 1.1.0 and a public DMG have not been released.
 
 ## Features
 
-- Start with a fast internal-drive scan, or choose folders or external drives. Cleanup requires a fresh scan of explicitly selected folders.
-- Identify exact duplicates by file size and SHA-256.
-- Select individual copies or extra copies in one or all groups, review the plan, and confirm the move to Trash.
-- Compare ZIP contents without extracting files to disk.
-- See the logical size of duplicate copies and search, filter and sort results.
-- Find large files by size, name, extension and path. Browse folder sizes level by level.
-- Run scans in the background with progress reporting and cancellation.
-- Export JSON and Markdown reports without overwriting existing files, requesting owner-only POSIX mode `0600`.
-- Switch between light, dark and system themes; persist preferences.
+- **Storage analysis:** scan the Mac, selected folders, or connected physical drives. Browse large files, folder sizes, and reasons files were skipped. Search, filter, sort, and reveal files in Finder.
+- **Exact duplicates:** fast mode narrows candidates by size and sampled regions of large files, then checks the full SHA-256. Full inventory with SHA-256 is also available. Before moving a file, the app revalidates both copies, including a byte-for-byte comparison.
+- **ZIP comparison:** compare archive contents without extracting files to disk. Equal contents alone do not make byte-different ZIP archives eligible for cleanup.
+- **Cleanup and recovery:** select files or extra copies in groups, preview the plan, move to Trash, cancel remaining transfers, and restore files through the SQLite journal.
+- **Reports and accessibility:** background scans with progress and cancellation, JSON and Markdown export without overwriting existing files, and light, dark, and system themes. A named checkbox supports keyboard selection; cancelling confirmation returns focus to the Trash button.
 
-## Screenshots
+## Interface
 
-The four Qt sections with synthetic data. [Both themes for every screen](docs/UI_UX_AUDIT.md#скриншоты).
+The four screens below use synthetic data. [More screenshots and workflows](docs/UI_UX_AUDIT.md#скриншоты).
 
 <table>
   <tr>
@@ -42,20 +36,23 @@ The four Qt sections with synthetic data. [Both themes for every screen](docs/UI
   </tr>
 </table>
 
-## Engineering
+## Architecture
 
-| Area | Implementation |
+| Layer | Responsibility |
 |---|---|
-| Analysis | Independent scanning, hashing and ZIP comparison core |
-| Data and services | Separate models, cleanup planning, safety checks, Trash and report export |
-| UI | PySide6 / Qt Widgets, Qt Model-View, QThread; Tkinter fallback |
-| Testing | unittest and Qt Test cover analysis, cleanup and the interface on Python 3.14.11 |
-| CI | GitHub Actions for Python 3.14.11 on push and pull request |
-| Packaging | PyInstaller onedir, ARM64 app bundle and DMG, ad-hoc signature and SHA-256 verification |
+| `core/`, `models/` | APFS scanning, hashing, ZIP analysis, and models for files, reports, and operations. |
+| `services/` | Cleanup plan creation and validation, Foundation Trash integration, SQLite journaling, recovery, and export. |
+| `qt_ui/` | PySide6 and Qt Widgets, Qt Model/View, and keyboard navigation. Scanning and preparation of large selection operations run in QThread; the UI thread receives the checked result. |
+| `ui/`, `packaging/macos/` | Tkinter fallback for folder analysis and reports; standalone ARM64 packaging with PyInstaller, bundle and SHA-256 verification, and an SBOM. |
+| `tests/`, `tools/` | unittest, Qt Test, native Cocoa scenarios, and benchmarks. |
+
+[PR #38](https://github.com/Alexander6Shevtsov/StorageCleaner/pull/38) preserves duplicate selection across sorting. [PR #39](https://github.com/Alexander6Shevtsov/StorageCleaner/pull/39) shares a report index between the UI and the cleanup plan. [PR #40](https://github.com/Alexander6Shevtsov/StorageCleaner/pull/40) eliminates redundant PNG loading for the Dock when macOS can use the icon declared in the bundle. Source runs and incomplete bundles retain the fallback.
 
 ## Run from source
 
-Python 3.14.x is the supported series. The `.python-version` file pins CPython 3.14.11 for CI and reproducible builds. The pinned Qt binaries declare macOS 26.0 as their technical minimum; the local packaged app was tested on macOS 27.2.1.
+The target for the Qt app and standalone build is **macOS on Apple Silicon (ARM64)**. Source runs use Python 3.14.x; `.python-version` pins CPython 3.14.11 for CI and packaging. `requirements-qt.txt` pins PySide6 Essentials and Shiboken 6.12.1. The standalone app does not need a separate Python installation.
+
+**macOS 26.0** is the technical minimum declared by the app and bundled ARM64 binaries. Local functional acceptance was performed on **macOS 27.3**. The full native workflow has **not** been verified on exactly macOS 26.0; CI on a `macos-26` runner is not a substitute.
 
 ```bash
 python3.14 -m venv .venv
@@ -64,90 +61,51 @@ python -m pip install -r requirements-qt.txt
 python -B main_qt.py
 ```
 
-The optional Tkinter interface supports folder scans and reports. Use Qt for all scan scopes and cleanup.
+With Tk installed, `python -B main.py` opens the fallback interface for folder analysis and reports, not cleanup. [Build the ARM64 app and DMG](docs/MACOS_BUILD.md)
 
-```bash
-python -B main.py
-```
+## File safety
 
-### Scan scope and depth
+1. **Writes are limited to eligible locations.** Cleanup requires a fresh scan of explicitly selected folders on a writable local APFS volume with ownership enabled. Automatic scans do not authorize writes. Volumes with ownership disabled can be scanned, but the app refuses cleanup and recovery on them. Links, packages, system and cloud directories, dataless cloud files, and files whose permissions or metadata cannot be verified are excluded from cleanup.
+2. **Both copies are revalidated before moving a file.** The app checks paths, volume identity, inode, size, SHA-256, and metadata. A change after scanning blocks that transfer. The default **metadata-aware** mode keeps one copy of each distinct variant. **By content** allows differences only in the system-managed last-opened attributes `com.apple.lastuseddate` and `com.apple.lastuseddate#PS`. Resource forks, Finder tags, and security attributes are not ignored.
+3. **The journal is written before file operations.** SQLite records the plan and its checkpoints. Foundation receives the verified file for transfer to the system Trash, and the app checks the result. Unconfirmed transfers remain flagged for review. Recovery rechecks identity and metadata and never overwrites an occupied destination. Interrupted operations are reconciled on restart. Journal: `~/Library/Application Support/StorageCleaner/operations.sqlite3`.
 
-**Whole Mac** scans eligible internal volumes and defaults to fast duplicate detection. **Selected folders** accepts one or more explicit roots. **External drives** scans eligible connected physical drives. You can independently select full SHA-256 hashing and enable ZIP content analysis.
+The app does not permanently delete files or empty the Trash. Locks are advisory: a process running as the same user can still change a file between system calls. Logical duplicate size is not a prediction of physical space reclaimed; APFS clones and snapshots may share or retain blocks. Moving files to Trash does not free space by itself. Reports may contain paths, hashes, and ZIP entry names; review them before sharing.
 
-In **Results**, **Large files** shows logical size, allocated space, location and modification date, with actions to copy a path or reveal a file in Finder. **Folders** shows the size and share of each directory in the scanned inventory. APFS container free space is displayed separately when available. [Size accounting, screenshots and benchmarks](docs/STORAGE_ANALYSIS.md)
+[Scan scope and exclusions](docs/MAC_WIDE_SCAN.md) · [APFS space accounting](docs/STORAGE_ANALYSIS.md) · [Foundation Trash API](https://developer.apple.com/documentation/foundation/filemanager/trashitem%28at%3Aresultingitemurl%3A%29)
 
-If macOS restricts access, the scan continues and lists skipped paths and reasons under **Results → Limitations**. If needed, go to **System Settings → Privacy & Security → Full Disk Access**, enable access for StorageCleaner, and restart the app. Running from source may require granting access to the application that launches Python. [Apple’s file access documentation](https://support.apple.com/en-mide/guide/security-pdf/secddd1d86a6/1/web/1)
+## Performance
 
-Cleanup requires a current scan of explicitly selected folders and the existing file safety checks. [macOS scanning and APFS](docs/MAC_WIDE_SCAN.md)
+**Packaged app cold start.** Apple M1 Pro, macOS 27.3, Cocoa ARM64. Thirty fresh processes per configuration, balanced launch order, no forced filesystem cache flush. Times are to the **first visible window**, not to the first successful user action.
 
-Run the tests in an environment with Qt and Tkinter installed:
+| Build | Median | P95 | Maximum |
+|---|---:|---:|---:|
+| Control DMG (`f8f4e47`, previous revision) | 909.48 ms | 971.22 ms | 1053.90 ms |
+| Accessibility only | 926.34 ms | 1027.19 ms | 1049.56 ms |
+| Accessibility + Dock optimization | **823.62 ms** | **876.55 ms** | 1194.07 ms |
+
+Median peak RSS changed from **209.47 to 175.65 MiB** versus the control. Cache conditions varied; a separate source-level A/B measured about **109 ms** for the redundant icon load. [Measurements in PR #40](https://github.com/Alexander6Shevtsov/StorageCleaner/pull/40)
+
+**Post-launch workloads.** PR #39 ran five independent Cocoa trials on each of two profiles with 100,000 synthetic files. Maximum sorting time including event processing was **27.3 ms** for one group and **47.0 ms** for 50,000 pairs; the longest heartbeat intervals in those workloads were **91.1** and **89.5 ms**. On the PR #40 candidate, sorting topped out at **26.63 ms** and the heartbeat interval at **92.99 ms** across the 100,000-record duplicate and inventory profiles. These are model and UI measurements with synthetic data, not real-file throughput. [PR #39](https://github.com/Alexander6Shevtsov/StorageCleaner/pull/39) · [Benchmark tooling and historical results](docs/DENSE_DUPLICATE_BENCHMARK.md)
+
+**Known acceptance limitation:** one full heartbeat interval of **165.46 ms** was recorded after the UI was ready, exceeding the **≤100 ms** target. The cause was not established. Repeated diagnostic runs did not reproduce it, which does not establish that the overall criterion has passed. Investigation is paused. [Limitation recorded in PR #40](https://github.com/Alexander6Shevtsov/StorageCleaner/pull/40)
+
+## Verification
+
+- [Post-merge CI on `main`](https://github.com/Alexander6Shevtsov/StorageCleaner/actions/runs/50657765522): **440 tests passed**; one native module was skipped in the offscreen run. The separate [macOS ARM64 build and bundle audit](https://github.com/Alexander6Shevtsov/StorageCleaner/actions/runs/50657350163) passed.
+- **Local Cocoa ARM64:** 15 end-to-end file-operation scenarios passed. A separate internal APFS fixture passed 10 Finder cycles: 50 moves and 50 restores with paths, inode, SHA-256, and original extended attributes checked. The standalone candidate was also checked for keyboard selection via the checkbox, cancellation, and focus restoration. Manual VoiceOver testing was not performed. Two move/recovery scenarios on eligible external APFS with ownership enabled were not part of this run.
 
 ```bash
 QT_QPA_PLATFORM=offscreen python -B -W error -m unittest discover -v
-```
-
-Run the Cocoa acceptance tests from a macOS desktop session with the system Trash available. Each scenario creates its own fixtures and restores only those files from Trash.
-
-```bash
 QT_QPA_PLATFORM=cocoa STORAGECLEANER_RUN_COCOA_E2E=1 \
   python -B -W error -m unittest -v tests.test_cleanup_cocoa
 ```
 
-## Project structure
+Run the Cocoa command in a macOS desktop session with isolated test data. Finder and external-volume scenarios require dedicated fixtures. [CI details](docs/CI.md)
 
-| Path | Purpose |
-|---|---|
-| `core/` | Scanning, hashing, ZIP analysis and cleanup safety checks |
-| `models/` | Data models |
-| `services/` | Cleanup planning, Trash handling and report export |
-| `qt_ui/` | Primary Qt interface |
-| `ui/` | Tkinter fallback |
-| `tests/` | Automated tests |
-| `tools/` | Diagnostics and benchmarks |
-| `packaging/macos/` | Build and verification scripts |
-| `docs/` | Engineering documentation |
+## License and distribution
 
-## Safety and limitations
+StorageCleaner’s own code is [MIT-licensed](LICENSE). Qt, PySide6, and Shiboken are used under LGPLv3. Notices and license texts are available in the [documentation](docs/THIRD_PARTY_NOTICES.md) and under **Settings → Licenses**.
 
-Scanning is read-only and processes data locally. On the **Duplicates** page, check individual files or let the app select extra copies. For each distinct variant, the app keeps the copy with the earliest modification time, with ties broken by lexical ordering of absolute paths. You can choose a different keeper within the same variant. Select an excluded row to see the full reason and the names of differing attributes.
+Local DMGs and CI builds are for verification, not public installation. The existing control DMG was built from the previous revision [`f8f4e47`](https://github.com/Alexander6Shevtsov/StorageCleaner/commit/f8f4e47447265b2f7d4f8de7f198638bbb403e85) and does not represent current `main`. Public distribution still requires confirming corresponding sources and attribution, verifying that LGPL libraries can be replaced in the final signed bundle, and resolving the [dependency security audit](https://github.com/Alexander6Shevtsov/StorageCleaner/issues/18). Developer ID, Hardened Runtime, notarization, and testing the final bundle with Gatekeeper are still required for normal distribution.
 
-- **Strict** is the default. It compares size, SHA-256, mode, owner, group, flags and every extended attribute, and selects extra copies independently within each variant.
-- **By content** allows differences only in the system-managed last-opened timestamp `com.apple.lastuseddate` or `com.apple.lastuseddate#PS`. Finder and Spotlight can display different dates. The confirmation shows a warning and identifies each pair with those differences. [Spotlight last-used timestamp](https://developer.apple.com/documentation/coreservices/kmditemlastuseddate)
-
-Both modes retain a copy for each distinct resource fork, Finder tags, Finder comments, FinderInfo, security attributes (`com.apple.macl`, provenance, quarantine) and unknown extended attributes. Before each transfer the app verifies both paths and rechecks file size, SHA-256, volume identity, inode and full metadata. A change after scanning blocks that transfer in either mode. ZIP archives with different bytes remain in content analysis.
-
-Cleanup requires an eligible directory on a writable local APFS volume with ownership enabled. Links, packages, system and cloud directories, placeholders, files with extended ACLs, special flags or unverifiable metadata are excluded. The app calls the macOS system Trash through Foundation with a file reference bound to the verified inode. If the call fails, the app attempts to restore the file without overwriting anything. The app provides neither permanent deletion nor automatic emptying of Trash.
-
-You can cancel the remaining transfers. The app refreshes the original scope and analysis settings after cleanup. Reported sizes are logical file sizes. Moving files to Trash does not itself free disk space.
-
-### Journal and recovery
-
-Exported reports can contain file names, ZIP entry names, hashes and error details. Review their contents before sharing. POSIX mode is not encryption and does not override ACLs or the rules of the selected storage or cloud service.
-
-The SQLite journal lives at `~/Library/Application Support/StorageCleaner/operations.sqlite3`. The app records the confirmed plan and its checkpoints before changing files. On the next launch, it reconciles interrupted operations and reports them. A transfer with an unconfirmed Trash result remains for manual review.
-
-Open **Recovery** and select one or more records. Files can be restored directly from the system Trash on internal and external APFS volumes. The open journal refreshes availability in the background. When multiple records refer to one file or destination, the newest available record takes precedence. **Restore all** is enabled whenever at least one entry is available and asks for confirmation. The app verifies the volume UUID, inode, metadata and SHA-256. An occupied destination leaves the file in Trash and the journal explains the refusal. Restoring files refreshes the journal, counts and scan results.
-
-Finder’s **Put Back** command returns the file to the intermediate folder from which the app moved it to Trash. When the journal shows the file is available from the recovery folder, select **Restore selected**.
-
-Use **Restore an unlisted file…** to select a file from an older recovery folder and confirm its destination. The app leaves recovery directories in place, including empty ones. Set `STORAGECLEANER_COCOA_EXTERNAL_ROOT` to a writable test directory on an external APFS volume to include the external-volume E2E case.
-
-The app reads both copies again before and after the Foundation call. If it detects a change, it attempts to return the moved inode. The post-transfer check allows a new `com.apple.macl` system attribute, observed when macOS moves an item to Trash. File locks are advisory. A process running as the same user can still change or relocate a file between system calls. The app checks access to `/.vol` when binding a file reference to an inode and refuses cleanup or recovery if the reference cannot be verified. [macOS file references](https://developer.apple.com/documentation/corefoundation/cfurlcreatefilereferenceurl%28_%3A_%3A_%3A%29) · [Foundation Trash](https://developer.apple.com/documentation/foundation/filemanager/trashitem%28at%3Aresultingitemurl%3A%29) · [Dataless files on macOS](https://developer.apple.com/documentation/technotes/tn3150-getting-ready-for-data-less-files)
-
-## Documentation and distribution
-
-- [Architecture](docs/REFACTORING.md)
-- [Qt migration](docs/UI_MIGRATION.md)
-- [Benchmarks](docs/QT_BENCHMARK.md)
-- [macOS scanning and APFS](docs/MAC_WIDE_SCAN.md)
-- [CI](docs/CI.md)
-- [macOS build](docs/MACOS_BUILD.md)
-- [Distribution audit](docs/DISTRIBUTION_COMPLIANCE.md)
-- [Qt provenance](docs/QT_PROVENANCE.md)
-- [Latest dense-duplicate benchmarks](docs/DENSE_DUPLICATE_BENCHMARK.md)
-- [Final acceptance checklist](docs/FINAL_ACCEPTANCE_CHECKLIST.md)
-- [Open dependency security audit](https://github.com/Alexander6Shevtsov/StorageCleaner/issues/18)
-
-The project source is available under [MIT](LICENSE). Qt, PySide6 and Shiboken are used under LGPLv3; see [third-party notices](docs/THIRD_PARTY_NOTICES.md), [library source retrieval](docs/LGPL_SOURCES.md) and [relinking instructions](docs/LGPL_RELINKING.md).
-
-Local and cloud packaging have been verified, but the public DMG is not released. Complete corresponding source and attribution checks remain open; Developer ID signing and notarization are not completed. See the distribution audit for the current limitations.
+[Distribution audit](docs/DISTRIBUTION_COMPLIANCE.md) · [Corresponding sources](docs/LGPL_SOURCES.md) · [Replacing LGPL libraries](docs/LGPL_RELINKING.md) · [Qt provenance](docs/QT_PROVENANCE.md)
