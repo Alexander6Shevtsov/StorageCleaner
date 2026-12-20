@@ -75,24 +75,25 @@ The app does not permanently delete files or empty the Trash. Locks are advisory
 
 ## Performance
 
-**Packaged app cold start.** Apple M1 Pro, macOS 27.3, Cocoa ARM64. Thirty fresh processes per configuration, balanced launch order, no forced filesystem cache flush. Times are to the **first visible window**, not to the first successful user action.
+**Cold start from DMG.** December 20, 2026, MacBook Pro M1 Pro, macOS 27.3, Cocoa ARM64. Thirty launches per build, alternating configurations. Each trial started a new process with a separate state directory. The macOS filesystem cache was not forcibly cleared: “cold start” means starting a fresh process, not starting with an empty system cache. Times run from the LaunchServices request to the **first visible window**, not to the first confirmed user action. No outliers were removed before calculating P95.
 
-| Build | Median | P95 | Maximum |
-|---|---:|---:|---:|
-| Control DMG (`f8f4e47`, previous revision) | 909.48 ms | 971.22 ms | 1053.90 ms |
-| Accessibility only | 926.34 ms | 1027.19 ms | 1049.56 ms |
-| Accessibility + Dock optimization | **823.62 ms** | **876.55 ms** | 1194.07 ms |
+| Build | Median | P95 | Maximum | Peak RSS: median / P95 / max |
+|---|---:|---:|---:|---:|
+| Previous control DMG (`f8f4e47`) | 950.06 ms | 1,002.37 ms | 2,897.19 ms | 209.13 / 222.50 / 222.56 MiB |
+| Primary local DMG (`5d94e77`) | **847.51 ms** | **972.76 ms** | **1,515.62 ms** | **175.23 / 176.03 / 176.08 MiB** |
 
-Median peak RSS changed from **209.47 to 175.65 MiB** versus the control. Cache conditions varied; a separate source-level A/B measured about **109 ms** for the redundant icon load. [Measurements in PR #40](https://github.com/Alexander6Shevtsov/StorageCleaner/pull/40)
+The new build met the median (≤850 ms) and P95 (≤1,200 ms) targets. The 1,515.62 ms maximum was retained in the sample. [Earlier measurements and the Dock icon change in PR #40](https://github.com/Alexander6Shevtsov/StorageCleaner/pull/40)
 
-**Post-launch workloads.** PR #39 ran five independent Cocoa trials on each of two profiles with 100,000 synthetic files. Maximum sorting time including event processing was **27.3 ms** for one group and **47.0 ms** for 50,000 pairs; the longest heartbeat intervals in those workloads were **91.1** and **89.5 ms**. On the PR #40 candidate, sorting topped out at **26.63 ms** and the heartbeat interval at **92.99 ms** across the 100,000-record duplicate and inventory profiles. These are model and UI measurements with synthetic data, not real-file throughput. [PR #39](https://github.com/Alexander6Shevtsov/StorageCleaner/pull/39) · [Benchmark tooling and historical results](docs/DENSE_DUPLICATE_BENCHMARK.md)
+**Post-launch workloads.** Model and UI benchmarks ran on the same source revision and Qt/Cocoa, separately from the DMG. With 100,000 synthetic records, maximum sorting times were **28.48 ms** for one group, **46.43 ms** for 50,000 pairs, and **27.69 ms** for the file inventory. Maximum heartbeat intervals in the measured working phases were **82.11**, **81.33**, and **55.25 ms**, respectively. There were five runs per duplicate profile and three for the inventory. Spikes while opening the test window and synchronously generating fixture data in the harness (up to **377.25 ms**) were logged separately; they are outside the working phases after results loaded. [Benchmark tooling and historical results](docs/DENSE_DUPLICATE_BENCHMARK.md)
 
 **Known acceptance limitation:** one full heartbeat interval of **165.46 ms** was recorded after the UI was ready, exceeding the **≤100 ms** target. The cause was not established. Repeated diagnostic runs did not reproduce it, which does not establish that the overall criterion has passed. Investigation is paused. [Limitation recorded in PR #40](https://github.com/Alexander6Shevtsov/StorageCleaner/pull/40)
 
 ## Verification
 
-- [Post-merge CI on `main`](https://github.com/Alexander6Shevtsov/StorageCleaner/actions/runs/50657765522): **440 tests passed**; one native module was skipped in the offscreen run. The separate [macOS ARM64 build and bundle audit](https://github.com/Alexander6Shevtsov/StorageCleaner/actions/runs/50657350163) passed.
-- **Local Cocoa ARM64:** 15 end-to-end file-operation scenarios passed. A separate internal APFS fixture passed 10 Finder cycles: 50 moves and 50 restores with paths, inode, SHA-256, and original extended attributes checked. The standalone candidate was also checked for keyboard selection via the checkbox, cancellation, and focus restoration. Manual VoiceOver testing was not performed. Two move/recovery scenarios on eligible external APFS with ownership enabled were not part of this run.
+- **Local acceptance of `5d94e77`:** 440 tests passed offscreen, with one native module run separately. On Cocoa ARM64, 16 scenarios passed, including 10 internal APFS cycles: 50 moves and 50 restores with paths, inode, SHA-256, and extended attributes checked. Two scenarios were not run: Finder cycles on external APFS with ownership enabled and direct recovery from the Trash on that volume.
+- **Standalone app from the DMG:** launched via LaunchServices with an empty `PATH` and used its bundled Python. Scanning, duplicate detection, filtering, and bulk selection were verified on five synthetic files. Two copies were moved to Trash and restored to their original paths after restarting; the journal entries persisted. Inode and SHA-256 were verified for the restored files.
+- **Accessibility:** three targeted Cocoa tests passed (checkbox name, role and state; focus restoration on cancellation; error announcement without moving focus). Focus restoration after Escape was also checked in the standalone app. Manual VoiceOver testing was not performed.
+- [CI for `5d94e77`](https://github.com/Alexander6Shevtsov/StorageCleaner/actions/runs/50659093202) passed. This was separate from local DMG acceptance.
 
 ```bash
 QT_QPA_PLATFORM=offscreen python -B -W error -m unittest discover -v
@@ -106,6 +107,6 @@ Run the Cocoa command in a macOS desktop session with isolated test data. Finder
 
 StorageCleaner’s own code is [MIT-licensed](LICENSE). Qt, PySide6, and Shiboken are used under LGPLv3. Notices and license texts are available in the [documentation](docs/THIRD_PARTY_NOTICES.md) and under **Settings → Licenses**.
 
-Local DMGs and CI builds are for verification, not public installation. The existing control DMG was built from the previous revision [`f8f4e47`](https://github.com/Alexander6Shevtsov/StorageCleaner/commit/f8f4e47447265b2f7d4f8de7f198638bbb403e85) and does not represent current `main`. Public distribution still requires confirming corresponding sources and attribution, verifying that LGPL libraries can be replaced in the final signed bundle, and resolving the [dependency security audit](https://github.com/Alexander6Shevtsov/StorageCleaner/issues/18). Developer ID, Hardened Runtime, notarization, and testing the final bundle with Gatekeeper are still required for normal distribution.
+The primary control image for local use and testing was built from [`5d94e77`](https://github.com/Alexander6Shevtsov/StorageCleaner/commit/5d94e77474df97a26af406becd364f02e7e718eb). The previous control image [`f8f4e47`](https://github.com/Alexander6Shevtsov/StorageCleaner/commit/f8f4e47447265b2f7d4f8de7f198638bbb403e85) was preserved unchanged for comparison. The new image passed local checks on macOS 27.3 but is not intended for public installation. Ad hoc signing was verified for the `StorageCleaner.app` bundle inside the image; the DMG itself is unsigned. No DMG has been publicly released. Public distribution still requires confirming corresponding sources and attribution, verifying that LGPL libraries can be replaced in the final signed bundle, and resolving the [dependency security audit](https://github.com/Alexander6Shevtsov/StorageCleaner/issues/18). Developer ID, Hardened Runtime, notarization, and testing the final bundle with Gatekeeper are still required for normal distribution.
 
 [Distribution audit](docs/DISTRIBUTION_COMPLIANCE.md) · [Corresponding sources](docs/LGPL_SOURCES.md) · [Replacing LGPL libraries](docs/LGPL_RELINKING.md) · [Qt provenance](docs/QT_PROVENANCE.md)
