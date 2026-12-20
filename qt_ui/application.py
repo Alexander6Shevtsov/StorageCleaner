@@ -11,7 +11,7 @@ from PySide6.QtWidgets import QApplication
 from app_resources import app_icon_path
 from app_version import __version__
 from core.hashing import open_directory
-from qt_ui.dock_icon import set_dock_icon
+from qt_ui.dock_icon import bundled_dock_icon_available, set_dock_icon
 from qt_ui.main_window import MainWindow
 from services.cleanup_journal import CleanupJournal
 
@@ -58,7 +58,10 @@ def create_application(
         pixmap = QPixmap(str(icon_path))
         if not pixmap.isNull():
             application.setWindowIcon(QIcon(pixmap))
-            if application.platformName() == "cocoa":
+            if application.platformName() == "cocoa" and (
+                not getattr(sys, "frozen", False)
+                or not bundled_dock_icon_available(Path(sys.executable))
+            ):
                 set_dock_icon(icon_path)
     return application
 

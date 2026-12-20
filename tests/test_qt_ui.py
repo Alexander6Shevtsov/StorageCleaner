@@ -937,6 +937,73 @@ class QtInterfaceTests(FilesystemTestCase):
         self.assertFalse(page.move_button.isEnabled())
 
     @unittest.skipUnless(sys.platform == "darwin", "Очистка работает в macOS")
+    def test_accessible_current_file_checkbox_follows_model(self) -> None:
+        keeper, target, _ = self.scan_cleanup_files()
+        page = self.window.duplicates
+        table = page.table
+        source = page.model
+        group = source.index(0, 0)
+        rows = [source.index(row, 0, group) for row in range(source.rowCount(group))]
+        indices = {source.row_record(index).path: index for index in rows}
+        table.tree.setCurrentIndex(table.proxy.mapFromSource(indices[target]))
+        table.tree.setFocus()
+        checkbox = page.file_checkbox
+        accessible = QAccessible.queryAccessibleInterface(checkbox)
+        self.assertEqual(accessible.role(), QAccessible.Role.CheckBox)
+        self.assertEqual(accessible.text(QAccessible.Text.Name), f"Выбрать для очистки: {target.name}")
+        self.assertEqual(accessible.text(QAccessible.Text.Description), str(target))
+        self.assertTrue(accessible.state().checkable)
+        self.assertFalse(accessible.state().checked)
+        checkbox.setFocus()
+        QTest.keyClick(checkbox, Qt.Key.Key_Space)
+        self.assertTrue(accessible.state().checked)
+        self.assertEqual(set(source.selection.selected), {target})
+        page.clear_button.click()
+        self.assertFalse(accessible.state().checked)
+        table.tree.setCurrentIndex(table.proxy.mapFromSource(indices[keeper]))
+        self.assertTrue(accessible.state().disabled)
+        self.assertFalse(accessible.state().checked)
+
+    @unittest.skipUnless(sys.platform == "darwin", "Очистка работает в macOS")
+    def test_cancel_cleanup_returns_focus_to_move_button(self) -> None:
+        self.scan_cleanup_files()
+        page = self.window.duplicates
+        page.all_button.click()
+        self.window.activateWindow()
+        page.move_button.setFocus()
+        self.application.processEvents()
+        self.assertTrue(page.move_button.hasFocus())
+        def dismiss() -> None:
+            dialog = self.window.findChild(QDialog, "cleanupConfirmation")
+            try:
+                self.assertIsNotNone(dialog)
+                self.assertEqual(dialog.focusWidget().text(), "Отмена")
+            finally:
+                if dialog is not None:
+                    QTest.keyClick(dialog, Qt.Key.Key_Escape)
+        QTimer.singleShot(0, dismiss)
+        with patch("qt_ui.view_model.move_to_system_trash") as trash:
+            QTest.keyClick(page.move_button, Qt.Key.Key_Space)
+            QTest.qWait(20)
+            self.assertTrue(page.move_button.hasFocus())
+            self.assertFalse(self.model.busy)
+            trash.assert_not_called()
+
+    def test_visible_error_announces_once_without_changing_focus(self) -> None:
+        focus = self.application.focusWidget()
+        with (
+            patch("qt_ui.widgets.QAccessible.isActive", return_value=True),
+            patch("qt_ui.widgets.QAccessible.updateAccessibility") as announcement,
+        ):
+            self.window.show_notice("Исходный путь занят", True)
+            self.window.show_notice("Исходный путь занят", True)
+        events = [entry.args[0] for entry in announcement.call_args_list
+                  if entry.args[0].type() == QAccessible.Event.Announcement]
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0].message(), "Исходный путь занят")
+        self.assertIs(self.application.focusWidget(), focus)
+
+    @unittest.skipUnless(sys.platform == "darwin", "Очистка работает в macOS")
     def test_cleanup_preview_cancel_then_confirmation_refreshes_and_logs_result(self) -> None:
         keeper, target, other = self.scan_cleanup_files()
         page = self.window.duplicates
