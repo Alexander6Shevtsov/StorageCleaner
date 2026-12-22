@@ -37,6 +37,7 @@ from app_resources import license_documents
 from app_version import __version__
 from models.scan_result import ScanMode, ScanScope
 from qt_ui.presentation import PreparedReport, local_number
+from qt_ui.scan_statistics import ScanStatistics
 from qt_ui.table_models import ModelIndex
 from qt_ui.theme import ThemeManager
 from qt_ui.widgets import (
@@ -207,13 +208,8 @@ class ScanPage(QWidget):
         self.progress.setTextVisible(False)
         self.progress.setAccessibleName("Состояние сканирования")
         progress_panel.content.addWidget(self.progress)
-        counters = QHBoxLayout()
-        self.processed = text_label("Найдено: —", "muted", True)
-        self.elapsed = text_label("Прошло: 0,00 с", "muted")
-        counters.addWidget(self.processed)
-        counters.addStretch()
-        counters.addWidget(self.elapsed)
-        progress_panel.content.addLayout(counters)
+        self.statistics = ScanStatistics()
+        progress_panel.content.addWidget(self.statistics)
         actions = QHBoxLayout()
         self.start_button = action_button("Начать сканирование", True)
         self.cancel_button = action_button("Отмена")
