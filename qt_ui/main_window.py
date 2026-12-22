@@ -25,7 +25,7 @@ from qt_ui.archive_view import ArchiveDialog
 from qt_ui.icons import icon
 from qt_ui.navigation import SECTIONS, Section, Sidebar
 from qt_ui.pages import ArchivesPage, ScanPage, SettingsPage
-from qt_ui.presentation import PreparedReport, compact_size, local_number
+from qt_ui.presentation import PreparedReport
 from qt_ui.recovery_view import RecoveryPage
 from qt_ui.results_page import ResultsPage
 from qt_ui.tasks import TaskProgress
@@ -342,8 +342,8 @@ class MainWindow(QMainWindow):
             self.scan.progress_panel.show()
             self.set_scan_complete(False)
             self.scan.progress.setRange(0, 0)
-            self.scan.processed.setText("Найдено: 0 · Объём: 0 Б · Ошибок: 0 · Пропусков: 0")
-            self.scan.elapsed.setText("Прошло: 0,00 с")
+            self.scan.statistics.set_counts(0, 0, 0, 0)
+            self.scan.statistics.set_elapsed(0.0)
             self.scan.current_file.setText("Подготовка списка файлов…")
         elif self.active_kind == "scan":
             self.scan.progress.setRange(0, 1)
@@ -425,7 +425,7 @@ class MainWindow(QMainWindow):
             self.scan.current_file.setToolTip("")
         scan = progress.scan
         if scan is not None:
-            self.update_scan_counters(scan.found, scan.analyzed_bytes, scan.errors, scan.skipped)
+            self.scan.statistics.set_counts(scan.found, scan.analyzed_bytes, scan.errors, scan.skipped)
             if scan.stage == ScanStage.ANALYSIS and scan.total:
                 self.scan.progress.setRange(0, scan.total)
                 self.scan.progress.setValue(max(0, scan.current - 1))
@@ -434,16 +434,10 @@ class MainWindow(QMainWindow):
         elif self.scan.progress.maximum() != 0:
             self.scan.progress.setRange(0, 0)
 
-    def update_scan_counters(self, found: int, analyzed_bytes: int, errors: int, skipped: int) -> None:
-        self.scan.processed.setText(
-            f"Найдено: {local_number(found)} · Объём: {compact_size(analyzed_bytes)} · "
-            f"Ошибок: {local_number(errors)} · Пропусков: {local_number(skipped)}"
-        )
-
     @Slot(float)
     def show_elapsed(self, seconds: float) -> None:
         if self.view_model.task_kind == "scan":
-            self.scan.elapsed.setText(f"Прошло: {local_number(max(seconds, 0.0), 2)} с")
+            self.scan.statistics.set_elapsed(seconds)
 
     @Slot(str, bool)
     def show_notice(self, message: str, error: bool) -> None:
@@ -529,7 +523,7 @@ class MainWindow(QMainWindow):
                 self.open_results()
                 self.results.tabs.tabBar().setFocus()
         found = prepared.report.found_count
-        self.update_scan_counters(
+        self.scan.statistics.set_counts(
             prepared.stats.files if found is None else found, prepared.stats.logical_bytes,
             prepared.stats.issues - prepared.stats.limitations, prepared.stats.limitations,
         )
