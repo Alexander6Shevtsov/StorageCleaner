@@ -20,6 +20,7 @@ A macOS desktop utility for local storage analysis, exact duplicate detection, a
 - **ZIP comparison:** compare archive contents without extracting files to disk. Equal contents alone do not make byte-different ZIP archives eligible for cleanup.
 - **Cleanup and recovery:** select files or extra copies in groups, preview the plan, move to Trash, cancel remaining transfers, and restore files through the SQLite journal.
 - **Reports and accessibility:** background scans with progress and cancellation, JSON and Markdown export without overwriting existing files, and light, dark, and system themes. A named checkbox supports keyboard selection; cancelling confirmation returns focus to the Trash button.
+- **Scan progress:** file count, size, error count, and skipped count use fixed positions and tabular digits. Elapsed time is shown in whole seconds without changing internal timing precision. The layout adapts to a narrower window, not to changes in the displayed numbers.
 
 ## Interface
 
@@ -65,7 +66,7 @@ With Tk installed, `python -B main.py` opens the fallback interface for folder a
 
 ## File safety
 
-1. **Writes are limited to eligible locations.** Cleanup requires a fresh scan of explicitly selected folders on a writable local APFS volume with ownership enabled. Automatic scans do not authorize writes. Volumes with ownership disabled can be scanned, but the app refuses cleanup and recovery on them. Links, packages, system and cloud directories, dataless cloud files, and files whose permissions or metadata cannot be verified are excluded from cleanup.
+1. **Writes are limited to eligible locations.** Cleanup requires a fresh scan of explicitly selected folders on a writable local APFS volume with ownership enabled. Automatic scans do not authorize writes. Volumes with ownership disabled (`MNT_IGNORE_OWNERSHIP`) can be scanned, but the app refuses cleanup and recovery on them. Links, packages, system and cloud directories, dataless cloud files, and files whose permissions or metadata cannot be verified are excluded from cleanup.
 2. **Both copies are revalidated before moving a file.** The app checks paths, volume identity, inode, size, SHA-256, and metadata. A change after scanning blocks that transfer. The default **metadata-aware** mode keeps one copy of each distinct variant. **By content** allows differences only in the system-managed last-opened attributes `com.apple.lastuseddate` and `com.apple.lastuseddate#PS`. Resource forks, Finder tags, and security attributes are not ignored.
 3. **The journal is written before file operations.** SQLite records the plan and its checkpoints. Foundation receives the verified file for transfer to the system Trash, and the app checks the result. Unconfirmed transfers remain flagged for review. Recovery rechecks identity and metadata and never overwrites an occupied destination. Interrupted operations are reconciled on restart. Journal: `~/Library/Application Support/StorageCleaner/operations.sqlite3`.
 
@@ -75,25 +76,34 @@ The app does not permanently delete files or empty the Trash. Locks are advisory
 
 ## Performance
 
-**Cold start from DMG.** December 20, 2026, MacBook Pro M1 Pro, macOS 27.3, Cocoa ARM64. Thirty launches per build, alternating configurations. Each trial started a new process with a separate state directory. The macOS filesystem cache was not forcibly cleared: “cold start” means starting a fresh process, not starting with an empty system cache. Times run from the LaunchServices request to the **first visible window**, not to the first confirmed user action. No outliers were removed before calculating P95.
+**Cold start from DMG.** December 22, 2026, MacBook Pro M1 Pro, macOS 27.3, Cocoa ARM64. Thirty launches per image in balanced AB/BA pairs. Each trial started a new process with a separate state directory. The macOS filesystem cache was not forcibly cleared. Times run from the LaunchServices request to the **first visible window**, not to readiness for interaction. P95 uses the nearest-rank method; all observations were retained. Peak RSS was sampled during launch and for a short interval after the window appeared.
 
-| Build | Median | P95 | Maximum | Peak RSS: median / P95 / max |
+| Build | Median, ms | P95, ms | Maximum, ms | Peak RSS: median / P95 / max, MiB |
 |---|---:|---:|---:|---:|
-| Previous control DMG (`f8f4e47`) | 950.06 ms | 1,002.37 ms | 2,897.19 ms | 209.13 / 222.50 / 222.56 MiB |
-| Primary local DMG (`5d94e77`) | **847.51 ms** | **972.76 ms** | **1,515.62 ms** | **175.23 / 176.03 / 176.08 MiB** |
+| Previous control DMG (`5d94e77`) | 779.58 | 805.79 | 1926.13 | 175.19 / 176.11 / 176.33 |
+| Primary local DMG (`40478fa`) | 784.67 | 813.69 | 1150.80 | 175.42 / 176.62 / 176.98 |
 
-The new build met the median (≤850 ms) and P95 (≤1,200 ms) targets. The 1,515.62 ms maximum was retained in the sample. [Earlier measurements and the Dock icon change in PR #40](https://github.com/Alexander6Shevtsov/StorageCleaner/pull/40)
+Both builds met the median (≤850 ms) and P95 (≤1200 ms) targets. In this series, `40478fa` was 5.09 ms higher at the median and 7.90 ms higher at P95. Individual maxima do not establish a speedup. [Historical measurements and the Dock icon change in PR #40](https://github.com/Alexander6Shevtsov/StorageCleaner/pull/40)
 
-**Post-launch workloads.** Model and UI benchmarks ran on the same source revision and Qt/Cocoa, separately from the DMG. With 100,000 synthetic records, maximum sorting times were **28.48 ms** for one group, **46.43 ms** for 50,000 pairs, and **27.69 ms** for the file inventory. Maximum heartbeat intervals in the measured working phases were **82.11**, **81.33**, and **55.25 ms**, respectively. There were five runs per duplicate profile and three for the inventory. Spikes while opening the test window and synchronously generating fixture data in the harness (up to **377.25 ms**) were logged separately; they are outside the working phases after results loaded. [Benchmark tooling and historical results](docs/DENSE_DUPLICATE_BENCHMARK.md)
+**Post-launch workloads.** The 100,000-record synthetic benchmarks ran separately from the DMG on both source revisions in Qt/Cocoa ARM64. Each build had five runs per duplicate profile and three for the file inventory. Duplicate sorting includes event processing. Heartbeat is the maximum raw interval between timer firings in the measured working phases.
 
-**Known acceptance limitation:** one full heartbeat interval of **165.46 ms** was recorded after the UI was ready, exceeding the **≤100 ms** target. The cause was not established. Repeated diagnostic runs did not reproduce it, which does not establish that the overall criterion has passed. Investigation is paused. [Limitation recorded in PR #40](https://github.com/Alexander6Shevtsov/StorageCleaner/pull/40)
+| Profile | Max sorting time `5d94e77` → `40478fa`, ms | Max working heartbeat `5d94e77` → `40478fa`, ms |
+|---|---:|---:|
+| One large group | 28.26 → 26.72 | 86.58 → 81.12 |
+| 50,000 pairs | 44.83 → 48.26 | 78.42 → 80.89 |
+| File inventory | 24.89 → 24.89 | 56.79 → 45.91 |
+
+Separate from working phases, `40478fa` reached 87.24 ms while preparing and applying the duplicate report, and 303.98 ms while opening the window and building synthetic data in the harness. [Benchmark tooling and historical results](docs/DENSE_DUPLICATE_BENCHMARK.md)
+
+**Known acceptance limitation:** a full heartbeat interval of **165.46 ms** was previously recorded after the UI was ready, exceeding the **≤100 ms** target. The cause was not established. The new measurements on these profiles do not establish that the overall criterion has passed. Investigation is paused. [Limitation recorded in PR #40](https://github.com/Alexander6Shevtsov/StorageCleaner/pull/40)
 
 ## Verification
 
-- **Local acceptance of `5d94e77`:** 440 tests passed offscreen, with one native module run separately. On Cocoa ARM64, 16 scenarios passed, including 10 internal APFS cycles: 50 moves and 50 restores with paths, inode, SHA-256, and extended attributes checked. Two scenarios were not run: Finder cycles on external APFS with ownership enabled and direct recovery from the Trash on that volume.
-- **Standalone app from the DMG:** launched via LaunchServices with an empty `PATH` and used its bundled Python. Scanning, duplicate detection, filtering, and bulk selection were verified on five synthetic files. Two copies were moved to Trash and restored to their original paths after restarting; the journal entries persisted. Inode and SHA-256 were verified for the restored files.
-- **Accessibility:** three targeted Cocoa tests passed (checkbox name, role and state; focus restoration on cancellation; error announcement without moving focus). Focus restoration after Escape was also checked in the standalone app. Manual VoiceOver testing was not performed.
-- [CI for `5d94e77`](https://github.com/Alexander6Shevtsov/StorageCleaner/actions/runs/50659093202) passed. This was separate from local DMG acceptance.
+- **Local acceptance of `40478fa`:** 444 tests passed offscreen, with one native module skipped as expected in this mode. Seven targeted Cocoa tests passed: four for scan statistics and three existing tests for scanning, cancellation, and theme switching.
+- **Stable scan statistics:** 16,424 synthetic updates across two themes, two window sizes (850 × 620 and 1040 × 730), and Russian/English labels. Changes in digit count and overflow did not move elements or change the block height; the model still emitted fractional seconds. English labels were exercised using a test translation for this block only. The app does not have full English localization.
+- **Standalone app from the DMG:** launched normally via LaunchServices with an empty `PATH` and used its bundled Python and Qt/Cocoa. A full inventory of 24,000 synthetic files confirmed updating counters and a whole-second display. A separate five-file fixture verified two duplicate groups, filtering, bulk selection, and focus restoration after Escape. After moving two copies to Trash and restarting, the journal entries retained their IDs. Both copies were restored, with paths, inode, size, SHA-256, and the test extended attribute verified.
+- **Verification limits:** manual VoiceOver testing was not performed. Finder cycles on external APFS with ownership enabled and direct recovery from the Trash on that volume were not tested. The previous revision `5d94e77` passed 10 internal APFS cycles (50 moves and 50 restores).
+- [PR #41](https://github.com/Alexander6Shevtsov/StorageCleaner/pull/41) was merged after its checks passed. [Automatic CI for `40478fa`](https://github.com/Alexander6Shevtsov/StorageCleaner/actions/runs/51016119110) passed. This was separate from local DMG acceptance.
 
 ```bash
 QT_QPA_PLATFORM=offscreen python -B -W error -m unittest discover -v
@@ -107,6 +117,8 @@ Run the Cocoa command in a macOS desktop session with isolated test data. Finder
 
 StorageCleaner’s own code is [MIT-licensed](LICENSE). Qt, PySide6, and Shiboken are used under LGPLv3. Notices and license texts are available in the [documentation](docs/THIRD_PARTY_NOTICES.md) and under **Settings → Licenses**.
 
-The primary control image for local use and testing was built from [`5d94e77`](https://github.com/Alexander6Shevtsov/StorageCleaner/commit/5d94e77474df97a26af406becd364f02e7e718eb). The previous control image [`f8f4e47`](https://github.com/Alexander6Shevtsov/StorageCleaner/commit/f8f4e47447265b2f7d4f8de7f198638bbb403e85) was preserved unchanged for comparison. The new image passed local checks on macOS 27.3 but is not intended for public installation. Ad hoc signing was verified for the `StorageCleaner.app` bundle inside the image; the DMG itself is unsigned. No DMG has been publicly released. Public distribution still requires confirming corresponding sources and attribution, verifying that LGPL libraries can be replaced in the final signed bundle, and resolving the [dependency security audit](https://github.com/Alexander6Shevtsov/StorageCleaner/issues/18). Developer ID, Hardened Runtime, notarization, and testing the final bundle with Gatekeeper are still required for normal distribution.
+The primary control image for local use and testing was built from [`40478fa`](https://github.com/Alexander6Shevtsov/StorageCleaner/commit/40478fab96ad6ec29b4a2d2ace712a94a9b2fdfb). The previous [`5d94e77`](https://github.com/Alexander6Shevtsov/StorageCleaner/commit/5d94e77474df97a26af406becd364f02e7e718eb) and [`f8f4e47`](https://github.com/Alexander6Shevtsov/StorageCleaner/commit/f8f4e47447265b2f7d4f8de7f198638bbb403e85) images were preserved unchanged for comparison. The new image passed local checks on macOS 27.3 but is not intended for public installation. Ad hoc signing was verified for the `StorageCleaner.app` bundle inside the image; the DMG itself is unsigned. No DMG has been publicly released.
+
+Public distribution still requires confirming Corresponding Source and attribution for Qt, PySide6, and Shiboken, verifying that LGPL libraries can be replaced in the final signed bundle, and resolving the [dependency security audit](https://github.com/Alexander6Shevtsov/StorageCleaner/issues/18). Developer ID, Hardened Runtime, notarization, and testing the final bundle with Gatekeeper are still required for normal distribution.
 
 [Distribution audit](docs/DISTRIBUTION_COMPLIANCE.md) · [Corresponding sources](docs/LGPL_SOURCES.md) · [Replacing LGPL libraries](docs/LGPL_RELINKING.md) · [Qt provenance](docs/QT_PROVENANCE.md)
