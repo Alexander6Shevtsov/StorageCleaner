@@ -14,7 +14,16 @@ MACHO_MAGIC = {
 }
 SYSTEM_PREFIXES = ("/usr/lib/", "/System/Library/")
 RELATIVE_PREFIXES = ("@rpath/", "@loader_path/", "@executable_path/")
+EXPAT_LICENSE_SHA256 = "31b15de82aa19a845156169a17a5488bf597e561b2c318d159ed583139b25e87"
 NUMPY_LICENSE_SHA256 = "1be1df33863f97a7bc1c4d67980bd6c69c9a6fef0a5ee76e6ad6cb91e56e8491"
+
+
+def verify_expat_notice(resources: Path) -> None:
+    notice = resources / "Licenses/Expat-2.11.0.txt"
+    if not notice.is_file():
+        raise SystemExit(f"Bundle file missing: {notice}")
+    if hashlib.sha256(notice.read_bytes()).hexdigest() != EXPAT_LICENSE_SHA256:
+        raise SystemExit(f"Bundle license does not match the upstream Expat 2.11.0 text: {notice}")
 
 
 def bundle_file_identities(app: Path) -> dict[str, tuple[str, str]]:
@@ -75,6 +84,7 @@ def verify_bundle(app: Path, version: str) -> None:
             raise SystemExit(f"{info_path}: expected {key}={value}")
 
     resources = contents / "Resources"
+    verify_expat_notice(resources)
     numpy_license = resources / "Licenses/NumPy-2.4.6.txt"
     for path in (
         contents / "MacOS/StorageCleaner",

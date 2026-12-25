@@ -5,6 +5,10 @@
 обратную разработку для отладки таких изменений. MIT применяется к
 собственному коду StorageCleaner. [LGPLv3 §4](https://www.gnu.org/licenses/lgpl-3.0.html)
 
+Эта инструкция описывает предполагаемую локальную замену, не подтверждает
+полную заменяемость текущей или будущей подписанной поставки. Исторический
+эксперимент с маркером qVersion() относился к PR №8, а не к контролю 40478fa.
+
 Понадобятся Apple Silicon, macOS 26 или новее и инструменты
 `codesign`, `lipo`, `otool` и `install_name_tool`.
 Начните с ABI-совместимой версии той же библиотеки для ARM64 и
@@ -13,7 +17,11 @@
 символы, Qt private ABI для связанных модулей и плагинов, CPython
 Limited API для bindings и `6.12` SOVERSION PySide6/Shiboken.
 Если изменение затрагивает private ABI, пересоберите связанные модули
-и плагины вместе.
+и плагины вместе. Важно: `QtCore.abi3.so` содержит Qt-owned статические
+Darwin permission handlers Bluetooth, Calendar, Camera, Contacts и
+Microphone; его необходимо охватить тестом замены и релинковки.
+Сгенерированные bindings, typesystems, совместимые libpyside6 и Shiboken
+входят в проверяемую цепочку. Не достаточно заменить только QtCore.framework.
 
 1. Скопируйте пакет в отдельный доступный на запись каталог.
 
@@ -70,4 +78,12 @@ Limited API для bindings и `6.12` SOVERSION PySide6/Shiboken.
 копию исходного доверия Developer ID и нотариального билета. Gatekeeper
 и SIP для локальной проверки остаются включёнными. Для будущей
 нотарифицированной поставки нужны отдельные испытания изменённой копии
-и проверка условий LGPL. [Результаты аудита](DISTRIBUTION_COMPLIANCE.md)
+и проверка условий LGPL. Developer ID, Hardened Runtime и Library
+Validation не отменяют права LGPL; нельзя считать обход Gatekeeper
+или отключение SIP приемлемым способом замены. Начать с Library
+Validation включённой. Проверить обычную установку исходного подписанного
+пакета и легальную процедуру реконструкции/установки изменённого пакета
+без доступа к приватному ключу разработчика. Не обещать применимость
+§4(d)(1), пока этот сценарий не пройден; для §4(d)(0) требуется
+Minimal Corresponding Source и Corresponding Application Code.
+[Исторический аудит](https://github.com/Alexander6Shevtsov/StorageCleaner/blob/64ed0766512afc26d243a2084d9c4e45c8b13559/docs/DISTRIBUTION_COMPLIANCE.md)
