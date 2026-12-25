@@ -1,0 +1,244 @@
+{
+  "audit": "2026-12-25 physical read-only audit of local 40478fa; Qt identities also match historical PR8 SBOM",
+  "control-revision": "40478fab96ad6ec29b4a2d2ace712a94a9b2fdfb",
+  "control-sbom-sha256": "e39b359a6ffc7b814cb461007584fd3a96866a2d5482e1108265b93df49c785c",
+  "groups": {
+    "qtbase": {
+      "version": "6.12.1",
+      "files": [
+        {
+          "path": "Contents/Frameworks/PySide6/Qt/lib/QtCore.framework/Versions/A/QtCore",
+          "sha256": "ee6c492b184720caa783a2fae3a7330b6f0aa7080a3d012ee8104ba9be8e7180",
+          "architecture": "arm64",
+          "uuid": "5A81F078-CC3C-3BBB-A8C8-D7EF906A2C36",
+          "minimum-macos": "14.4",
+          "install-name": "@rpath/QtCore",
+          "version-context": "Contents/Frameworks/PySide6/Qt/lib/QtCore.framework/Versions/A/Resources/Info.plist"
+        },
+        {
+          "path": "Contents/Frameworks/PySide6/Qt/lib/QtDBus.framework/Versions/A/QtDBus",
+          "sha256": "3a2baae0ab52b0e709436246e802aad9f829cd98c830f65307e260f7e2af4264",
+          "architecture": "arm64",
+          "uuid": "852EFC24-AE5C-3ABD-BC4F-0653E85C5A0F",
+          "minimum-macos": "14.4",
+          "install-name": "@rpath/QtDBus",
+          "version-context": "Contents/Frameworks/PySide6/Qt/lib/QtDBus.framework/Versions/A/Resources/Info.plist"
+        },
+        {
+          "path": "Contents/Frameworks/PySide6/Qt/lib/QtGui.framework/Versions/A/QtGui",
+          "sha256": "138dfda348f3d2d27a2741e26ea146148f205e723c9d8a142d9c890733976a98",
+          "architecture": "arm64",
+          "uuid": "4273EB66-4E87-3F30-B39E-8604C19D40BC",
+          "minimum-macos": "14.4",
+          "install-name": "@rpath/QtGui",
+          "version-context": "Contents/Frameworks/PySide6/Qt/lib/QtGui.framework/Versions/A/Resources/Info.plist"
+        },
+        {
+          "path": "Contents/Frameworks/PySide6/Qt/lib/QtNetwork.framework/Versions/A/QtNetwork",
+          "sha256": "2e65fa9c2adaf550ccf8140ea9b98161c56144ec112a8654eaf1e088072d4439",
+          "architecture": "arm64",
+          "uuid": "D97D03F2-39C3-352E-9F63-FC4256BEC865",
+          "minimum-macos": "14.4",
+          "install-name": "@rpath/QtNetwork",
+          "version-context": "Contents/Frameworks/PySide6/Qt/lib/QtNetwork.framework/Versions/A/Resources/Info.plist"
+        },
+        {
+          "path": "Contents/Frameworks/PySide6/Qt/lib/QtWidgets.framework/Versions/A/QtWidgets",
+          "sha256": "5e5525f9744e101d617289c4357346257eb6ad829d354032e17dabf03c4fb9cf",
+          "architecture": "arm64",
+          "uuid": "51E9EFF1-0A52-314B-A567-B2D35A73734B",
+          "minimum-macos": "14.4",
+          "install-name": "@rpath/QtWidgets",
+          "version-context": "Contents/Frameworks/PySide6/Qt/lib/QtWidgets.framework/Versions/A/Resources/Info.plist"
+        },
+        {
+          "path": "Contents/Frameworks/PySide6/Qt/plugins/platforms/libqcocoa.dylib",
+          "sha256": "c4f2eb2ec28d5656c2988820468415b124929ed8eb05d9eb0b55cb65a7fcba3e",
+          "architecture": "arm64",
+          "uuid": "CA63B95B-B829-3549-9883-F358EBDEA4B6",
+          "minimum-macos": "14.4"
+        },
+        {
+          "path": "Contents/Frameworks/PySide6/Qt/plugins/styles/libqmacstyle.dylib",
+          "sha256": "2f56ff748496cbdc784d5229f49ff4d094296ac53e81328322d4fa66b528b1b9",
+          "architecture": "arm64",
+          "uuid": "BD78140C-00EE-315C-9491-83E38E5CAC13",
+          "minimum-macos": "14.4"
+        },
+        {
+          "path": "Contents/Frameworks/PySide6/Qt/lib/QtCore.framework/Versions/A/Resources/Info.plist",
+          "sha256": "850b58bff308e6d89ba89a25da438038b749c9dc6e0ac5c2422422f17c1bcccf",
+          "version-context-role": "CFBundleVersion 6.12.1"
+        },
+        {
+          "path": "Contents/Frameworks/PySide6/Qt/lib/QtDBus.framework/Versions/A/Resources/Info.plist",
+          "sha256": "8e610e668408a774e5a01b0f1eb92734b7597922d441abd125e09a04b16e3050",
+          "version-context-role": "CFBundleVersion 6.12.1"
+        },
+        {
+          "path": "Contents/Frameworks/PySide6/Qt/lib/QtGui.framework/Versions/A/Resources/Info.plist",
+          "sha256": "243fa9078e292d8e9d2e105be0519e547ec374655119c47d6c57c16642f1188d",
+          "version-context-role": "CFBundleVersion 6.12.1"
+        },
+        {
+          "path": "Contents/Frameworks/PySide6/Qt/lib/QtNetwork.framework/Versions/A/Resources/Info.plist",
+          "sha256": "8c53adaf9a3342308e4c23826d708bf1ac506607da253dac3c9f2273f46340bf",
+          "version-context-role": "CFBundleVersion 6.12.1"
+        },
+        {
+          "path": "Contents/Frameworks/PySide6/Qt/lib/QtWidgets.framework/Versions/A/Resources/Info.plist",
+          "sha256": "b7bbb013ed36765c4ecdf578942bc7c7a057e99f4ca3d46fd12b12b8b5280494",
+          "version-context-role": "CFBundleVersion 6.12.1"
+        }
+      ]
+    },
+    "qtsvg": {
+      "version": "6.12.1",
+      "files": [
+        {
+          "path": "Contents/Frameworks/PySide6/Qt/lib/QtSvg.framework/Versions/A/QtSvg",
+          "sha256": "d6d059d3a8d206d5ec24e7bdd5520906281d51df50f3ad3e2fc746b28970749b",
+          "architecture": "arm64",
+          "uuid": "01F75618-378F-3919-883B-A8B2D81D95A1",
+          "minimum-macos": "14.4",
+          "install-name": "@rpath/QtSvg",
+          "version-context": "Contents/Frameworks/PySide6/Qt/lib/QtSvg.framework/Versions/A/Resources/Info.plist"
+        },
+        {
+          "path": "Contents/Frameworks/PySide6/Qt/lib/QtSvg.framework/Versions/A/Resources/Info.plist",
+          "sha256": "4876e915c2136100ad45642b40a61e76bf1d72ebe54077744ccf6504ba77a3cd",
+          "version-context-role": "CFBundleVersion 6.12.1"
+        }
+      ]
+    },
+    "pyside": {
+      "version": "6.12.1",
+      "files": [
+        {
+          "path": "Contents/Frameworks/PySide6/QtCore.abi3.so",
+          "sha256": "42feba9722b73f5e187ba0f67ea9addb6a31319ea24eb55b7b5b34e9b04913e0",
+          "architecture": "arm64",
+          "uuid": "1F11F96F-42E0-3280-B532-B09C41744FB2",
+          "minimum-macos": "26.0",
+          "version-context": "Contents/Resources/Licenses/pyside6-essentials-6.12.1.spdx"
+        },
+        {
+          "path": "Contents/Frameworks/PySide6/QtDBus.abi3.so",
+          "sha256": "643b29251a3cfc1717779e99e156699ff56e720151da7ce04110b48459469262",
+          "architecture": "arm64",
+          "uuid": "14D3F63B-A9B4-3DA1-8F63-3D27EDCFCDF1",
+          "minimum-macos": "26.0",
+          "version-context": "Contents/Resources/Licenses/pyside6-essentials-6.12.1.spdx"
+        },
+        {
+          "path": "Contents/Frameworks/PySide6/QtGui.abi3.so",
+          "sha256": "60d2326fb2069c76add3c2f7c316be5c882111ad628fb37c15a549e2383f5488",
+          "architecture": "arm64",
+          "uuid": "B5F6FB02-23D6-3765-8809-CA9BC52B6E62",
+          "minimum-macos": "26.0",
+          "version-context": "Contents/Resources/Licenses/pyside6-essentials-6.12.1.spdx"
+        },
+        {
+          "path": "Contents/Frameworks/PySide6/QtNetwork.abi3.so",
+          "sha256": "1ed4182db5f616919788f1c34833d83383021c61361e93922c7d3761129da51e",
+          "architecture": "arm64",
+          "uuid": "B22C6FF7-EDFB-3E60-9BEE-51DE595EE8E0",
+          "minimum-macos": "26.0",
+          "version-context": "Contents/Resources/Licenses/pyside6-essentials-6.12.1.spdx"
+        },
+        {
+          "path": "Contents/Frameworks/PySide6/QtSvg.abi3.so",
+          "sha256": "78e51252e21b78ceff80c1294dcebe2bcf3c9cc7d2fa2e462336a25b0392c30b",
+          "architecture": "arm64",
+          "uuid": "D0D4F384-AC39-34CF-BC2E-A43EFA73200B",
+          "minimum-macos": "26.0",
+          "version-context": "Contents/Resources/Licenses/pyside6-essentials-6.12.1.spdx"
+        },
+        {
+          "path": "Contents/Frameworks/PySide6/QtWidgets.abi3.so",
+          "sha256": "0ff18fe5275faca16a00e9a3c7e66b924a084957fc08d3270ba656f37bc46f78",
+          "architecture": "arm64",
+          "uuid": "EA294035-90B3-3C2A-96AD-371C0B550E8E",
+          "minimum-macos": "26.0",
+          "version-context": "Contents/Resources/Licenses/pyside6-essentials-6.12.1.spdx"
+        },
+        {
+          "path": "Contents/Frameworks/PySide6/libpyside6.abi3.6.12.dylib",
+          "sha256": "10890cb6a3a1b9a010d53aeabc9d20dc88208c7e0753aeee403cb1245fbdccdb",
+          "architecture": "arm64",
+          "uuid": "65EF5E99-6522-35AD-910F-67C49CCAF91A",
+          "minimum-macos": "26.0",
+          "install-name": "@rpath/libpyside6.abi3.6.12.dylib",
+          "version-context": "Contents/Resources/Licenses/pyside6-essentials-6.12.1.spdx"
+        },
+        {
+          "path": "Contents/Resources/Licenses/pyside6-essentials-6.12.1.spdx",
+          "sha256": "7194fcf26f94c1ba47cf8ca2195591c9c5c7b87c7cf48d347ed1a62dacd1d0b6",
+          "version-context-role": "Supplier SPDX 6.12.1"
+        }
+      ]
+    },
+    "cpython": {
+      "version": "3.14.11",
+      "files": [
+        {
+          "path": "Contents/Frameworks/python3__dot__14/lib-dynload/_sqlite3.cpython-314-darwin.so",
+          "sha256": "01ce57b61da455fb4d59a6c22cabc79b3809493c4ffab6a6404e475d951c5fc9",
+          "architecture": "arm64",
+          "uuid": "FA9E2326-FC46-3B90-A8EC-B72822571604",
+          "minimum-macos": "11.0",
+          "version-context": "Contents/Frameworks/Python.framework/Versions/3.14/Resources/Info.plist"
+        },
+        {
+          "path": "Contents/Frameworks/python3__dot__14/lib-dynload/pyexpat.cpython-314-darwin.so",
+          "sha256": "77a8c37ee96e7241f3e4de16705cd34c928fda236e4665c4622727a5dadf6218",
+          "architecture": "arm64",
+          "uuid": "9BC1FACF-BB8E-38E6-83C5-2BF0377048CD",
+          "minimum-macos": "11.0",
+          "version-context": "Contents/Frameworks/Python.framework/Versions/3.14/Resources/Info.plist"
+        },
+        {
+          "path": "Contents/Frameworks/Python.framework/Versions/3.14/Resources/Info.plist",
+          "sha256": "3a30e72a6015c3f7c6934dda3aa5aa1af448ac3bbce9cac2768192838b02a5cd",
+          "version-context-role": "CFBundleVersion 3.14.11"
+        }
+      ]
+    },
+    "shiboken": {
+      "version": "6.12.1",
+      "files": [
+        {
+          "path": "Contents/Frameworks/shiboken6/Shiboken.abi3.so",
+          "sha256": "0c2b9f7caebbb6b9bffdbddb2a71de2c8926cb85cd51c64f1816df3235230ac4",
+          "architecture": "arm64",
+          "uuid": "6ACC141F-2B11-3142-8717-E01CE9015038",
+          "minimum-macos": "26.0",
+          "version-context": "Contents/Resources/Licenses/shiboken6-6.12.1.spdx"
+        },
+        {
+          "path": "Contents/Frameworks/shiboken6/libshiboken6.abi3.6.12.dylib",
+          "sha256": "d9f87697d1fd48cbfa9e90e06c78dc8830280afed0671fc40ace6d2dace472a6",
+          "architecture": "arm64",
+          "uuid": "1FCE4B30-4BFE-396B-BFAA-BBABE9AF0A70",
+          "minimum-macos": "26.0",
+          "install-name": "@rpath/libshiboken6.abi3.6.12.dylib",
+          "version-context": "Contents/Resources/Licenses/shiboken6-6.12.1.spdx"
+        },
+        {
+          "path": "Contents/Resources/Licenses/shiboken6-6.12.1.spdx",
+          "sha256": "329b4e0a4caae4c9a14d1ba97005c925c6e1b49dbcbba57179e4dd09f1ddf13e",
+          "version-context-role": "Supplier SPDX 6.12.1"
+        }
+      ]
+    },
+    "qttranslations": {
+      "version": "6.12.1",
+      "files": [
+        {
+          "path": "Contents/Resources/PySide6/Qt/translations/qtbase_ru.qm",
+          "sha256": "3da6605668f9178d11a838c4515478084dcfb4f9cf22f99d7a92b492db9c224b"
+        }
+      ]
+    }
+  }
+}
