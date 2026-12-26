@@ -8,7 +8,8 @@ import subprocess
 from pathlib import Path
 from zipfile import ZipFile
 
-from verify_bundle import MACHO_MAGIC, verify_expat_notice, verify_matching_inventory
+from verify_bundle import (MACHO_MAGIC, USER_RELINK_IDENTIFIER, USER_RELINK_PROVENANCE,
+                           reject_user_profile, verify_expat_notice, verify_matching_inventory)
 from verify_runtime import EXPECTED_RUNTIME
 
 
@@ -202,6 +203,7 @@ def validate_release_configuration() -> None:
 
 def validate_bundle_release_context(app: Path, *, historical: bool = False) -> None:
     """Verify shipped version context before assigning the locked versions in the CLI."""
+    reject_user_profile(app)
     frameworks = app / "Contents/Frameworks"
     qt = frameworks / "PySide6/Qt/lib"
     expected_frameworks = {f"Qt{name}.framework" for name in ("Core", "DBus", "Gui", "Network", "Svg", "Widgets")}
@@ -549,6 +551,9 @@ def main() -> None:
 
 
 def build_document(info: dict, image: dict, files: list[dict], *, historical: bool = False) -> dict:
+    if (info.get("CFBundleIdentifier") == USER_RELINK_IDENTIFIER
+            or any(entry.get("name") == f"Contents/Resources/{USER_RELINK_PROVENANCE}" for entry in files)):
+        raise ValueError("User-relink inventory is not eligible for official provenance")
     libraries = bundled_libraries(historical=historical)
     add_audited_qt_provenance(libraries, files)
     by_ref = {entry["bom-ref"]: entry for entry in libraries}

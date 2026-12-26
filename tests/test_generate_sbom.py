@@ -190,6 +190,28 @@ class ReleaseContextTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "QtCore.framework"):
             SBOM.validate_bundle_release_context(self.app)
 
+    def test_user_relink_marker_rejected_even_with_exact_official_context(self):
+        SBOM.validate_bundle_release_context(self.app)
+        marker = self.app / "Contents/Resources/USER-RELINK-PROVENANCE.json"
+        marker.write_text('{"profile":"local-user-relink","official_provenance":false}')
+        with self.assertRaisesRegex(ValueError, "User-relink bundle"):
+            SBOM.validate_bundle_release_context(self.app)
+        marker.unlink()
+        marker.symlink_to("missing")
+        with self.assertRaisesRegex(ValueError, "User-relink bundle"):
+            SBOM.validate_bundle_release_context(self.app)
+        marker.unlink()
+        info = self.app / "Contents/Info.plist"
+        info.write_bytes(plistlib.dumps({"CFBundleIdentifier": "io.github.alexander6shevtsov.StorageCleaner.UserRelink"}))
+        with self.assertRaisesRegex(ValueError, "User-relink bundle identifier"):
+            SBOM.validate_bundle_release_context(self.app)
+
+    def test_direct_document_builder_rejects_user_context(self):
+        with self.assertRaisesRegex(ValueError, "User-relink inventory"):
+            SBOM.build_document({"CFBundleIdentifier": "io.github.alexander6shevtsov.StorageCleaner.UserRelink"}, {}, [])
+        with self.assertRaisesRegex(ValueError, "User-relink inventory"):
+            SBOM.build_document({}, {}, [{"name": "Contents/Resources/USER-RELINK-PROVENANCE.json"}])
+
     def test_unexpected_framework_rejected(self):
         (self.qt / "QtPdf.framework").mkdir()
         with self.assertRaisesRegex(ValueError, "frameworks"):
