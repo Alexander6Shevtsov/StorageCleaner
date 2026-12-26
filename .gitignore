@@ -32,6 +32,7 @@ MANIFEST
 *.manifest
 *.spec
 !/packaging/macos/StorageCleaner.spec
+!/packaging/macos/StorageCleaner-user.spec
 *.dmg
 *.dmg.sha256
 

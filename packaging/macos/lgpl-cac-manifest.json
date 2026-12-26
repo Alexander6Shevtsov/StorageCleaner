@@ -1,0 +1,1793 @@
+{
+  "schema_version": 1,
+  "status": "draft",
+  "license": "MIT for own code; bundled license texts carry their own terms",
+  "source_repository": "https://github.com/Alexander6Shevtsov/StorageCleaner",
+  "notes": "Exact full tracked-file snapshots of original control and preparation base; each covers app source, assets, packaging, CI recipes, tests, tools and documents. Final release requires new inventory reflecting finalized source/relinking scripts, wheel inputs and actual correspondence. Public repository is a starting point, not sufficient proof of CAC.",
+  "toolchain": {
+    "python": "3.14.11",
+    "openssl": "3.5.10",
+    "zstandard": "1.6.0",
+    "pyinstaller": "6.22.3",
+    "macos": "26.0+ ARM64",
+    "apple_tools": "Xcode or Command Line Tools, codesign, lipo, otool, hdiutil and exact runtime dependencies; actual SDK/toolchain record to be captured at acceptance"
+  },
+  "snapshots": {
+    "control": {
+      "revision": "40478fab96ad6ec29b4a2d2ace712a94a9b2fdfb",
+      "archive_url": "https://github.com/Alexander6Shevtsov/StorageCleaner/archive/40478fab96ad6ec29b4a2d2ace712a94a9b2fdfb.tar.gz",
+      "files": [
+        {
+          "path": ".gitattributes",
+          "sha256": "361538d26a6312c9e06cc568b62df2f087f73cb3f539ff8db452814b34b8d2aa"
+        },
+        {
+          "path": ".github/workflows/ci.yml",
+          "sha256": "5312b410da56ac06d0eba0bbce91f8b917c34f96468935a8b3ed33fdd116bd13"
+        },
+        {
+          "path": ".github/workflows/cleanup-plan-benchmark.yml",
+          "sha256": "184e2c5f512dc9454ad84a1595bdc9b00f30bdf7ee64b2b7932f8f3029af500e"
+        },
+        {
+          "path": ".github/workflows/macos-build.yml",
+          "sha256": "ba7bde9e35a179c75fb00e7bb362b22d6a61753d91ac9f247564acf9ebed65bb"
+        },
+        {
+          "path": ".gitignore",
+          "sha256": "f06b570d096d3b50a3d5d3f858d5e74b3f14eecf8aa7649f3ad587b649b0f16f"
+        },
+        {
+          "path": ".python-version",
+          "sha256": "0274de69a1a261a3955210d5bd85e68ea0f1064f985dfd051521b9daf75ee8c0"
+        },
+        {
+          "path": "CHANGELOG.md",
+          "sha256": "7d58b2fd3ad176db3e41f03973100f17c9aba38f64999f0d94d548ba06405cba"
+        },
+        {
+          "path": "LICENSE",
+          "sha256": "5927867822759bb58cfcc14fee86b680e63494632bd358a4345a572859d63b28"
+        },
+        {
+          "path": "README.en.md",
+          "sha256": "f1afc50811a834999832c3ddae79e8bac6c7b56fab9b78d8860eb1e5ab79b0f8"
+        },
+        {
+          "path": "README.md",
+          "sha256": "b571b44bbafc9c8f1f0a15368191a4f0500afb841135be22b2f56b7b5825865d"
+        },
+        {
+          "path": "app_resources.py",
+          "sha256": "d2e74e14657d2208d717bfb55c404807f17e27fb04f9bf3e075374ee82afef1c"
+        },
+        {
+          "path": "app_version.py",
+          "sha256": "b1a2541aa4351b58abb1ba7b9668e755d2681dea9182cb11a6f4f3856a8420a2"
+        },
+        {
+          "path": "assets/app_icon.icns",
+          "sha256": "66217d46886a6b83c8761467ddb2f6c4ea52f0f3fd110d6da300a0507b897d39"
+        },
+        {
+          "path": "assets/app_icon.png",
+          "sha256": "2aa73d1caf410319b5263994cf5e35a24e382563557048176d7c976582a84dc3"
+        },
+        {
+          "path": "core/__init__.py",
+          "sha256": "049a039a963795ae124fda7becf14ab8f27fe7e36b8d0b49a816fa747309a0ec"
+        },
+        {
+          "path": "core/archives.py",
+          "sha256": "03eb80852104c2fca3214849e3e599ed006cf7737e6d61e1fb0119a189ac7f0a"
+        },
+        {
+          "path": "core/cleanup_safety.py",
+          "sha256": "b5e1ba3f275cccd09679fe9af9d8190969610637f46d5b6b5e06b73f8d47113e"
+        },
+        {
+          "path": "core/duplicates.py",
+          "sha256": "2a241725217b99c2223cee24adfe013249cb138dab979dd75bc2b8fba7df1281"
+        },
+        {
+          "path": "core/errors.py",
+          "sha256": "4e48a6f2d9977d1d13722b1ac0591f818385ae0d554cc618f0e286f9c57df9be"
+        },
+        {
+          "path": "core/hashing.py",
+          "sha256": "2c47df152caea89c45b3ebae4f3a935f16e9662aa2f9a07784c225e8c2e20907"
+        },
+        {
+          "path": "core/macos_files.py",
+          "sha256": "2525d26b89466c124a8cfd41e76f9c153339abd63cf9638940463bb29517d55a"
+        },
+        {
+          "path": "core/macos_trash.py",
+          "sha256": "ef73d9a6b19bf33193f8cb9d503aa46903d6b97d025c67575a137c8b37140a23"
+        },
+        {
+          "path": "core/report_index.py",
+          "sha256": "6f6471f29c175d8736c1db71127fe2566ad58054fb599d302160c8fa4989a937"
+        },
+        {
+          "path": "core/scan_scope.py",
+          "sha256": "2d08cefb2decd5b31593b2645b2b1e70d7cdd6997f820b05048a6ba5915a5282"
+        },
+        {
+          "path": "core/scanner.py",
+          "sha256": "6e8669cf879584ea64c72f3faf4b5675b01d54e23c2671f9dddcac9f978ce347"
+        },
+        {
+          "path": "core/storage_analysis.py",
+          "sha256": "89ee522b7ad5ce3d09a7fc8f72c3442dfc53a7c89aa296dc6237f631a9509fd6"
+        },
+        {
+          "path": "docs/APP_ICON.md",
+          "sha256": "58ecfa2301d0bbef4ccbc2382a1a32df695286d203abd4943d87f84ef89f0adc"
+        },
+        {
+          "path": "docs/CANDIDATE_SBOM_AUDIT.md",
+          "sha256": "d61dfd1ca7d07180bceae24cf5912a675a2aacc3b15b3bd7cc9bead6d2076849"
+        },
+        {
+          "path": "docs/CI.md",
+          "sha256": "e32227fb5e9f6e25df9e8e1deed1d850acfe8a8b51f12797150b4cf6a12267fc"
+        },
+        {
+          "path": "docs/CLEANUP_PLAN_INDEX_AUDIT.md",
+          "sha256": "b7b54e4100008f8be132858ac9fe285c70772c40316b4674816221cfcb9804f3"
+        },
+        {
+          "path": "docs/CODE_REVIEW.md",
+          "sha256": "200df695345e39d682a395ea0d772469d0720d64146fb5c7fca7aa9e641ed66f"
+        },
+        {
+          "path": "docs/DENSE_DUPLICATE_BENCHMARK.md",
+          "sha256": "d2763196d5ed99efebf9f1c275922eb8f89cbb5272dbeead484feb0d3dcba771"
+        },
+        {
+          "path": "docs/DISTRIBUTION_COMPLIANCE.md",
+          "sha256": "3aa67d401d02f016f382c6442f6fd8b0d38e18bb28a37dead0e2d801dec26b2b"
+        },
+        {
+          "path": "docs/FINAL_ACCEPTANCE_CHECKLIST.md",
+          "sha256": "2f584881532beec3fac03b1056caecebded9b81536376a1af6d8264db9d5f90c"
+        },
+        {
+          "path": "docs/FINAL_ARCHITECTURE_AUDIT.md",
+          "sha256": "a0462296f7525b1b1acc8360cd1ab9468079a2214e32cc577410eb457aed2f7d"
+        },
+        {
+          "path": "docs/FINAL_LIFECYCLE_AUDIT.md",
+          "sha256": "7e533f5fd31e434f6a60cce7095629e41bf07892f3679d150db09bff8fc582f2"
+        },
+        {
+          "path": "docs/FINAL_PRIVACY_AUDIT.md",
+          "sha256": "3491fdf0876989ac3e708a49eff8103a7ee34f7c106aae832815411f581ba8bc"
+        },
+        {
+          "path": "docs/FINAL_REVIEW.md",
+          "sha256": "4307e28ae27dbccecd2ee7f798dbd031465acfcdfc9f19c4fda0cd5efa21a337"
+        },
+        {
+          "path": "docs/FINAL_UNUSED_CODE_AUDIT.md",
+          "sha256": "4f868b52801f7f380bbcb8c2a3f4f64a6ed14fc21f7bf7e17713d6812063af17"
+        },
+        {
+          "path": "docs/FROZEN_RUNTIME_AUDIT.md",
+          "sha256": "9f7a2db70ce36cd5a67b646a89d2cb817ea0915d68e397134fdc4ca3d13fe967"
+        },
+        {
+          "path": "docs/LGPL_RELINKING.md",
+          "sha256": "e2b66a07df81c13211ff49779ebf057e2ee26e1121b0778a1435c888496f449f"
+        },
+        {
+          "path": "docs/LGPL_SOURCES.md",
+          "sha256": "0d0ae5efe387ec3c497782d5e1ff94a8374ea1681b9f6ec0e8095e5dce38c80f"
+        },
+        {
+          "path": "docs/MACOS_BUILD.md",
+          "sha256": "b1a4963ec4db0417654e56618f0e6925ceef8045c5875cc2fa2315c8213c9330"
+        },
+        {
+          "path": "docs/MAC_WIDE_SCAN.md",
+          "sha256": "26f689d698a9818dce59b95f6791edaad80067b9b6ac84564205b4ec346a73b6"
+        },
+        {
+          "path": "docs/PERFORMANCE_AUDIT.md",
+          "sha256": "ef86d95e190fdab5ddd12bb17916122ea01513020f541ab53fd481e691a03079"
+        },
+        {
+          "path": "docs/PERFORMANCE_OPTIMIZATION.md",
+          "sha256": "863e9696d545e15c85f79504cc67669222f2d7abf1973938ceb01f1c010f0406"
+        },
+        {
+          "path": "docs/PYTHON_RUNTIME_UPDATE.md",
+          "sha256": "de681bf594b3291965d53be3d6c9197faa9ec5a8df52b8321e507c7476ada313"
+        },
+        {
+          "path": "docs/QT_BENCHMARK.md",
+          "sha256": "cc518cd8b223d585895ea0834dbe974814960be59b0ad5bb9efd55e8e6313871"
+        },
+        {
+          "path": "docs/QT_PROVENANCE.md",
+          "sha256": "572269c664708b973abc2921c6888e79cc3d0802c55d8917935fe88be7c17c7a"
+        },
+        {
+          "path": "docs/QT_PROVENANCE_REQUEST.md",
+          "sha256": "6c69393837756c2e185ea2b2f29d2d57e006a5cb8293123e5e9067bdbd8e4c5d"
+        },
+        {
+          "path": "docs/QT_SOURCE_BUILD.md",
+          "sha256": "7a79cf4f258210921f8baf0b74eb455d8ebb57f0e2c8e23dad93d42e69ac8db3"
+        },
+        {
+          "path": "docs/REFACTORING.md",
+          "sha256": "a8c730df1d26b323967b0c81d2c6c1f951b3c416ac1dc892b695e8061c372026"
+        },
+        {
+          "path": "docs/RELEASE_QA_1.1.0.md",
+          "sha256": "a19bb618d025c91bb2c48f21ddc51aa956e6d7edd85c0dfd2778047b0e2ae7a0"
+        },
+        {
+          "path": "docs/STORAGE_ANALYSIS.md",
+          "sha256": "197a38389e2a30bd6dce9977c228f71a219074eced035548bd9bce4e59e816ba"
+        },
+        {
+          "path": "docs/StorageCleaner-1.0.0-macos-arm64.cdx.json",
+          "sha256": "1fb38f615b3d5f1b17cfe84e6f2f7352b346f3a7b760e836ef87ffb467a75fe9"
+        },
+        {
+          "path": "docs/THIRD_PARTY_NOTICES.md",
+          "sha256": "6a1a8f6ceb21559f6bdc7f519679d1d8ed95295743a6ec5d6a729e8052305b5c"
+        },
+        {
+          "path": "docs/UI_MIGRATION.md",
+          "sha256": "d99937c9eaee17f47a91df0bbfd69f0e9f0839de713df3c46ce002a0f73dd632"
+        },
+        {
+          "path": "docs/UI_UX_AUDIT.md",
+          "sha256": "428e3de21448e8cf36db9f140d9f3e711c1b38a156b0b4445ebacdb9c984adeb"
+        },
+        {
+          "path": "docs/UI_UX_FINAL_AUDIT.md",
+          "sha256": "93f29b59951e300c76105ba8be862b880463b7246b88f114eaf16101f7ce223f"
+        },
+        {
+          "path": "docs/performance-optimization/PR.md",
+          "sha256": "7a5f5093fa4cd01041317f8aa46ba04be3bf69d09d44398d29a5375803d755e6"
+        },
+        {
+          "path": "docs/performance-optimization/core-comparison.jsonl",
+          "sha256": "c565f69215a9381bb7b1df263131c472374e645c2b549f032e9238c7e436517d"
+        },
+        {
+          "path": "docs/performance-optimization/experiments.jsonl",
+          "sha256": "bf52a8524bac9c5b7f2865bbadb1773577a1fbd6ae8d773f94dbeeec6d49148b"
+        },
+        {
+          "path": "docs/performance-optimization/exports.json",
+          "sha256": "ea99dc0716c7ecfc9cc53543e4fc4b32d8b90ec4f24ccd29e848fc209304a6d2"
+        },
+        {
+          "path": "docs/performance-optimization/rescan.json",
+          "sha256": "a6eff1dac6e1ecaec4897b271549d31ddf0a1073a80ef861ea92160b5c13e81e"
+        },
+        {
+          "path": "docs/performance-optimization/ui-final-1m.json",
+          "sha256": "eeb7779180d1fde6b379c56582e9f27a939c4cf0d1ae62d31632616aedc4e1cd"
+        },
+        {
+          "path": "docs/performance-optimization/ui-final-scale.json",
+          "sha256": "9fa3dd2fd42ca939dea3f2543c69446f34c38f231ccd4a3446260beb8b3bcc8f"
+        },
+        {
+          "path": "docs/performance-optimization/ui-intermediate.json",
+          "sha256": "7b629423e20dd8f74011b686a61ac11bedc520417d111b87f46e8cab0e7c2420"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/additional-safety.json",
+          "sha256": "ca441d754a0319d64b0c6ae4bd308c17c1a306b26f4ef0c43d338dd97f62c78b"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/benchmark-cocoa.json",
+          "sha256": "36e46aa405f333dcd75c09e7c8a176378a4b2f529338ab622313496865e1dc9d"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/benchmark-core.json",
+          "sha256": "bc8774a0a720c5412eb274fd2356eff9f7182f199667109c193d80aeae7ce85c"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/benchmark-tk.json",
+          "sha256": "876863b7924f03635098a8dde61f662e4287de5858fb9e01baa2adcc90300084"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/bulk-metrics.json",
+          "sha256": "152b867901731fb440d9fc92228fa2680bcbdeee0ccd0ae39cfa7142d054e3f3"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/core-probe.json",
+          "sha256": "c936bce32a4c047f2ce31971c394630f3eb02870b03c3350e00939b93377f386"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/disk-topology.json",
+          "sha256": "132f99e65d69b39ccc48f73b6b30f7ca27f2332b7c75c2d6ea38f400f5206751"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/final-disk-cocoa.json",
+          "sha256": "dee0a84ac5749db08d5bbdae8a2dad52bb81d63e54edd35cdff690fbf4f84f09"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/final-unicode-dmg.json",
+          "sha256": "8b56282959265cdc7c5d2f06b370c4aa058c6ffba7ece9857eecf5dd10282bc7"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/finder-copy.json",
+          "sha256": "d2e84e98bdf4df34909aa434a98f372b8f20289a16bbc41df57c96f847f09137"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/finder-cycles-cocoa-external-python-13.json",
+          "sha256": "16f71161e16897138518eb7ad679ff0715d2b07885cc31ca69d177fae1d2c125"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/finder-cycles-cocoa-external-python-14.json",
+          "sha256": "3e5ee32c63488b6b158627fbdbf1cab85a0870b35e350709dbeaec1b282ad570"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/finder-cycles-cocoa-internal-python-13.json",
+          "sha256": "7598462adfd7bf5277470711fe60b30277f4e3a150aeffcd5961f72a69e2cf1a"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/finder-cycles-cocoa-internal-python-14.json",
+          "sha256": "66da0ed54ffdc893481930623c9aa192074329e737b8fc40dbb6ef97ffb136fd"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/finder-put-back.json",
+          "sha256": "747513ccaba0f32496181ac7bfc845e43f2e4a583065dc29e9b3206caa4b0abf"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/fresh-xattrs-313.json",
+          "sha256": "e88c94956688761967bf0a12f7c427008f4bab64228b01ef27cc316cf66b18da"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/fresh-xattrs-314.json",
+          "sha256": "8344ac5b6cfbdd2cc874fec61aa2e70f53fd7db8adaaa22c99e3c2e22596b936"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/frozen-cancel.json",
+          "sha256": "73e0dfe7ef652f851b8994ecce1ffd08e61d173ddc9beae4e452bd6b16873897"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/frozen-moved.json",
+          "sha256": "488df18502131a648f4ea98ad8ad8e120bea8ff6a94d2eebd22ed183656745e5"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/frozen-restored.json",
+          "sha256": "cd6659e287c9fed690f7b5a872476dd92bd7576f6161b89767eedbcd0b031b08"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/remount.json",
+          "sha256": "9cdaa7b8b7a98d91ee6d0916cb157ee56f14b5b0d7e312610beed567276a776a"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/source-cocoa-bulk-independent.json",
+          "sha256": "f24343cdb6ed32f05a23e4380c3a1b2c44101ac47f50a52e7c4d303c71bc8599"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/source-cocoa-restore-external-trash-ready.png",
+          "sha256": "dcf8132f5b422c7dc3ffeb99cbc2617bf84339108c49e86366b86b1362f2a384"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/source-cocoa-restore-internal-trash-restored.png",
+          "sha256": "0ad664c28692105740ca23fb877d0f80f389e7fa00f5afd3c7f47c42aec01a48"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/tk-functional-313.json",
+          "sha256": "349713d5646cfee51c1aa2709079325db1de0778b2339a713c1d16c6ed4e071a"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/tk-functional-314.json",
+          "sha256": "09a24ae190b4388f4339a555211ac29d006710d0e71afacbd11a10f256eb7620"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/unicode-cocoa.json",
+          "sha256": "4ad3505caf10b26547354e4ca8877c4e49b6b2704ec3decb548664d25f5cf45d"
+        },
+        {
+          "path": "docs/screenshots/cleanup-confirmation.png",
+          "sha256": "60a5b67c65a6324b2084a4ee18ad59f9060155b6944812a37c9d651f87422919"
+        },
+        {
+          "path": "docs/screenshots/dark-theme.png",
+          "sha256": "01efbc7335d6333daef025877c359fa8be3c124715bd1dd0e3f772ac0f393d4d"
+        },
+        {
+          "path": "docs/screenshots/duplicate-groups.png",
+          "sha256": "97c46bc0cf268a97cc1129bd545d72a048772c8ba139f6010b57a1f41a4dca6e"
+        },
+        {
+          "path": "docs/screenshots/light-theme.png",
+          "sha256": "8f3b9cdd32be11b2561c8733ff4dc805bdb6007f5a252621b980f19f7fabaf16"
+        },
+        {
+          "path": "docs/screenshots/main-window.png",
+          "sha256": "a2f5466642a66b27811c6c243e94f9e80b9060d8ce9e5ed196dbe3f1c3e475ff"
+        },
+        {
+          "path": "docs/screenshots/recovery-journal.png",
+          "sha256": "b1cf84d21782b5b05cc1bf4dab8d1bef6f1e09654a3056e54d1ed9d2de51b9a3"
+        },
+        {
+          "path": "docs/screenshots/storage-analysis.png",
+          "sha256": "a06dcef0e7c2bca611938043cd848ce7106c53edcb3e768fe5043399c27cd651"
+        },
+        {
+          "path": "docs/screenshots/zip-comparison.png",
+          "sha256": "a65390f51e78ef1c47ce270b8f23530812b74d0142b2bb8d9d41aee4d2c31611"
+        },
+        {
+          "path": "docs/storage-analysis/PR.md",
+          "sha256": "1541f7b866e0ffe53ca528e9103803b14e46eb97b869e851fa0fc7e29dafbcf1"
+        },
+        {
+          "path": "docs/storage-analysis/benchmark.json",
+          "sha256": "acf08bd6f0914eb79f0c1a840f3ab9f4fcd4d5ad2c0ecef50f7488dfaf4e6d7e"
+        },
+        {
+          "path": "docs/storage-analysis/folders-dark.png",
+          "sha256": "179e49f6594978744d9462d6f33a0e6be522d6663217660469095f75a874ed70"
+        },
+        {
+          "path": "docs/storage-analysis/folders-light.png",
+          "sha256": "29b7bbbe13e48e3340ecf80ffecaed0cd1e3f981befa9f021895a784116fd2cb"
+        },
+        {
+          "path": "docs/storage-analysis/large-files-dark.png",
+          "sha256": "ad5b47aeee254d622deb4e8603b71c1331db55afa82e3af10ac5e2eebee96ed0"
+        },
+        {
+          "path": "docs/storage-analysis/large-files-light.png",
+          "sha256": "18a2655114994f5ec448531c8a48db9103b6210213eada3604eb719fa69a2154"
+        },
+        {
+          "path": "docs/ui-ux-benchmark.json",
+          "sha256": "d95767678933b4e5abb47ee840a98a746ede31cd6a2e6e7a8289ac5599978aa4"
+        },
+        {
+          "path": "docs/ui-ux-final-benchmark.json",
+          "sha256": "5db50a68508051e9cd5790d853c8b78b06c6d9c24e2d3c151e5d42c489873167"
+        },
+        {
+          "path": "docs/ui-ux-screenshots/recovery-dark.png",
+          "sha256": "800fd7026378af47dc9a7623832f1890d7c8f0e9185f3dd27338c7680078e126"
+        },
+        {
+          "path": "docs/ui-ux-screenshots/recovery-light.png",
+          "sha256": "a244a8144cd7165431f8d9ecdb8fa65f7a70297c69d48e3d9fde18a0610f1827"
+        },
+        {
+          "path": "docs/ui-ux-screenshots/results-dark.png",
+          "sha256": "4973298f2479856670c6b405d16e6ae8514227b19bf5d1f9c178edc3451b5e4e"
+        },
+        {
+          "path": "docs/ui-ux-screenshots/results-light.png",
+          "sha256": "08e455ecc20a2360065bb2720cc7450b0bc8bb39b83b932f6febf0484afbb8d9"
+        },
+        {
+          "path": "docs/ui-ux-screenshots/scan-dark.png",
+          "sha256": "3fb35628d6939b0e459eca29e0eea811d4fc69c9189758076446e883a65f517d"
+        },
+        {
+          "path": "docs/ui-ux-screenshots/scan-light.png",
+          "sha256": "403b70801db96b7c268071e5a290c67c62a6d5502b2ee2e9fdde735b8918d048"
+        },
+        {
+          "path": "docs/ui-ux-screenshots/settings-dark.png",
+          "sha256": "e270aa9028efd10f77d6700483cf522178d817a6299c18f0d5bf4c8d1f418869"
+        },
+        {
+          "path": "docs/ui-ux-screenshots/settings-light.png",
+          "sha256": "ff43180d9610e7d36de816f48ef6921684aedd9b762a22440576e40b0de182dc"
+        },
+        {
+          "path": "main.py",
+          "sha256": "2ff249f4f856ce8d47495981f25f8acb978d575d3cc168c21fad349a577cd4b3"
+        },
+        {
+          "path": "main_qt.py",
+          "sha256": "904d65f973366606b0960e0cc3c6094781bc8ee1cb0c8615b1f75c52965682b0"
+        },
+        {
+          "path": "models/__init__.py",
+          "sha256": "8b66dfcb784474e1477af7b392d626108226cdebeb1c8643c05710c60f6d001c"
+        },
+        {
+          "path": "models/cleanup.py",
+          "sha256": "f0fc38d62a65495d1423b2ecf4e1e7f16370e5e730520bf624b921c4b1e4dcc5"
+        },
+        {
+          "path": "models/recovery.py",
+          "sha256": "7a87b21296491fee5fdb6a8777cf8863b349af0a269048c4dcee93936ec32977"
+        },
+        {
+          "path": "models/scan_result.py",
+          "sha256": "583312e42ef041ed9fdefb949c5d14b620ee5ba617f4f9c5bd5586c0ef9f9a4f"
+        },
+        {
+          "path": "packaging/macos/StorageCleaner.spec",
+          "sha256": "aa9818a757db80b2661015c44dd8ae2653930bffa62ef23a93e9591b57c0c7e6"
+        },
+        {
+          "path": "packaging/macos/audit_dmg.sh",
+          "sha256": "f4d3cf45b1d37bb0fde6044b054df9680bb557748838c13b9720fa5699ce68db"
+        },
+        {
+          "path": "packaging/macos/build.sh",
+          "sha256": "e6cccd73a046d2717dfb584cdee4bd34b8150772d69f753f171fbc1a4aac176e"
+        },
+        {
+          "path": "packaging/macos/create_dmg.sh",
+          "sha256": "823703f91950c1bb50208cab74901fa5605534097ff0fe84759ace2ec013410b"
+        },
+        {
+          "path": "packaging/macos/fetch_lgpl_sources.py",
+          "sha256": "fb63fa8d64a61bd54473e57bd08154b81031552e1af21ab3a5dc2c20f00b21b4"
+        },
+        {
+          "path": "packaging/macos/generate_sbom.py",
+          "sha256": "1a339c83e9909e1bbda196c2476ac455761fa05b6807b720378791a79a410637"
+        },
+        {
+          "path": "packaging/macos/lgpl-sources.json",
+          "sha256": "6f4f8dc61dc37cc772b3ff1dd7411e47144e3bc1742b1e8129b0146e92cf6a95"
+        },
+        {
+          "path": "packaging/macos/licenses/CPython-3.14.11.txt",
+          "sha256": "b0e25a78cffb43f4d92de8b61ccfa1f1f98ecbc22330b54b5251e7b6ba010231"
+        },
+        {
+          "path": "packaging/macos/licenses/CPython-third-party.rst",
+          "sha256": "c74c99c5c9815b9e2851dd8be25f031f30ec772ee48861dce3d51b95e667dc0a"
+        },
+        {
+          "path": "packaging/macos/licenses/GPL-3.0.txt",
+          "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+        },
+        {
+          "path": "packaging/macos/licenses/HACL-star-8ba599b.txt",
+          "sha256": "328a079d376d3e1e966317c647906004d38d42b7624531456b90ae1b710ddc0c"
+        },
+        {
+          "path": "packaging/macos/licenses/LGPL-3.0.txt",
+          "sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118"
+        },
+        {
+          "path": "packaging/macos/licenses/NumPy-2.4.6.txt",
+          "sha256": "1be1df33863f97a7bc1c4d67980bd6c69c9a6fef0a5ee76e6ad6cb91e56e8491"
+        },
+        {
+          "path": "packaging/macos/licenses/OpenSSL-3.5.10.txt",
+          "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a"
+        },
+        {
+          "path": "packaging/macos/licenses/PyInstaller-6.22.3.txt",
+          "sha256": "0598064c7d2718e38d7914a7d08343b2fa008e3bea9ebba2aa7a6ffa5900dd64"
+        },
+        {
+          "path": "packaging/macos/licenses/QtBase-6.12.1-third-party.txt",
+          "sha256": "f3dd3aee177279eeeb451f09cd98578628ec996ca9599cceb91c9d7345a7d7d8"
+        },
+        {
+          "path": "packaging/macos/licenses/XZ-5.2.3.txt",
+          "sha256": "c4f8e14fafe458d84808a4cd8b69f94673ebe2bf8fc992291629a69ac12218f8"
+        },
+        {
+          "path": "packaging/macos/licenses/Zstandard-1.6.0.txt",
+          "sha256": "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8"
+        },
+        {
+          "path": "packaging/macos/licenses/libmpdec-4.0.1.txt",
+          "sha256": "669512af7219f58be03a398766d7c9da11a3b3df9d3f05cb74c5ceca25c8da3b"
+        },
+        {
+          "path": "packaging/macos/requirements.txt",
+          "sha256": "c1c4e9336de97af3d4b2e08902d5fb67990f26d84f60c49bd21c36da221f4e22"
+        },
+        {
+          "path": "packaging/macos/verify_bundle.py",
+          "sha256": "1b5c9e9be92e57e1d315de602f5f25d899a8633c23ca4efacd8153286d5fd385"
+        },
+        {
+          "path": "packaging/macos/verify_runtime.py",
+          "sha256": "2eec9b4ecf9778df6466791f7bbee0bc63346544a1e9153e361643260925b89e"
+        },
+        {
+          "path": "qt_ui/__init__.py",
+          "sha256": "ab6e7982e0b03882dabb83b44dc2c7b896983e77a1b1344bf518b5690203bb90"
+        },
+        {
+          "path": "qt_ui/application.py",
+          "sha256": "2a78da8d142638cb170e14bdae6570c190cc6e89821bbbdc1c5e144e05fbb8d9"
+        },
+        {
+          "path": "qt_ui/archive_view.py",
+          "sha256": "eee8759cd950c89062c605aa790e65bcab3a2170fb424bd32ddaaa4bdee20348"
+        },
+        {
+          "path": "qt_ui/dock_icon.py",
+          "sha256": "68fcdc8adc6fb4a6722a0dd01e0ec128f10193c10bd5062d67900bfdf1378f26"
+        },
+        {
+          "path": "qt_ui/duplicates_page.py",
+          "sha256": "cf8c96bd9d38409b24d96da2daf7feaa4f25d56566067f738d2a79e1cbd09d4d"
+        },
+        {
+          "path": "qt_ui/icons.py",
+          "sha256": "ce22c7128ca9c4fcf953c7c5e88989cdff79db46ad370277cb98d64121af339f"
+        },
+        {
+          "path": "qt_ui/main_window.py",
+          "sha256": "3917b3f1d37719dceb71179be09b1d2a3bc409131e3107f05b49f14ff945ac2c"
+        },
+        {
+          "path": "qt_ui/navigation.py",
+          "sha256": "405bcf2a7bf2d4db967a135f26793b2592cc09bbaa3bc192b2cbd943660f9265"
+        },
+        {
+          "path": "qt_ui/pages.py",
+          "sha256": "a5bac1d93c508e8530d2e649c2cda3bd62e168cb5a76653a55129dcaff04a82c"
+        },
+        {
+          "path": "qt_ui/presentation.py",
+          "sha256": "34d5280a5c4bc7b12c3b9b2b4743c9d997aa678865c1c27530a917e6db740419"
+        },
+        {
+          "path": "qt_ui/recovery_view.py",
+          "sha256": "c48f0048ba53048077cca54a9683747190460fa68493a476e86eaf2475d35f9b"
+        },
+        {
+          "path": "qt_ui/results_page.py",
+          "sha256": "b206b39136e1cd3e4cf004d021da63b29f1431c7444ff91b268b6a888ffa3258"
+        },
+        {
+          "path": "qt_ui/runtime_info.py",
+          "sha256": "9626e7227909224ed05dcfcd787df8df79bbcb019ba28f042e0466a05c616380"
+        },
+        {
+          "path": "qt_ui/scan_statistics.py",
+          "sha256": "adabded32da8fa76dd0da5c75cc63afdd1df569d9be6527413bad7250a7b7443"
+        },
+        {
+          "path": "qt_ui/storage_pages.py",
+          "sha256": "79a90806714682dc5c0c7d44f1021f6f570f31881c9177395a75d1c3e7a119bb"
+        },
+        {
+          "path": "qt_ui/system_trash.py",
+          "sha256": "de78f3aa5d05e94f73c337f6bb089e579e399a498a559d07a3ad371dfc94147c"
+        },
+        {
+          "path": "qt_ui/table_models.py",
+          "sha256": "054e2c0db5e13bb4db1c5f3fbfc297260f9a649445d281d421557f671afe4c45"
+        },
+        {
+          "path": "qt_ui/tasks.py",
+          "sha256": "32b7c30ee64ab1a4efc267e46e191897af7afd3756824433b7a1a47614a4c0ef"
+        },
+        {
+          "path": "qt_ui/theme.py",
+          "sha256": "0000048b38cc48a7ed33dd114af61c5d5a5ce5cffdade323d41fe38896d69b0d"
+        },
+        {
+          "path": "qt_ui/view_model.py",
+          "sha256": "289b8b7c50b22adb12f4b845d7dfe41c1005ee3f8038a99bd036dfd59a095420"
+        },
+        {
+          "path": "qt_ui/widgets.py",
+          "sha256": "86339eb69404e446cc701d4dd629037f1f894e32b10c27e406dac549f5dbf258"
+        },
+        {
+          "path": "requirements-qt.txt",
+          "sha256": "855570f6a80ee6b32bf82fe8a72123339322e8be0ee2c57937e989f72b01d7ab"
+        },
+        {
+          "path": "services/__init__.py",
+          "sha256": "b23b2a4ef0494480958cd2fa46564d4aabc76507b2fc64703d686ad02261011f"
+        },
+        {
+          "path": "services/cleanup_journal.py",
+          "sha256": "47891637575e332e9a0f47b8c6dd42fd1ccfe60507cc043655d0c516d2e78bd8"
+        },
+        {
+          "path": "services/cleanup_plan.py",
+          "sha256": "0cbbe5f46a5949466e01a27b00e4ba1f91f2583e13f950345f5f1d94ae34e86f"
+        },
+        {
+          "path": "services/cleanup_service.py",
+          "sha256": "eb268c90e27264725898b59f2c7d9320ca5efd2f64253e4989c5b7f123658793"
+        },
+        {
+          "path": "services/recovery_service.py",
+          "sha256": "8f7f9ccd42bc1f29dd9755d93ca2960c5561b8dc60f74b9b9abac0f6b3be318d"
+        },
+        {
+          "path": "services/report_service.py",
+          "sha256": "ea3af5bba5c80ecbbb4ad99256b59d02c39e1791f7cda5d1aba8a901f4b05bb6"
+        },
+        {
+          "path": "services/trash_service.py",
+          "sha256": "7bc523057ce680d7d888186ea6a4f386f8ee298a22089d68a78fc4d5c76fe0c0"
+        },
+        {
+          "path": "tests/__init__.py",
+          "sha256": "7cd1a28ee20e15b6b362914e3735a73b22b7db7688bae6aae5d94c2bc18fa382"
+        },
+        {
+          "path": "tests/cocoa_cleanup_fixtures.py",
+          "sha256": "90cf403c63ec52b0ce02c3ebe9783c3b1a242525a61adf59485869828987c671"
+        },
+        {
+          "path": "tests/support.py",
+          "sha256": "5b8e92547cf0e36f7ffbb7406fef173f693d1bfcabc4b8504cbacc7cac087bd6"
+        },
+        {
+          "path": "tests/test_app_resources.py",
+          "sha256": "a848cbbaa12906170cd1058991ccf380dae1c187d19265e889cc197e42c95ed4"
+        },
+        {
+          "path": "tests/test_app_version.py",
+          "sha256": "4bbb1a27665124fef778812b70c27d1b3046161a513e0ce125e15ed465b13342"
+        },
+        {
+          "path": "tests/test_architecture.py",
+          "sha256": "42558f84c9b1e39c75deec570699e8ed9738daeaf000b2f6279d94c22f738348"
+        },
+        {
+          "path": "tests/test_archive_names.py",
+          "sha256": "def34b6a62a09b0ab758af7bacd7b22e65826b2abcd00b37de18738a68692cf4"
+        },
+        {
+          "path": "tests/test_archives.py",
+          "sha256": "fabe1a1de40a6aee1d4ddad7b38fdf5ff0a4305b82ffb1ae948f8fed309c8bd0"
+        },
+        {
+          "path": "tests/test_benchmark.py",
+          "sha256": "af68a1d4761c219c71366e284e6430da57ae6928b8b1ba106fb972a21973d856"
+        },
+        {
+          "path": "tests/test_bundle_inventory.py",
+          "sha256": "0da16a4bcc5ce7e64f9fc8545db50937f66cea32ed86aa10c91f9a1d3c06ccbb"
+        },
+        {
+          "path": "tests/test_cleanup.py",
+          "sha256": "c9429645448b9f32f5f72f63894347675396ca9fe70da32959e23dee31977ae8"
+        },
+        {
+          "path": "tests/test_cleanup_cocoa.py",
+          "sha256": "db61f2f9c74a8d6006c740dc8d9911d37ac3aecc2f6a82ab083589c4f4565f10"
+        },
+        {
+          "path": "tests/test_cleanup_plan.py",
+          "sha256": "5cf9edf1bfa3b930af7c60d68cea18fbf9a7cf8da5726587f4c4e4f09aab69c3"
+        },
+        {
+          "path": "tests/test_cleanup_recovery.py",
+          "sha256": "d1092473a7c6363e8421e598517365918a3c85f4d235fb2efb251dae0211cb19"
+        },
+        {
+          "path": "tests/test_dock_icon.py",
+          "sha256": "4a564e7c32dd979a833a4eee21ab249e8af2910bef6f8f1f3d5cedfe0fab3ccb"
+        },
+        {
+          "path": "tests/test_duplicates.py",
+          "sha256": "6a53cb477bd9f018818690725e121574ea41194407ede4529d4e1bb5107bb481"
+        },
+        {
+          "path": "tests/test_generate_test_data.py",
+          "sha256": "84a6e0fd4a93f02ef94ca47ddad8a851e00a249abd7f6668a457304e87134269"
+        },
+        {
+          "path": "tests/test_hashing.py",
+          "sha256": "4a1c4e69b6c233c5ce002a25e3eb0ce8aa92d6fc751e3f534a397ea5934e7f4e"
+        },
+        {
+          "path": "tests/test_main_window.py",
+          "sha256": "ff5443d039a1d57a61dad69888bb9edfadcde2492d23b4c12d64ce7a307817a5"
+        },
+        {
+          "path": "tests/test_presentation.py",
+          "sha256": "360fbb75b6e7bbf1b44ab21ccf8231209d5bc6c963c87928cc27117e106c2f19"
+        },
+        {
+          "path": "tests/test_qt_ui.py",
+          "sha256": "13fc71be7242346a21c39186f80d2faf02f8a5bc18a08a066037f449e14199dc"
+        },
+        {
+          "path": "tests/test_report_service.py",
+          "sha256": "2d9598fdb40e8f96f045d19cd49d4a403334225c495c4145183081dce6255777"
+        },
+        {
+          "path": "tests/test_runtime_verification.py",
+          "sha256": "14f977f36ef549330a4818550fba751ec5dd14ca003f5851593f5b36c0290e3f"
+        },
+        {
+          "path": "tests/test_scan_scope.py",
+          "sha256": "dbe388d2b0ecb55247b9b7738124ad801e1da95e71847486c4ffb904f7dec0aa"
+        },
+        {
+          "path": "tests/test_scan_statistics.py",
+          "sha256": "0a182442db604d49b3f57947ab275be2b6de27dcff46ce7c14925882a3943dca"
+        },
+        {
+          "path": "tests/test_scan_worker.py",
+          "sha256": "d3dfb91d8deec94e8912d9e43c89d23d7958b702dccb9e9fda437f9e876b3620"
+        },
+        {
+          "path": "tests/test_scanner.py",
+          "sha256": "def82d1154d68639394e0480d9747d609b92fee15a14ab75f4963d9d15b14f0f"
+        },
+        {
+          "path": "tests/test_storage_analysis.py",
+          "sha256": "255b2d693fee2023b10c288c953295a1e35d85203ee89e3f462529f7c289feaa"
+        },
+        {
+          "path": "tools/__init__.py",
+          "sha256": "0728ba5b08d895665a670b750302e7e73a2d20bd651b1c82f363a7f2f5437f16"
+        },
+        {
+          "path": "tools/benchmark.py",
+          "sha256": "24849cba6d96cfd82331dad90f8443dccbb9e59028514d0680caa2037dfbc35e"
+        },
+        {
+          "path": "tools/cleanup_plan_index_benchmark.py",
+          "sha256": "60e9299f18b8f40867507e6862e0722532bc116ad5dcf3250f549dd442fba79f"
+        },
+        {
+          "path": "tools/dense_duplicate_benchmark.py",
+          "sha256": "9c44b4f143f289bed5d71d2a37af82a8fbc6164f0b1450d361d2578c4cf9c2a0"
+        },
+        {
+          "path": "tools/generate_test_data.py",
+          "sha256": "3f16ee8e5297c57af1037fdd81be7fbede5f420f3ed0e4e07e412d0d1523c68d"
+        },
+        {
+          "path": "tools/gui_probe.py",
+          "sha256": "19ab1e5d3ebec45f2d1c2484dd14a6c23b255339efc04b0f2806d95aa038ae8e"
+        },
+        {
+          "path": "tools/performance_experiments.py",
+          "sha256": "6b294d6ea06d50efdf5ca54ee8ee5e7b219548ec2f47feae7208a7fd05e3d7cd"
+        },
+        {
+          "path": "tools/qt_benchmark.py",
+          "sha256": "050dc8efc5254645ce98e0e258ac57f0d035da084d51cc6071c9a8b649ed89cc"
+        },
+        {
+          "path": "tools/qt_scan_comparison.py",
+          "sha256": "45d949de087311149b62e748316fd112e173b7bacc68400504077985df1c0ef8"
+        },
+        {
+          "path": "tools/run_cleanup_plan_index_benchmark.sh",
+          "sha256": "6b58dd1622b3a616b08d000ef1a5274cedd7846c7fcd068a41a6ff65be5c3bda"
+        },
+        {
+          "path": "tools/run_dense_duplicate_benchmark.sh",
+          "sha256": "888e8a119617c14c61ec09950dd80ff2676be2cd423417f6fc49f5d93640d174"
+        },
+        {
+          "path": "tools/scan_performance.py",
+          "sha256": "666a704acbeae1d56090a962583ad70cd07103db54ac75a1ed67a49da7b8746d"
+        },
+        {
+          "path": "tools/storage_analysis_benchmark.py",
+          "sha256": "03c8ca36931107ce22866c60b0f45491d7f24a878d3843662c8772faa99a5395"
+        },
+        {
+          "path": "ui/__init__.py",
+          "sha256": "91adbd2b6f47584ad0fd11a63d1162af9142156664663a4533d55baea230cbf9"
+        },
+        {
+          "path": "ui/main_window.py",
+          "sha256": "8fcc3346142abd343491f0800daefcaa0229392153265a887ff52359fae4b353"
+        },
+        {
+          "path": "ui/scan_worker.py",
+          "sha256": "dd07dee1f766723b4fdeab00f0bc39b932f73fc04449aad5cbbfcb1eac07d526"
+        }
+      ]
+    },
+    "preparation_base": {
+      "revision": "b8202df6b438aa3ff8aa910460902291fa35240e",
+      "archive_url": "https://github.com/Alexander6Shevtsov/StorageCleaner/archive/b8202df6b438aa3ff8aa910460902291fa35240e.tar.gz",
+      "files": [
+        {
+          "path": ".gitattributes",
+          "sha256": "361538d26a6312c9e06cc568b62df2f087f73cb3f539ff8db452814b34b8d2aa"
+        },
+        {
+          "path": ".github/workflows/ci.yml",
+          "sha256": "5312b410da56ac06d0eba0bbce91f8b917c34f96468935a8b3ed33fdd116bd13"
+        },
+        {
+          "path": ".github/workflows/cleanup-plan-benchmark.yml",
+          "sha256": "184e2c5f512dc9454ad84a1595bdc9b00f30bdf7ee64b2b7932f8f3029af500e"
+        },
+        {
+          "path": ".github/workflows/macos-build.yml",
+          "sha256": "ba7bde9e35a179c75fb00e7bb362b22d6a61753d91ac9f247564acf9ebed65bb"
+        },
+        {
+          "path": ".gitignore",
+          "sha256": "f06b570d096d3b50a3d5d3f858d5e74b3f14eecf8aa7649f3ad587b649b0f16f"
+        },
+        {
+          "path": ".python-version",
+          "sha256": "0274de69a1a261a3955210d5bd85e68ea0f1064f985dfd051521b9daf75ee8c0"
+        },
+        {
+          "path": "CHANGELOG.md",
+          "sha256": "7d58b2fd3ad176db3e41f03973100f17c9aba38f64999f0d94d548ba06405cba"
+        },
+        {
+          "path": "LICENSE",
+          "sha256": "5927867822759bb58cfcc14fee86b680e63494632bd358a4345a572859d63b28"
+        },
+        {
+          "path": "README.en.md",
+          "sha256": "a5e3899a6002211444749253c09e6b52f8492c61fe763905f8728571902f367d"
+        },
+        {
+          "path": "README.md",
+          "sha256": "181153e38bc8055ca606620e133159bcefb38a70e4181313623a3881c0a78c61"
+        },
+        {
+          "path": "app_resources.py",
+          "sha256": "d2e74e14657d2208d717bfb55c404807f17e27fb04f9bf3e075374ee82afef1c"
+        },
+        {
+          "path": "app_version.py",
+          "sha256": "b1a2541aa4351b58abb1ba7b9668e755d2681dea9182cb11a6f4f3856a8420a2"
+        },
+        {
+          "path": "assets/app_icon.icns",
+          "sha256": "66217d46886a6b83c8761467ddb2f6c4ea52f0f3fd110d6da300a0507b897d39"
+        },
+        {
+          "path": "assets/app_icon.png",
+          "sha256": "2aa73d1caf410319b5263994cf5e35a24e382563557048176d7c976582a84dc3"
+        },
+        {
+          "path": "core/__init__.py",
+          "sha256": "049a039a963795ae124fda7becf14ab8f27fe7e36b8d0b49a816fa747309a0ec"
+        },
+        {
+          "path": "core/archives.py",
+          "sha256": "03eb80852104c2fca3214849e3e599ed006cf7737e6d61e1fb0119a189ac7f0a"
+        },
+        {
+          "path": "core/cleanup_safety.py",
+          "sha256": "b5e1ba3f275cccd09679fe9af9d8190969610637f46d5b6b5e06b73f8d47113e"
+        },
+        {
+          "path": "core/duplicates.py",
+          "sha256": "2a241725217b99c2223cee24adfe013249cb138dab979dd75bc2b8fba7df1281"
+        },
+        {
+          "path": "core/errors.py",
+          "sha256": "4e48a6f2d9977d1d13722b1ac0591f818385ae0d554cc618f0e286f9c57df9be"
+        },
+        {
+          "path": "core/hashing.py",
+          "sha256": "2c47df152caea89c45b3ebae4f3a935f16e9662aa2f9a07784c225e8c2e20907"
+        },
+        {
+          "path": "core/macos_files.py",
+          "sha256": "2525d26b89466c124a8cfd41e76f9c153339abd63cf9638940463bb29517d55a"
+        },
+        {
+          "path": "core/macos_trash.py",
+          "sha256": "ef73d9a6b19bf33193f8cb9d503aa46903d6b97d025c67575a137c8b37140a23"
+        },
+        {
+          "path": "core/report_index.py",
+          "sha256": "6f6471f29c175d8736c1db71127fe2566ad58054fb599d302160c8fa4989a937"
+        },
+        {
+          "path": "core/scan_scope.py",
+          "sha256": "2d08cefb2decd5b31593b2645b2b1e70d7cdd6997f820b05048a6ba5915a5282"
+        },
+        {
+          "path": "core/scanner.py",
+          "sha256": "6e8669cf879584ea64c72f3faf4b5675b01d54e23c2671f9dddcac9f978ce347"
+        },
+        {
+          "path": "core/storage_analysis.py",
+          "sha256": "89ee522b7ad5ce3d09a7fc8f72c3442dfc53a7c89aa296dc6237f631a9509fd6"
+        },
+        {
+          "path": "docs/APP_ICON.md",
+          "sha256": "58ecfa2301d0bbef4ccbc2382a1a32df695286d203abd4943d87f84ef89f0adc"
+        },
+        {
+          "path": "docs/CANDIDATE_SBOM_AUDIT.md",
+          "sha256": "d61dfd1ca7d07180bceae24cf5912a675a2aacc3b15b3bd7cc9bead6d2076849"
+        },
+        {
+          "path": "docs/CI.md",
+          "sha256": "e32227fb5e9f6e25df9e8e1deed1d850acfe8a8b51f12797150b4cf6a12267fc"
+        },
+        {
+          "path": "docs/CLEANUP_PLAN_INDEX_AUDIT.md",
+          "sha256": "b7b54e4100008f8be132858ac9fe285c70772c40316b4674816221cfcb9804f3"
+        },
+        {
+          "path": "docs/CODE_REVIEW.md",
+          "sha256": "200df695345e39d682a395ea0d772469d0720d64146fb5c7fca7aa9e641ed66f"
+        },
+        {
+          "path": "docs/DENSE_DUPLICATE_BENCHMARK.md",
+          "sha256": "d2763196d5ed99efebf9f1c275922eb8f89cbb5272dbeead484feb0d3dcba771"
+        },
+        {
+          "path": "docs/DISTRIBUTION_COMPLIANCE.md",
+          "sha256": "c13509ec568a243e16ea85fd03e2e226d112b3bd8adbde9d0c001b79ca068b3a"
+        },
+        {
+          "path": "docs/FINAL_ACCEPTANCE_CHECKLIST.md",
+          "sha256": "2f584881532beec3fac03b1056caecebded9b81536376a1af6d8264db9d5f90c"
+        },
+        {
+          "path": "docs/FINAL_ARCHITECTURE_AUDIT.md",
+          "sha256": "a0462296f7525b1b1acc8360cd1ab9468079a2214e32cc577410eb457aed2f7d"
+        },
+        {
+          "path": "docs/FINAL_LIFECYCLE_AUDIT.md",
+          "sha256": "7e533f5fd31e434f6a60cce7095629e41bf07892f3679d150db09bff8fc582f2"
+        },
+        {
+          "path": "docs/FINAL_PRIVACY_AUDIT.md",
+          "sha256": "3491fdf0876989ac3e708a49eff8103a7ee34f7c106aae832815411f581ba8bc"
+        },
+        {
+          "path": "docs/FINAL_REVIEW.md",
+          "sha256": "4307e28ae27dbccecd2ee7f798dbd031465acfcdfc9f19c4fda0cd5efa21a337"
+        },
+        {
+          "path": "docs/FINAL_UNUSED_CODE_AUDIT.md",
+          "sha256": "4f868b52801f7f380bbcb8c2a3f4f64a6ed14fc21f7bf7e17713d6812063af17"
+        },
+        {
+          "path": "docs/FROZEN_RUNTIME_AUDIT.md",
+          "sha256": "9f7a2db70ce36cd5a67b646a89d2cb817ea0915d68e397134fdc4ca3d13fe967"
+        },
+        {
+          "path": "docs/LGPL_RELINKING.md",
+          "sha256": "a2d28ef6e3c7fa743991b105d1298c0deddf88f1a10bcefc54a5600d8f8e9805"
+        },
+        {
+          "path": "docs/LGPL_SOURCES.md",
+          "sha256": "84b96412e02188d2706f418276501b442a4dcc98f42494b65f990a54517d02a1"
+        },
+        {
+          "path": "docs/MACOS_BUILD.md",
+          "sha256": "b1a4963ec4db0417654e56618f0e6925ceef8045c5875cc2fa2315c8213c9330"
+        },
+        {
+          "path": "docs/MAC_WIDE_SCAN.md",
+          "sha256": "26f689d698a9818dce59b95f6791edaad80067b9b6ac84564205b4ec346a73b6"
+        },
+        {
+          "path": "docs/PERFORMANCE_AUDIT.md",
+          "sha256": "ef86d95e190fdab5ddd12bb17916122ea01513020f541ab53fd481e691a03079"
+        },
+        {
+          "path": "docs/PERFORMANCE_OPTIMIZATION.md",
+          "sha256": "863e9696d545e15c85f79504cc67669222f2d7abf1973938ceb01f1c010f0406"
+        },
+        {
+          "path": "docs/PYTHON_RUNTIME_UPDATE.md",
+          "sha256": "de681bf594b3291965d53be3d6c9197faa9ec5a8df52b8321e507c7476ada313"
+        },
+        {
+          "path": "docs/QT_BENCHMARK.md",
+          "sha256": "cc518cd8b223d585895ea0834dbe974814960be59b0ad5bb9efd55e8e6313871"
+        },
+        {
+          "path": "docs/QT_PROVENANCE.md",
+          "sha256": "572269c664708b973abc2921c6888e79cc3d0802c55d8917935fe88be7c17c7a"
+        },
+        {
+          "path": "docs/QT_PROVENANCE_REQUEST.md",
+          "sha256": "6c69393837756c2e185ea2b2f29d2d57e006a5cb8293123e5e9067bdbd8e4c5d"
+        },
+        {
+          "path": "docs/QT_SOURCE_BUILD.md",
+          "sha256": "7a79cf4f258210921f8baf0b74eb455d8ebb57f0e2c8e23dad93d42e69ac8db3"
+        },
+        {
+          "path": "docs/REFACTORING.md",
+          "sha256": "a8c730df1d26b323967b0c81d2c6c1f951b3c416ac1dc892b695e8061c372026"
+        },
+        {
+          "path": "docs/RELEASE_QA_1.1.0.md",
+          "sha256": "a19bb618d025c91bb2c48f21ddc51aa956e6d7edd85c0dfd2778047b0e2ae7a0"
+        },
+        {
+          "path": "docs/STORAGE_ANALYSIS.md",
+          "sha256": "197a38389e2a30bd6dce9977c228f71a219074eced035548bd9bce4e59e816ba"
+        },
+        {
+          "path": "docs/StorageCleaner-1.0.0-macos-arm64.cdx.json",
+          "sha256": "1fb38f615b3d5f1b17cfe84e6f2f7352b346f3a7b760e836ef87ffb467a75fe9"
+        },
+        {
+          "path": "docs/THIRD_PARTY_NOTICES.md",
+          "sha256": "c898d5e553b019f396e7ce69bdea205b35eee9f5a317a4e61421ef2fd88fcd22"
+        },
+        {
+          "path": "docs/UI_MIGRATION.md",
+          "sha256": "d99937c9eaee17f47a91df0bbfd69f0e9f0839de713df3c46ce002a0f73dd632"
+        },
+        {
+          "path": "docs/UI_UX_AUDIT.md",
+          "sha256": "428e3de21448e8cf36db9f140d9f3e711c1b38a156b0b4445ebacdb9c984adeb"
+        },
+        {
+          "path": "docs/UI_UX_FINAL_AUDIT.md",
+          "sha256": "93f29b59951e300c76105ba8be862b880463b7246b88f114eaf16101f7ce223f"
+        },
+        {
+          "path": "docs/performance-optimization/PR.md",
+          "sha256": "7a5f5093fa4cd01041317f8aa46ba04be3bf69d09d44398d29a5375803d755e6"
+        },
+        {
+          "path": "docs/performance-optimization/core-comparison.jsonl",
+          "sha256": "c565f69215a9381bb7b1df263131c472374e645c2b549f032e9238c7e436517d"
+        },
+        {
+          "path": "docs/performance-optimization/experiments.jsonl",
+          "sha256": "bf52a8524bac9c5b7f2865bbadb1773577a1fbd6ae8d773f94dbeeec6d49148b"
+        },
+        {
+          "path": "docs/performance-optimization/exports.json",
+          "sha256": "ea99dc0716c7ecfc9cc53543e4fc4b32d8b90ec4f24ccd29e848fc209304a6d2"
+        },
+        {
+          "path": "docs/performance-optimization/rescan.json",
+          "sha256": "a6eff1dac6e1ecaec4897b271549d31ddf0a1073a80ef861ea92160b5c13e81e"
+        },
+        {
+          "path": "docs/performance-optimization/ui-final-1m.json",
+          "sha256": "eeb7779180d1fde6b379c56582e9f27a939c4cf0d1ae62d31632616aedc4e1cd"
+        },
+        {
+          "path": "docs/performance-optimization/ui-final-scale.json",
+          "sha256": "9fa3dd2fd42ca939dea3f2543c69446f34c38f231ccd4a3446260beb8b3bcc8f"
+        },
+        {
+          "path": "docs/performance-optimization/ui-intermediate.json",
+          "sha256": "7b629423e20dd8f74011b686a61ac11bedc520417d111b87f46e8cab0e7c2420"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/additional-safety.json",
+          "sha256": "ca441d754a0319d64b0c6ae4bd308c17c1a306b26f4ef0c43d338dd97f62c78b"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/benchmark-cocoa.json",
+          "sha256": "36e46aa405f333dcd75c09e7c8a176378a4b2f529338ab622313496865e1dc9d"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/benchmark-core.json",
+          "sha256": "bc8774a0a720c5412eb274fd2356eff9f7182f199667109c193d80aeae7ce85c"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/benchmark-tk.json",
+          "sha256": "876863b7924f03635098a8dde61f662e4287de5858fb9e01baa2adcc90300084"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/bulk-metrics.json",
+          "sha256": "152b867901731fb440d9fc92228fa2680bcbdeee0ccd0ae39cfa7142d054e3f3"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/core-probe.json",
+          "sha256": "c936bce32a4c047f2ce31971c394630f3eb02870b03c3350e00939b93377f386"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/disk-topology.json",
+          "sha256": "132f99e65d69b39ccc48f73b6b30f7ca27f2332b7c75c2d6ea38f400f5206751"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/final-disk-cocoa.json",
+          "sha256": "dee0a84ac5749db08d5bbdae8a2dad52bb81d63e54edd35cdff690fbf4f84f09"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/final-unicode-dmg.json",
+          "sha256": "8b56282959265cdc7c5d2f06b370c4aa058c6ffba7ece9857eecf5dd10282bc7"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/finder-copy.json",
+          "sha256": "d2e84e98bdf4df34909aa434a98f372b8f20289a16bbc41df57c96f847f09137"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/finder-cycles-cocoa-external-python-13.json",
+          "sha256": "16f71161e16897138518eb7ad679ff0715d2b07885cc31ca69d177fae1d2c125"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/finder-cycles-cocoa-external-python-14.json",
+          "sha256": "3e5ee32c63488b6b158627fbdbf1cab85a0870b35e350709dbeaec1b282ad570"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/finder-cycles-cocoa-internal-python-13.json",
+          "sha256": "7598462adfd7bf5277470711fe60b30277f4e3a150aeffcd5961f72a69e2cf1a"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/finder-cycles-cocoa-internal-python-14.json",
+          "sha256": "66da0ed54ffdc893481930623c9aa192074329e737b8fc40dbb6ef97ffb136fd"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/finder-put-back.json",
+          "sha256": "747513ccaba0f32496181ac7bfc845e43f2e4a583065dc29e9b3206caa4b0abf"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/fresh-xattrs-313.json",
+          "sha256": "e88c94956688761967bf0a12f7c427008f4bab64228b01ef27cc316cf66b18da"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/fresh-xattrs-314.json",
+          "sha256": "8344ac5b6cfbdd2cc874fec61aa2e70f53fd7db8adaaa22c99e3c2e22596b936"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/frozen-cancel.json",
+          "sha256": "73e0dfe7ef652f851b8994ecce1ffd08e61d173ddc9beae4e452bd6b16873897"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/frozen-moved.json",
+          "sha256": "488df18502131a648f4ea98ad8ad8e120bea8ff6a94d2eebd22ed183656745e5"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/frozen-restored.json",
+          "sha256": "cd6659e287c9fed690f7b5a872476dd92bd7576f6161b89767eedbcd0b031b08"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/remount.json",
+          "sha256": "9cdaa7b8b7a98d91ee6d0916cb157ee56f14b5b0d7e312610beed567276a776a"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/source-cocoa-bulk-independent.json",
+          "sha256": "f24343cdb6ed32f05a23e4380c3a1b2c44101ac47f50a52e7c4d303c71bc8599"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/source-cocoa-restore-external-trash-ready.png",
+          "sha256": "dcf8132f5b422c7dc3ffeb99cbc2617bf84339108c49e86366b86b1362f2a384"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/source-cocoa-restore-internal-trash-restored.png",
+          "sha256": "0ad664c28692105740ca23fb877d0f80f389e7fa00f5afd3c7f47c42aec01a48"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/tk-functional-313.json",
+          "sha256": "349713d5646cfee51c1aa2709079325db1de0778b2339a713c1d16c6ed4e071a"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/tk-functional-314.json",
+          "sha256": "09a24ae190b4388f4339a555211ac29d006710d0e71afacbd11a10f256eb7620"
+        },
+        {
+          "path": "docs/release-qa-1.1.0/unicode-cocoa.json",
+          "sha256": "4ad3505caf10b26547354e4ca8877c4e49b6b2704ec3decb548664d25f5cf45d"
+        },
+        {
+          "path": "docs/screenshots/cleanup-confirmation.png",
+          "sha256": "60a5b67c65a6324b2084a4ee18ad59f9060155b6944812a37c9d651f87422919"
+        },
+        {
+          "path": "docs/screenshots/dark-theme.png",
+          "sha256": "01efbc7335d6333daef025877c359fa8be3c124715bd1dd0e3f772ac0f393d4d"
+        },
+        {
+          "path": "docs/screenshots/duplicate-groups.png",
+          "sha256": "97c46bc0cf268a97cc1129bd545d72a048772c8ba139f6010b57a1f41a4dca6e"
+        },
+        {
+          "path": "docs/screenshots/light-theme.png",
+          "sha256": "8f3b9cdd32be11b2561c8733ff4dc805bdb6007f5a252621b980f19f7fabaf16"
+        },
+        {
+          "path": "docs/screenshots/main-window.png",
+          "sha256": "a2f5466642a66b27811c6c243e94f9e80b9060d8ce9e5ed196dbe3f1c3e475ff"
+        },
+        {
+          "path": "docs/screenshots/recovery-journal.png",
+          "sha256": "b1cf84d21782b5b05cc1bf4dab8d1bef6f1e09654a3056e54d1ed9d2de51b9a3"
+        },
+        {
+          "path": "docs/screenshots/storage-analysis.png",
+          "sha256": "a06dcef0e7c2bca611938043cd848ce7106c53edcb3e768fe5043399c27cd651"
+        },
+        {
+          "path": "docs/screenshots/zip-comparison.png",
+          "sha256": "a65390f51e78ef1c47ce270b8f23530812b74d0142b2bb8d9d41aee4d2c31611"
+        },
+        {
+          "path": "docs/storage-analysis/PR.md",
+          "sha256": "1541f7b866e0ffe53ca528e9103803b14e46eb97b869e851fa0fc7e29dafbcf1"
+        },
+        {
+          "path": "docs/storage-analysis/benchmark.json",
+          "sha256": "acf08bd6f0914eb79f0c1a840f3ab9f4fcd4d5ad2c0ecef50f7488dfaf4e6d7e"
+        },
+        {
+          "path": "docs/storage-analysis/folders-dark.png",
+          "sha256": "179e49f6594978744d9462d6f33a0e6be522d6663217660469095f75a874ed70"
+        },
+        {
+          "path": "docs/storage-analysis/folders-light.png",
+          "sha256": "29b7bbbe13e48e3340ecf80ffecaed0cd1e3f981befa9f021895a784116fd2cb"
+        },
+        {
+          "path": "docs/storage-analysis/large-files-dark.png",
+          "sha256": "ad5b47aeee254d622deb4e8603b71c1331db55afa82e3af10ac5e2eebee96ed0"
+        },
+        {
+          "path": "docs/storage-analysis/large-files-light.png",
+          "sha256": "18a2655114994f5ec448531c8a48db9103b6210213eada3604eb719fa69a2154"
+        },
+        {
+          "path": "docs/ui-ux-benchmark.json",
+          "sha256": "d95767678933b4e5abb47ee840a98a746ede31cd6a2e6e7a8289ac5599978aa4"
+        },
+        {
+          "path": "docs/ui-ux-final-benchmark.json",
+          "sha256": "5db50a68508051e9cd5790d853c8b78b06c6d9c24e2d3c151e5d42c489873167"
+        },
+        {
+          "path": "docs/ui-ux-screenshots/recovery-dark.png",
+          "sha256": "800fd7026378af47dc9a7623832f1890d7c8f0e9185f3dd27338c7680078e126"
+        },
+        {
+          "path": "docs/ui-ux-screenshots/recovery-light.png",
+          "sha256": "a244a8144cd7165431f8d9ecdb8fa65f7a70297c69d48e3d9fde18a0610f1827"
+        },
+        {
+          "path": "docs/ui-ux-screenshots/results-dark.png",
+          "sha256": "4973298f2479856670c6b405d16e6ae8514227b19bf5d1f9c178edc3451b5e4e"
+        },
+        {
+          "path": "docs/ui-ux-screenshots/results-light.png",
+          "sha256": "08e455ecc20a2360065bb2720cc7450b0bc8bb39b83b932f6febf0484afbb8d9"
+        },
+        {
+          "path": "docs/ui-ux-screenshots/scan-dark.png",
+          "sha256": "3fb35628d6939b0e459eca29e0eea811d4fc69c9189758076446e883a65f517d"
+        },
+        {
+          "path": "docs/ui-ux-screenshots/scan-light.png",
+          "sha256": "403b70801db96b7c268071e5a290c67c62a6d5502b2ee2e9fdde735b8918d048"
+        },
+        {
+          "path": "docs/ui-ux-screenshots/settings-dark.png",
+          "sha256": "e270aa9028efd10f77d6700483cf522178d817a6299c18f0d5bf4c8d1f418869"
+        },
+        {
+          "path": "docs/ui-ux-screenshots/settings-light.png",
+          "sha256": "ff43180d9610e7d36de816f48ef6921684aedd9b762a22440576e40b0de182dc"
+        },
+        {
+          "path": "main.py",
+          "sha256": "2ff249f4f856ce8d47495981f25f8acb978d575d3cc168c21fad349a577cd4b3"
+        },
+        {
+          "path": "main_qt.py",
+          "sha256": "904d65f973366606b0960e0cc3c6094781bc8ee1cb0c8615b1f75c52965682b0"
+        },
+        {
+          "path": "models/__init__.py",
+          "sha256": "8b66dfcb784474e1477af7b392d626108226cdebeb1c8643c05710c60f6d001c"
+        },
+        {
+          "path": "models/cleanup.py",
+          "sha256": "f0fc38d62a65495d1423b2ecf4e1e7f16370e5e730520bf624b921c4b1e4dcc5"
+        },
+        {
+          "path": "models/recovery.py",
+          "sha256": "7a87b21296491fee5fdb6a8777cf8863b349af0a269048c4dcee93936ec32977"
+        },
+        {
+          "path": "models/scan_result.py",
+          "sha256": "583312e42ef041ed9fdefb949c5d14b620ee5ba617f4f9c5bd5586c0ef9f9a4f"
+        },
+        {
+          "path": "packaging/macos/StorageCleaner.spec",
+          "sha256": "aa9818a757db80b2661015c44dd8ae2653930bffa62ef23a93e9591b57c0c7e6"
+        },
+        {
+          "path": "packaging/macos/audit_dmg.sh",
+          "sha256": "f4d3cf45b1d37bb0fde6044b054df9680bb557748838c13b9720fa5699ce68db"
+        },
+        {
+          "path": "packaging/macos/build.sh",
+          "sha256": "e6cccd73a046d2717dfb584cdee4bd34b8150772d69f753f171fbc1a4aac176e"
+        },
+        {
+          "path": "packaging/macos/create_dmg.sh",
+          "sha256": "823703f91950c1bb50208cab74901fa5605534097ff0fe84759ace2ec013410b"
+        },
+        {
+          "path": "packaging/macos/fetch_lgpl_sources.py",
+          "sha256": "fb63fa8d64a61bd54473e57bd08154b81031552e1af21ab3a5dc2c20f00b21b4"
+        },
+        {
+          "path": "packaging/macos/generate_sbom.py",
+          "sha256": "699e4a47a2c1cf989a463c09392adea10eda45e88e48ec5dd7583710ba63d4a7"
+        },
+        {
+          "path": "packaging/macos/lgpl-sources.json",
+          "sha256": "6f4f8dc61dc37cc772b3ff1dd7411e47144e3bc1742b1e8129b0146e92cf6a95"
+        },
+        {
+          "path": "packaging/macos/licenses/CPython-3.14.11.txt",
+          "sha256": "b0e25a78cffb43f4d92de8b61ccfa1f1f98ecbc22330b54b5251e7b6ba010231"
+        },
+        {
+          "path": "packaging/macos/licenses/CPython-third-party.rst",
+          "sha256": "c74c99c5c9815b9e2851dd8be25f031f30ec772ee48861dce3d51b95e667dc0a"
+        },
+        {
+          "path": "packaging/macos/licenses/Expat-2.11.0.txt",
+          "sha256": "31b15de82aa19a845156169a17a5488bf597e561b2c318d159ed583139b25e87"
+        },
+        {
+          "path": "packaging/macos/licenses/GPL-3.0.txt",
+          "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+        },
+        {
+          "path": "packaging/macos/licenses/HACL-star-8ba599b.txt",
+          "sha256": "328a079d376d3e1e966317c647906004d38d42b7624531456b90ae1b710ddc0c"
+        },
+        {
+          "path": "packaging/macos/licenses/LGPL-3.0.txt",
+          "sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118"
+        },
+        {
+          "path": "packaging/macos/licenses/NumPy-2.4.6.txt",
+          "sha256": "1be1df33863f97a7bc1c4d67980bd6c69c9a6fef0a5ee76e6ad6cb91e56e8491"
+        },
+        {
+          "path": "packaging/macos/licenses/OpenSSL-3.5.10.txt",
+          "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a"
+        },
+        {
+          "path": "packaging/macos/licenses/PyInstaller-6.22.3.txt",
+          "sha256": "0598064c7d2718e38d7914a7d08343b2fa008e3bea9ebba2aa7a6ffa5900dd64"
+        },
+        {
+          "path": "packaging/macos/licenses/QtBase-6.12.1-third-party.txt",
+          "sha256": "f3dd3aee177279eeeb451f09cd98578628ec996ca9599cceb91c9d7345a7d7d8"
+        },
+        {
+          "path": "packaging/macos/licenses/XZ-5.2.3.txt",
+          "sha256": "c4f8e14fafe458d84808a4cd8b69f94673ebe2bf8fc992291629a69ac12218f8"
+        },
+        {
+          "path": "packaging/macos/licenses/Zstandard-1.6.0.txt",
+          "sha256": "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8"
+        },
+        {
+          "path": "packaging/macos/licenses/libmpdec-4.0.1.txt",
+          "sha256": "669512af7219f58be03a398766d7c9da11a3b3df9d3f05cb74c5ceca25c8da3b"
+        },
+        {
+          "path": "packaging/macos/requirements.txt",
+          "sha256": "c1c4e9336de97af3d4b2e08902d5fb67990f26d84f60c49bd21c36da221f4e22"
+        },
+        {
+          "path": "packaging/macos/sbom-audited-evidence.json",
+          "sha256": "143f7b8837693681a35e96d66cfbebf1b418af4c73d831b31b322b812fcfeed0"
+        },
+        {
+          "path": "packaging/macos/verify_bundle.py",
+          "sha256": "7f6b8ff35793fff6d7976c4e7d2b141bf038ef2fb84b1cf81ee829546cae2ffd"
+        },
+        {
+          "path": "packaging/macos/verify_runtime.py",
+          "sha256": "2eec9b4ecf9778df6466791f7bbee0bc63346544a1e9153e361643260925b89e"
+        },
+        {
+          "path": "qt_ui/__init__.py",
+          "sha256": "ab6e7982e0b03882dabb83b44dc2c7b896983e77a1b1344bf518b5690203bb90"
+        },
+        {
+          "path": "qt_ui/application.py",
+          "sha256": "2a78da8d142638cb170e14bdae6570c190cc6e89821bbbdc1c5e144e05fbb8d9"
+        },
+        {
+          "path": "qt_ui/archive_view.py",
+          "sha256": "eee8759cd950c89062c605aa790e65bcab3a2170fb424bd32ddaaa4bdee20348"
+        },
+        {
+          "path": "qt_ui/dock_icon.py",
+          "sha256": "68fcdc8adc6fb4a6722a0dd01e0ec128f10193c10bd5062d67900bfdf1378f26"
+        },
+        {
+          "path": "qt_ui/duplicates_page.py",
+          "sha256": "cf8c96bd9d38409b24d96da2daf7feaa4f25d56566067f738d2a79e1cbd09d4d"
+        },
+        {
+          "path": "qt_ui/icons.py",
+          "sha256": "ce22c7128ca9c4fcf953c7c5e88989cdff79db46ad370277cb98d64121af339f"
+        },
+        {
+          "path": "qt_ui/main_window.py",
+          "sha256": "3917b3f1d37719dceb71179be09b1d2a3bc409131e3107f05b49f14ff945ac2c"
+        },
+        {
+          "path": "qt_ui/navigation.py",
+          "sha256": "405bcf2a7bf2d4db967a135f26793b2592cc09bbaa3bc192b2cbd943660f9265"
+        },
+        {
+          "path": "qt_ui/pages.py",
+          "sha256": "a5bac1d93c508e8530d2e649c2cda3bd62e168cb5a76653a55129dcaff04a82c"
+        },
+        {
+          "path": "qt_ui/presentation.py",
+          "sha256": "34d5280a5c4bc7b12c3b9b2b4743c9d997aa678865c1c27530a917e6db740419"
+        },
+        {
+          "path": "qt_ui/recovery_view.py",
+          "sha256": "c48f0048ba53048077cca54a9683747190460fa68493a476e86eaf2475d35f9b"
+        },
+        {
+          "path": "qt_ui/results_page.py",
+          "sha256": "b206b39136e1cd3e4cf004d021da63b29f1431c7444ff91b268b6a888ffa3258"
+        },
+        {
+          "path": "qt_ui/runtime_info.py",
+          "sha256": "9626e7227909224ed05dcfcd787df8df79bbcb019ba28f042e0466a05c616380"
+        },
+        {
+          "path": "qt_ui/scan_statistics.py",
+          "sha256": "adabded32da8fa76dd0da5c75cc63afdd1df569d9be6527413bad7250a7b7443"
+        },
+        {
+          "path": "qt_ui/storage_pages.py",
+          "sha256": "79a90806714682dc5c0c7d44f1021f6f570f31881c9177395a75d1c3e7a119bb"
+        },
+        {
+          "path": "qt_ui/system_trash.py",
+          "sha256": "de78f3aa5d05e94f73c337f6bb089e579e399a498a559d07a3ad371dfc94147c"
+        },
+        {
+          "path": "qt_ui/table_models.py",
+          "sha256": "054e2c0db5e13bb4db1c5f3fbfc297260f9a649445d281d421557f671afe4c45"
+        },
+        {
+          "path": "qt_ui/tasks.py",
+          "sha256": "32b7c30ee64ab1a4efc267e46e191897af7afd3756824433b7a1a47614a4c0ef"
+        },
+        {
+          "path": "qt_ui/theme.py",
+          "sha256": "0000048b38cc48a7ed33dd114af61c5d5a5ce5cffdade323d41fe38896d69b0d"
+        },
+        {
+          "path": "qt_ui/view_model.py",
+          "sha256": "289b8b7c50b22adb12f4b845d7dfe41c1005ee3f8038a99bd036dfd59a095420"
+        },
+        {
+          "path": "qt_ui/widgets.py",
+          "sha256": "86339eb69404e446cc701d4dd629037f1f894e32b10c27e406dac549f5dbf258"
+        },
+        {
+          "path": "requirements-qt.txt",
+          "sha256": "855570f6a80ee6b32bf82fe8a72123339322e8be0ee2c57937e989f72b01d7ab"
+        },
+        {
+          "path": "services/__init__.py",
+          "sha256": "b23b2a4ef0494480958cd2fa46564d4aabc76507b2fc64703d686ad02261011f"
+        },
+        {
+          "path": "services/cleanup_journal.py",
+          "sha256": "47891637575e332e9a0f47b8c6dd42fd1ccfe60507cc043655d0c516d2e78bd8"
+        },
+        {
+          "path": "services/cleanup_plan.py",
+          "sha256": "0cbbe5f46a5949466e01a27b00e4ba1f91f2583e13f950345f5f1d94ae34e86f"
+        },
+        {
+          "path": "services/cleanup_service.py",
+          "sha256": "eb268c90e27264725898b59f2c7d9320ca5efd2f64253e4989c5b7f123658793"
+        },
+        {
+          "path": "services/recovery_service.py",
+          "sha256": "8f7f9ccd42bc1f29dd9755d93ca2960c5561b8dc60f74b9b9abac0f6b3be318d"
+        },
+        {
+          "path": "services/report_service.py",
+          "sha256": "ea3af5bba5c80ecbbb4ad99256b59d02c39e1791f7cda5d1aba8a901f4b05bb6"
+        },
+        {
+          "path": "services/trash_service.py",
+          "sha256": "7bc523057ce680d7d888186ea6a4f386f8ee298a22089d68a78fc4d5c76fe0c0"
+        },
+        {
+          "path": "tests/__init__.py",
+          "sha256": "7cd1a28ee20e15b6b362914e3735a73b22b7db7688bae6aae5d94c2bc18fa382"
+        },
+        {
+          "path": "tests/cocoa_cleanup_fixtures.py",
+          "sha256": "90cf403c63ec52b0ce02c3ebe9783c3b1a242525a61adf59485869828987c671"
+        },
+        {
+          "path": "tests/support.py",
+          "sha256": "5b8e92547cf0e36f7ffbb7406fef173f693d1bfcabc4b8504cbacc7cac087bd6"
+        },
+        {
+          "path": "tests/test_app_resources.py",
+          "sha256": "a848cbbaa12906170cd1058991ccf380dae1c187d19265e889cc197e42c95ed4"
+        },
+        {
+          "path": "tests/test_app_version.py",
+          "sha256": "4bbb1a27665124fef778812b70c27d1b3046161a513e0ce125e15ed465b13342"
+        },
+        {
+          "path": "tests/test_architecture.py",
+          "sha256": "42558f84c9b1e39c75deec570699e8ed9738daeaf000b2f6279d94c22f738348"
+        },
+        {
+          "path": "tests/test_archive_names.py",
+          "sha256": "def34b6a62a09b0ab758af7bacd7b22e65826b2abcd00b37de18738a68692cf4"
+        },
+        {
+          "path": "tests/test_archives.py",
+          "sha256": "fabe1a1de40a6aee1d4ddad7b38fdf5ff0a4305b82ffb1ae948f8fed309c8bd0"
+        },
+        {
+          "path": "tests/test_benchmark.py",
+          "sha256": "af68a1d4761c219c71366e284e6430da57ae6928b8b1ba106fb972a21973d856"
+        },
+        {
+          "path": "tests/test_bundle_inventory.py",
+          "sha256": "0da16a4bcc5ce7e64f9fc8545db50937f66cea32ed86aa10c91f9a1d3c06ccbb"
+        },
+        {
+          "path": "tests/test_cleanup.py",
+          "sha256": "c9429645448b9f32f5f72f63894347675396ca9fe70da32959e23dee31977ae8"
+        },
+        {
+          "path": "tests/test_cleanup_cocoa.py",
+          "sha256": "db61f2f9c74a8d6006c740dc8d9911d37ac3aecc2f6a82ab083589c4f4565f10"
+        },
+        {
+          "path": "tests/test_cleanup_plan.py",
+          "sha256": "5cf9edf1bfa3b930af7c60d68cea18fbf9a7cf8da5726587f4c4e4f09aab69c3"
+        },
+        {
+          "path": "tests/test_cleanup_recovery.py",
+          "sha256": "d1092473a7c6363e8421e598517365918a3c85f4d235fb2efb251dae0211cb19"
+        },
+        {
+          "path": "tests/test_dock_icon.py",
+          "sha256": "4a564e7c32dd979a833a4eee21ab249e8af2910bef6f8f1f3d5cedfe0fab3ccb"
+        },
+        {
+          "path": "tests/test_duplicates.py",
+          "sha256": "6a53cb477bd9f018818690725e121574ea41194407ede4529d4e1bb5107bb481"
+        },
+        {
+          "path": "tests/test_generate_sbom.py",
+          "sha256": "e46fde52dfd60b23783351b8f23bdd060d1a76eebdd573c126ef6398a24185e1"
+        },
+        {
+          "path": "tests/test_generate_test_data.py",
+          "sha256": "84a6e0fd4a93f02ef94ca47ddad8a851e00a249abd7f6668a457304e87134269"
+        },
+        {
+          "path": "tests/test_hashing.py",
+          "sha256": "4a1c4e69b6c233c5ce002a25e3eb0ce8aa92d6fc751e3f534a397ea5934e7f4e"
+        },
+        {
+          "path": "tests/test_main_window.py",
+          "sha256": "ff5443d039a1d57a61dad69888bb9edfadcde2492d23b4c12d64ce7a307817a5"
+        },
+        {
+          "path": "tests/test_presentation.py",
+          "sha256": "360fbb75b6e7bbf1b44ab21ccf8231209d5bc6c963c87928cc27117e106c2f19"
+        },
+        {
+          "path": "tests/test_qt_ui.py",
+          "sha256": "13fc71be7242346a21c39186f80d2faf02f8a5bc18a08a066037f449e14199dc"
+        },
+        {
+          "path": "tests/test_report_service.py",
+          "sha256": "2d9598fdb40e8f96f045d19cd49d4a403334225c495c4145183081dce6255777"
+        },
+        {
+          "path": "tests/test_runtime_verification.py",
+          "sha256": "14f977f36ef549330a4818550fba751ec5dd14ca003f5851593f5b36c0290e3f"
+        },
+        {
+          "path": "tests/test_scan_scope.py",
+          "sha256": "dbe388d2b0ecb55247b9b7738124ad801e1da95e71847486c4ffb904f7dec0aa"
+        },
+        {
+          "path": "tests/test_scan_statistics.py",
+          "sha256": "0a182442db604d49b3f57947ab275be2b6de27dcff46ce7c14925882a3943dca"
+        },
+        {
+          "path": "tests/test_scan_worker.py",
+          "sha256": "d3dfb91d8deec94e8912d9e43c89d23d7958b702dccb9e9fda437f9e876b3620"
+        },
+        {
+          "path": "tests/test_scanner.py",
+          "sha256": "def82d1154d68639394e0480d9747d609b92fee15a14ab75f4963d9d15b14f0f"
+        },
+        {
+          "path": "tests/test_storage_analysis.py",
+          "sha256": "255b2d693fee2023b10c288c953295a1e35d85203ee89e3f462529f7c289feaa"
+        },
+        {
+          "path": "tools/__init__.py",
+          "sha256": "0728ba5b08d895665a670b750302e7e73a2d20bd651b1c82f363a7f2f5437f16"
+        },
+        {
+          "path": "tools/benchmark.py",
+          "sha256": "24849cba6d96cfd82331dad90f8443dccbb9e59028514d0680caa2037dfbc35e"
+        },
+        {
+          "path": "tools/cleanup_plan_index_benchmark.py",
+          "sha256": "60e9299f18b8f40867507e6862e0722532bc116ad5dcf3250f549dd442fba79f"
+        },
+        {
+          "path": "tools/dense_duplicate_benchmark.py",
+          "sha256": "9c44b4f143f289bed5d71d2a37af82a8fbc6164f0b1450d361d2578c4cf9c2a0"
+        },
+        {
+          "path": "tools/generate_test_data.py",
+          "sha256": "3f16ee8e5297c57af1037fdd81be7fbede5f420f3ed0e4e07e412d0d1523c68d"
+        },
+        {
+          "path": "tools/gui_probe.py",
+          "sha256": "19ab1e5d3ebec45f2d1c2484dd14a6c23b255339efc04b0f2806d95aa038ae8e"
+        },
+        {
+          "path": "tools/performance_experiments.py",
+          "sha256": "6b294d6ea06d50efdf5ca54ee8ee5e7b219548ec2f47feae7208a7fd05e3d7cd"
+        },
+        {
+          "path": "tools/qt_benchmark.py",
+          "sha256": "050dc8efc5254645ce98e0e258ac57f0d035da084d51cc6071c9a8b649ed89cc"
+        },
+        {
+          "path": "tools/qt_scan_comparison.py",
+          "sha256": "45d949de087311149b62e748316fd112e173b7bacc68400504077985df1c0ef8"
+        },
+        {
+          "path": "tools/run_cleanup_plan_index_benchmark.sh",
+          "sha256": "6b58dd1622b3a616b08d000ef1a5274cedd7846c7fcd068a41a6ff65be5c3bda"
+        },
+        {
+          "path": "tools/run_dense_duplicate_benchmark.sh",
+          "sha256": "888e8a119617c14c61ec09950dd80ff2676be2cd423417f6fc49f5d93640d174"
+        },
+        {
+          "path": "tools/scan_performance.py",
+          "sha256": "666a704acbeae1d56090a962583ad70cd07103db54ac75a1ed67a49da7b8746d"
+        },
+        {
+          "path": "tools/storage_analysis_benchmark.py",
+          "sha256": "03c8ca36931107ce22866c60b0f45491d7f24a878d3843662c8772faa99a5395"
+        },
+        {
+          "path": "ui/__init__.py",
+          "sha256": "91adbd2b6f47584ad0fd11a63d1162af9142156664663a4533d55baea230cbf9"
+        },
+        {
+          "path": "ui/main_window.py",
+          "sha256": "8fcc3346142abd343491f0800daefcaa0229392153265a887ff52359fae4b353"
+        },
+        {
+          "path": "ui/scan_worker.py",
+          "sha256": "dd07dee1f766723b4fdeab00f0bc39b932f73fc04449aad5cbbfcb1eac07d526"
+        }
+      ]
+    }
+  }
+}

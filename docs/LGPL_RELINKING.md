@@ -87,3 +87,11 @@ Validation включённой. Проверить обычную устано�
 §4(d)(1), пока этот сценарий не пройден; для §4(d)(0) требуется
 Minimal Corresponding Source и Corresponding Application Code.
 [Исторический аудит](https://github.com/Alexander6Shevtsov/StorageCleaner/blob/64ed0766512afc26d243a2084d9c4e45c8b13559/docs/DISTRIBUTION_COMPLIANCE.md)
+
+## Профиль пересборки приложения из исходников
+
+Подготовительный комплект §4(d)(0): `docs/LGPL_USER_REBUILD.md`
+и `docs/LGPL_USER_REBUILD.en.md` в исходном комплекте. Это отдельный пользовательский профиль
+с собственным lock и явной маркировкой provenance, а не изменение
+релизной сборки. Статические проверки не заменяют реальную проверку
+совместимости и запуска; запуск пересборки на данном этапе не разрешён.
